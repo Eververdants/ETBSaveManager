@@ -164,7 +164,6 @@
             name: archiveToDelete?.name || '',
           })
         "
-        :description="$t('confirmModal.deleteArchiveDescription')"
         type="danger"
         :confirm-text="$t('confirmModal.confirm')"
         :cancel-text="$t('confirmModal.cancel')"
@@ -186,7 +185,6 @@
             count: selectedArchives.size,
           })
         "
-        :description="$t('confirmModal.batchDeleteDescription')"
         type="danger"
         :confirm-text="$t('confirmModal.confirm')"
         :cancel-text="$t('confirmModal.cancel')"

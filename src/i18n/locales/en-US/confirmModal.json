@@ -3,11 +3,9 @@
   "confirm": "Confirm",
   "cancel": "Cancel",
   "deleteArchiveTitle": "Delete Archive",
-  "deleteArchiveMessage": "Are you sure you want to delete the archive '{name}'?",
-  "deleteArchiveDescription": "This action will permanently delete the archive file and cannot be recovered.",
+  "deleteArchiveMessage": "Permanently delete archive \"{name}\"? This cannot be undone.",
   "batchDeleteTitle": "Batch Delete Archives",
-  "batchDeleteMessage": "Are you sure you want to delete the selected {count} archives?",
-  "batchDeleteDescription": "This action will permanently delete these archive files and cannot be recovered.",
+  "batchDeleteMessage": "Permanently delete {count} selected archives? This cannot be undone.",
   "batchDeleteProgressTitle": "Deleting Archives",
   "archiveDetails": {
     "gameMode": "Game Mode",

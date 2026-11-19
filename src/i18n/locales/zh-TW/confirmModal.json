@@ -3,11 +3,9 @@
   "confirm": "確認",
   "cancel": "取消",
   "deleteArchiveTitle": "刪除存檔",
-  "deleteArchiveMessage": "確定要刪除存檔「{name}」嗎？",
-  "deleteArchiveDescription": "此操作將永久刪除存檔檔案，無法復原。",
+  "deleteArchiveMessage": "將永久刪除存檔「{name}」，此操作無法復原。",
   "batchDeleteTitle": "批次刪除存檔",
-  "batchDeleteMessage": "確定要刪除選中的 {count} 個存檔嗎？",
-  "batchDeleteDescription": "此操作將永久刪除這些存檔檔案，無法復原。",
+  "batchDeleteMessage": "將永久刪除選中的 {count} 個存檔，此操作無法復原。",
   "batchDeleteProgressTitle": "正在刪除存檔",
   "archiveDetails": {
     "gameMode": "遊戲模式",

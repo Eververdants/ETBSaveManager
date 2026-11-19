@@ -11,22 +11,19 @@
     "success": "Restored archive \"{name}\"",
     "failed": "Failed to restore archive \"{name}\"",
     "conflictTitle": "Archive with the same name exists",
-    "conflictMessage": "An archive named \"{name}\" already exists in the archive list. Restoring will overwrite it.",
-    "conflictDescription": "The existing archive with the same name will be lost. This cannot be undone.",
+    "conflictMessage": "An archive named \"{name}\" already exists. Restoring will overwrite it, and the existing data will be lost. This cannot be undone.",
     "conflictConfirm": "Overwrite & Restore"
   },
   "delete": {
     "confirmTitle": "Delete Archive Forever",
-    "confirmMessage": "\"{name}\" will be permanently deleted from the trash.",
-    "confirmDescription": "A permanently deleted archive cannot be recovered. Make sure you no longer need it.",
+    "confirmMessage": "Permanently delete \"{name}\" from the trash. This cannot be undone.",
     "confirm": "Delete Forever",
     "success": "Permanently deleted \"{name}\"",
     "failed": "Failed to permanently delete \"{name}\""
   },
   "emptyTrashConfirm": {
     "title": "Empty Trash",
-    "message": "All {count} archives in the trash will be permanently deleted.",
-    "description": "Permanently deleted archives cannot be recovered. Make sure you no longer need them.",
+    "message": "Permanently delete all {count} archives in the trash. This cannot be undone.",
     "confirm": "Delete All",
     "success": "Trash emptied ({count} archives)",
     "partialFailed": "Deleted {success} archives, {failed} failed"

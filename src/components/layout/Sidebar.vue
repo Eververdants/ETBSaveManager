@@ -536,14 +536,14 @@ onUnmounted(() => {
   .sidebar.expanded & {
     overflow-y: auto;
     scrollbar-width: thin;
-    scrollbar-color: var(--color-border) transparent;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
 
     &::-webkit-scrollbar {
       width: 6px;
     }
 
     &::-webkit-scrollbar-thumb {
-      background: var(--color-border);
+      background: var(--scrollbar-thumb);
       border-radius: var(--radius-pill);
     }
 

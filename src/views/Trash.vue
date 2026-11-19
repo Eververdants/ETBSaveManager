@@ -56,12 +56,7 @@
 
         <!-- Empty state -->
         <div v-else class="empty-state">
-          <EmptyState
-            variant="welcome"
-            :icon="['fas', 'trash-can']"
-            :title="$t('trash.empty.title')"
-            :description="$t('trash.empty.description')"
-          />
+          <EmptyState :icon="['fas', 'trash-can']" :title="$t('trash.empty.title')" />
         </div>
       </template>
     </div>

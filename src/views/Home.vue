@@ -107,8 +107,6 @@
           <EmptyState
             :icon="['fas', 'search']"
             :title="$t('archiveSearch.noResults')"
-            :description="$t('archiveSearch.noMatchingArchives')"
-            :hint="$t('archiveSearch.adjustSearchOrClearFilters')"
             :action-icon="['fas', 'xmark']"
             :action-text="$t('archiveSearch.clearFilters')"
             @action="clearAllFilters"
@@ -118,10 +116,8 @@
         <!-- Empty state: no archives exist yet -->
         <div v-if="displayArchives.length === 0 && dataLoadComplete && archives.length === 0" class="empty-state">
           <EmptyState
-            variant="welcome"
             :icon="['fas', 'plus']"
             :title="$t('archiveSearch.noArchives')"
-            :description="$t('archiveSearch.createNewArchive')"
             :action-icon="['fas', 'plus']"
             :action-text="$t('archiveSearch.createArchive')"
             @action="createNewArchive"

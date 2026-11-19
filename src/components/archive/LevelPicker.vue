@@ -228,8 +228,6 @@ onUnmounted(() => {
   height: calc(100% - 8px);
   background: var(--accent-color);
   border-radius: var(--radius-md);
-  filter: drop-shadow(0 2px 8px rgba(var(--accent-color-rgb), 0.35))
-    drop-shadow(0 1px 3px rgba(var(--accent-color-rgb), 0.2));
   pointer-events: none;
   transition:
     transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
@@ -454,10 +452,6 @@ onUnmounted(() => {
 
 .level-card.selected {
   border-color: var(--accent-color);
-  border-width: 1.5px;
-  box-shadow: inset 0 0 0 3px rgba(var(--accent-color-rgb), 0.2);
-  filter: drop-shadow(0 8px 20px rgba(var(--accent-color-rgb), 0.15));
-  transform: translateY(-2px);
 }
 
 .level-img-wrap {

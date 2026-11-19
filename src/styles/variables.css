@@ -150,7 +150,7 @@
   filter: none !important;
 }
 
-/* 低性能模式：禁用卡片伪元素动画（shine-sweep / 金色边条动画） */
+/* 低性能模式：禁用卡片伪元素过渡（隐藏标记条等） */
 :root[data-performance-mode="low"] .archive-card::before,
 :root[data-performance-mode="low"] .archive-card::after {
   animation: none !important;

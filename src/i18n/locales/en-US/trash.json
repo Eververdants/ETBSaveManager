@@ -3,10 +3,6 @@
   "refresh": "Refresh",
   "emptyTrash": "Empty Trash",
   "loadFailed": "Failed to load the trash",
-  "empty": {
-    "title": "Trash is empty",
-    "description": "Deleted archives are kept here temporarily so you can restore them"
-  },
   "card": {
     "restore": "Restore",
     "delete": "Delete Forever"

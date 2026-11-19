@@ -1180,18 +1180,14 @@ watch(searchQuery, (query) => {
 }
 
 .multi-select-toolbar .toolbar-btn.danger {
-  background: linear-gradient(135deg, #ff3b30, #ff453a);
-  border-color: #ff3b30;
+  background: var(--color-error);
+  border-color: var(--color-error);
   color: #fff;
-  font-weight: 600;
-  box-shadow: 0 2px 8px rgba(255, 59, 48, 0.35);
 }
 
 .multi-select-toolbar .toolbar-btn.danger:hover:not(:disabled) {
-  background: linear-gradient(135deg, #ff453a, #ff6b5e);
-  border-color: #ff453a;
-  color: #fff;
-  box-shadow: 0 4px 14px rgba(255, 59, 48, 0.45);
+  background: var(--color-error-hover);
+  border-color: var(--color-error-hover);
 }
 
 .multi-select-toolbar .toolbar-btn.danger:active:not(:disabled) {
@@ -1199,9 +1195,7 @@ watch(searchQuery, (query) => {
 }
 
 .multi-select-toolbar .toolbar-btn.danger:disabled {
-  background: rgba(255, 59, 48, 0.35);
-  border-color: rgba(255, 59, 48, 0.4);
-  color: rgba(255, 255, 255, 0.75);
+  opacity: 0.5;
 }
 
 .multi-select-toolbar .selection-count {
@@ -1210,20 +1204,16 @@ watch(searchQuery, (query) => {
   gap: var(--space-2);
   font-size: 14px;
   font-weight: 500;
-  color: var(--text-color);
-  padding: var(--space-2) var(--space-4);
-  background: color-mix(in srgb, var(--primary) 12%, transparent);
-  border-radius: var(--radius-pill);
+  color: var(--text-primary);
+  padding: var(--space-2) var(--space-3);
+  background: var(--bg-tertiary);
+  border-radius: var(--radius-tag);
 }
 
 .multi-select-toolbar .selection-count .count-number {
   font-weight: 600;
-  color: var(--primary);
+  color: var(--text-primary);
   font-size: 15px;
-}
-
-[data-theme="dark"] .multi-select-toolbar .selection-count {
-  background: rgba(10, 132, 255, 0.15);
 }
 
 .toolbar-slide-enter-active,
@@ -1282,11 +1272,11 @@ watch(searchQuery, (query) => {
 
 .batch-delete-progress .progress-icon {
   font-size: 20px;
-  color: #ff3b30;
+  color: var(--color-error);
 }
 
 .batch-delete-progress .progress-title {
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 600;
   color: var(--text-primary);
   margin: 0;
@@ -1298,16 +1288,16 @@ watch(searchQuery, (query) => {
 
 .batch-delete-progress .progress-bar-track {
   width: 100%;
-  height: 8px;
-  background: var(--bg-secondary);
-  border-radius: var(--radius-pill);
+  height: 6px;
+  background: var(--bg-tertiary);
+  border-radius: var(--radius-sm);
   overflow: hidden;
 }
 
 .batch-delete-progress .progress-bar-fill {
   height: 100%;
-  background: linear-gradient(90deg, #ff3b30, #ff6b6b);
-  border-radius: var(--radius-pill);
+  background: var(--color-error);
+  border-radius: var(--radius-sm);
   transition: width 0.3s ease;
 }
 

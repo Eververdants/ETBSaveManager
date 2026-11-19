@@ -47,11 +47,6 @@
         />
       </Transition>
     </div>
-
-    <div v-else class="player-detail-section empty-detail">
-      <font-awesome-icon :icon="['fas', 'hand-pointer']" />
-      <p>{{ players.length > 0 ? $t("editArchive.selectPlayerHint") : $t("editArchive.addPlayerFirst") }}</p>
-    </div>
   </div>
 </template>
 
@@ -135,34 +130,15 @@ const onSteamIdBlur = () => {
   position: relative;
 }
 
-/* Right panel - Player details with visual emphasis */
+/* Right panel - Player details */
 .player-detail-section {
-  background: linear-gradient(145deg, var(--card-bg) 0%, var(--bg-secondary) 100%);
+  background: var(--bg-secondary);
   border-radius: var(--radius-card);
   border: 1px solid var(--border-color);
   display: flex;
   flex-direction: column;
   min-height: 0;
   overflow: hidden;
-  box-shadow: var(--shadow-lg);
-  position: relative;
-}
-
-/* Add subtle gradient overlay for active state */
-.player-detail-section::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: linear-gradient(90deg, var(--primary), var(--accent-color));
-  opacity: 0;
-  transition: opacity var(--transition-normal) var(--ease-default);
-}
-
-.player-detail-section:not(.empty-detail)::after {
-  opacity: 1;
 }
 
 .player-name-switch-enter-active,
@@ -200,49 +176,20 @@ const onSteamIdBlur = () => {
 }
 
 .player-detail-section {
-  padding: 20px;
+  padding: 16px;
   overflow-y: auto;
   flex: 1;
-}
-
-.player-detail-section.empty-detail {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-tertiary);
-  padding: 40px 20px;
-}
-
-.player-detail-section.empty-detail svg {
-  font-size: 48px;
-  margin-bottom: 16px;
-  opacity: 0.35;
-  color: var(--primary);
-}
-
-.player-detail-section.empty-detail p {
-  font-size: 14px;
-  margin: 0;
-  text-align: center;
-  line-height: 1.6;
 }
 
 .steamid-edit-row {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 16px;
+  padding: 8px 12px;
   margin-bottom: 16px;
-  background: linear-gradient(135deg, var(--bg-tertiary) 0%, var(--bg-secondary) 100%);
+  background: var(--bg-tertiary);
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-color);
-  transition: all var(--transition-normal) var(--ease-default);
-}
-
-.steamid-edit-row:hover {
-  border-color: color-mix(in srgb, var(--primary) 15%, transparent);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
 }
 
 .steamid-label {
@@ -250,61 +197,46 @@ const onSteamIdBlur = () => {
   align-items: center;
   gap: 8px;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--text-secondary);
   white-space: nowrap;
   flex-shrink: 0;
 }
 
 .steamid-label svg {
-  color: var(--primary);
+  color: var(--text-secondary);
   font-size: 16px;
 }
 
 .steamid-input {
   flex: 1;
-  padding: 10px 14px;
+  padding: 8px 12px;
   font-size: 13px;
   border: 1px solid var(--border-color);
   border-radius: var(--radius-input);
-  background: var(--card-bg);
+  background: var(--bg-primary);
   color: var(--text-primary);
   outline: none;
   font-family: "SF Mono", "Consolas", monospace;
   letter-spacing: 0.5px;
-  transition: all var(--transition-normal) var(--ease-default);
+  transition: border-color 0.15s ease;
 }
 
 .steamid-input:hover {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 8%, transparent);
+  border-color: var(--border-color-hover, var(--text-tertiary));
 }
 
 .steamid-input:focus {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 15%, transparent);
-  background: linear-gradient(135deg, var(--card-bg) 0%, color-mix(in srgb, var(--primary) 3%, var(--card-bg)) 100%);
+  border-color: var(--accent-color);
 }
 
 .detail-header {
-  font-size: 17px;
-  font-weight: 700;
+  font-size: 16px;
+  font-weight: 600;
   color: var(--text-primary);
-  padding-bottom: 14px;
-  margin-bottom: 18px;
-  border-bottom: 2px solid var(--border-color);
-  position: relative;
-}
-
-.detail-header::after {
-  content: "";
-  position: absolute;
-  bottom: -2px;
-  left: 0;
-  width: 60px;
-  height: 2px;
-  background: linear-gradient(90deg, var(--primary), var(--accent-color));
-  border-radius: var(--radius-pill);
+  padding-bottom: 12px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border-color);
 }
 
 @media (max-width: 900px) {

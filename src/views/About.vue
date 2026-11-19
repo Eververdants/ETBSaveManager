@@ -15,7 +15,6 @@
         <div>
           <h2 class="app-title">{{ $t("app.name") }}</h2>
           <p class="app-version">{{ $t("about.version") }} {{ version }}</p>
-          <p class="app-desc">{{ $t("about.tagline") }}</p>
         </div>
         <div v-if="showEasterEgg" class="easter-egg">
           <img
@@ -93,14 +92,6 @@
         </div>
       </section>
 
-      <!-- Section: Acknowledgements -->
-      <section class="list-section">
-        <h3 class="section-title">{{ $t("about.acknowledgements") }}</h3>
-        <div class="list-item single">
-          {{ $t("archive.thanks") }}
-        </div>
-      </section>
-
       <!-- Section: Contact (icon clicks) -->
       <section class="list-section">
         <h3 class="section-title">{{ $t("about.contact") }}</h3>
@@ -149,8 +140,7 @@
 
       <!-- Footer copyright -->
       <footer class="about-footer">
-        <p>© 2026 {{ $t("app.name") }}</p>
-        <small>{{ $t("about.licenseName") }} | {{ $t("archive.disclaimer") }}</small>
+        <p>© 2026 {{ $t("app.name") }} · MIT</p>
       </footer>
     </main>
   </div>
@@ -348,12 +338,6 @@ const handleAppIconClick = () => {
   margin: 0.2rem 0;
 }
 
-.app-desc {
-  font-size: 0.9rem;
-  color: var(--text-secondary);
-  margin: 0;
-}
-
 /* Grouped list */
 .list-section {
   margin-bottom: 1.2rem;
@@ -432,44 +416,14 @@ const handleAppIconClick = () => {
 }
 
 .social-btn:hover {
-  transform: translateY(-2px);
-  color: white;
+  color: var(--text-primary);
+  border-color: var(--border-color-hover, var(--text-tertiary));
 }
 
 .social-btn:hover .social-label {
   max-width: 80px;
   margin-left: 8px;
   opacity: 1;
-}
-
-.social-btn.email:hover {
-  background: #667eea;
-  border-color: #667eea;
-}
-
-.social-btn.github:hover {
-  background: #333;
-  border-color: #333;
-}
-
-.social-btn.x-twitter:hover {
-  background: #000;
-  border-color: #000;
-}
-
-.social-btn.bilibili:hover {
-  background: #fb7299;
-  border-color: #fb7299;
-}
-
-.social-btn.tiktok:hover {
-  background: #000;
-  border-color: #000;
-}
-
-.social-btn.reddit:hover {
-  background: #ff4500;
-  border-color: #ff4500;
 }
 
 /* Footer copyright */
@@ -485,14 +439,6 @@ const handleAppIconClick = () => {
 .about-footer p {
   margin: 0.5rem 0;
   font-size: 0.9rem;
-}
-
-.about-footer small {
-  display: block;
-  margin-top: 0.2rem;
-  font-size: 0.75rem;
-  color: var(--text-tertiary);
-  opacity: 0.7;
 }
 
 .clickable {
@@ -550,27 +496,12 @@ const handleAppIconClick = () => {
 }
 
 .item-dot {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
   border-radius: var(--radius-circle);
   margin-top: 0.45rem;
   flex-shrink: 0;
-}
-
-.item-dot.new {
-  background: #4ecdc4;
-}
-
-.item-dot.improve {
-  background: #f59e0b;
-}
-
-.item-dot.fix {
-  background: #ef4444;
-}
-
-.item-dot.perf {
-  background: #8b5cf6;
+  background: var(--text-tertiary);
 }
 
 .no-release-notes {
@@ -582,10 +513,5 @@ const handleAppIconClick = () => {
 
 .no-release-notes p {
   margin: 0;
-}
-
-/* Dark mode adaptation */
-[data-theme="dark"] .about-container {
-  background: linear-gradient(to bottom, var(--about-bg-gradient-start), var(--about-bg-gradient-end));
 }
 </style>

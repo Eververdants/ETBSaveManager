@@ -5,7 +5,6 @@
     "configureArchive": "Configure Archive",
     "editInventory": "Edit Inventory"
   },
-  "step": "Step",
   "next": "Next",
   "previous": "Previous",
   "createArchive": "Create Archive",
@@ -53,7 +52,6 @@
   "offHand2": "Off-hand 2",
   "slot": "Slot {number}",
   "archiveCreated": "Archive Created Successfully!",
-  "archiveCreatedMessage": "Your new archive has been created and is ready to use.",
   "nameTakenTitle": "Archive name already taken",
   "nameTakenConflict": "An archive named \"{name}\" already exists",
   "nameTakenSuggestion": "You could use \"{suggestion}\" instead — click the button below to apply it.",
@@ -61,7 +59,6 @@
   "archiveCreatedError": "Archive creation failed, please try again.",
   "canProceed": "Ready to proceed",
   "cannotProceed": "Please complete required fields",
-  "noPlayersHint": "Please add a player Steam ID to manage inventory",
   "loadingUsername": "Loading username...",
   "playerAddedSuccess": "Player added successfully",
   "creating": "Creating...",

@@ -192,9 +192,7 @@ const themeColors = Object.fromEntries(
   ]),
 );
 
-const themes = computed(() =>
-  Object.keys(themeAccents).map((id) => ({ id, colors: themeColors[id] })),
-);
+const themes = computed(() => Object.keys(themeAccents).map((id) => ({ id, colors: themeColors[id] })));
 
 // 监听主题列表变化，重新计算滚动状态
 watch(

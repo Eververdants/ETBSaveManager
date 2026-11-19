@@ -143,7 +143,7 @@ const getSlotLabelText = (slotIndex) => {
 }
 
 .detail-block {
-  background: linear-gradient(145deg, var(--bg-tertiary) 0%, var(--bg-secondary) 100%);
+  background: var(--bg-tertiary);
   border-radius: var(--radius-md);
   padding: 18px;
   border: 1px solid var(--border-color);
@@ -235,31 +235,20 @@ const getSlotLabelText = (slotIndex) => {
   overflow: hidden;
 }
 
-.sanity-fill::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 50%;
-  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.2), transparent);
-  border-radius: var(--radius-pill) var(--radius-pill) 0 0;
-}
-
 .sanity-fill.sanity-high {
-  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  background: var(--color-success);
 }
 
 .sanity-fill.sanity-medium {
-  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  background: var(--color-warning);
 }
 
 .sanity-fill.sanity-low {
-  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+  background: var(--color-error);
 }
 
 .sanity-fill.sanity-critical {
-  background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+  background: var(--color-error);
 }
 
 .sanity-ctrl {
@@ -279,7 +268,7 @@ const getSlotLabelText = (slotIndex) => {
   margin-top: 12px;
   padding: 10px 12px;
   border-radius: var(--radius-sm);
-  background: linear-gradient(135deg, rgba(239, 68, 68, 0.12) 0%, rgba(239, 68, 68, 0.06) 100%);
+  background: var(--color-error-bg);
   color: var(--error-color, #ef4444);
   font-size: 12px;
   line-height: 1.5;
@@ -310,13 +299,13 @@ const getSlotLabelText = (slotIndex) => {
 }
 
 .qbtn.danger {
-  background: linear-gradient(135deg, rgba(255, 59, 48, 0.12) 0%, rgba(255, 59, 48, 0.06) 100%);
+  background: var(--color-error-bg);
   color: #ff3b30;
   border: 1px solid rgba(255, 59, 48, 0.2);
 }
 
 .qbtn.danger:hover {
-  background: linear-gradient(135deg, rgba(255, 59, 48, 0.2) 0%, rgba(255, 59, 48, 0.12) 100%);
+  background: var(--color-error-bg);
   transform: scale(1.1);
   box-shadow: 0 4px 12px rgba(255, 59, 48, 0.2);
 }
@@ -326,13 +315,13 @@ const getSlotLabelText = (slotIndex) => {
 }
 
 .qbtn.success {
-  background: linear-gradient(135deg, rgba(52, 199, 89, 0.12) 0%, rgba(52, 199, 89, 0.06) 100%);
+  background: var(--color-success-bg);
   color: #34c759;
   border: 1px solid rgba(52, 199, 89, 0.2);
 }
 
 .qbtn.success:hover {
-  background: linear-gradient(135deg, rgba(52, 199, 89, 0.2) 0%, rgba(52, 199, 89, 0.12) 100%);
+  background: var(--color-success-bg);
   transform: scale(1.1);
   box-shadow: 0 4px 12px rgba(52, 199, 89, 0.2);
 }
@@ -364,7 +353,7 @@ const getSlotLabelText = (slotIndex) => {
   width: 58px;
   height: 58px;
   border-radius: var(--radius-sm);
-  background: linear-gradient(145deg, var(--card-bg) 0%, var(--bg-secondary) 100%);
+  background: var(--card-bg);
   border: 2px solid var(--border-color);
   cursor: pointer;
   display: flex;
@@ -374,23 +363,8 @@ const getSlotLabelText = (slotIndex) => {
   overflow: hidden;
 }
 
-.inv-slot::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle at center, rgba(var(--primary-rgb, 99, 102, 241), 0.15) 0%, transparent 70%);
-  opacity: 0;
-  transition: opacity var(--transition-normal) var(--ease-default);
-}
-
 .inv-slot:hover {
-  border-color: var(--primary);
-  transform: scale(1.08) translateY(-2px);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
-}
-
-.inv-slot:hover::before {
-  opacity: 1;
+  border-color: var(--border-color-hover, var(--text-tertiary));
 }
 
 .inv-slot.empty {
@@ -399,12 +373,8 @@ const getSlotLabelText = (slotIndex) => {
 }
 
 .inv-slot.empty:hover {
-  border-color: var(--primary);
-  background: linear-gradient(
-    145deg,
-    color-mix(in srgb, var(--primary) 8%, var(--card-bg)) 0%,
-    var(--bg-secondary) 100%
-  );
+  border-color: var(--border-color-hover, var(--text-tertiary));
+  background: var(--bg-tertiary);
 }
 
 .inv-slot.empty .slot-placeholder {
@@ -424,7 +394,7 @@ const getSlotLabelText = (slotIndex) => {
   font-size: 9px;
   font-weight: 600;
   color: var(--text-tertiary);
-  background: linear-gradient(135deg, var(--bg-tertiary) 0%, var(--bg-secondary) 100%);
+  background: var(--bg-tertiary);
   padding: 2px 6px;
   border-radius: var(--radius-xs);
   letter-spacing: 0.02em;

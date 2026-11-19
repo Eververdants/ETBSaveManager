@@ -1,7 +1,6 @@
 {
   "title": "Edit Archive",
   "basicInfo": "Basic Info",
-  "addPlayerFirst": "Please add a player first",
   "tabs": {
     "basic": "Basic Settings",
     "level": "Level Selection",
@@ -29,7 +28,6 @@
   "difficulty": "Difficulty",
   "difficultyMergeHint": "To play Nightmare difficulty, install the Nightmare Save Unlocker (NSU) mod from the Mods page first, otherwise the game will not recognize the selected difficulty.",
   "actualDifficulty": "Actual Difficulty",
-  "hubDoors": "Hub Doors",
   "unlockAllHubDoors": "Unlock All Hub Doors",
   "hubDoorsUnlocked": "All hub doors unlocked",
   "noArchiveLoaded": "No archive loaded",
@@ -71,7 +69,6 @@
   "saveErrorFileInUse": "Save failed: Save file is being used by another program. Please close the game and try again.",
   "canProceed": "Ready to proceed",
   "cannotProceed": "Please complete required fields",
-  "noPlayersHint": "Please add a player Steam ID to manage inventory",
   "loadingUsername": "Loading username...",
   "saveFailed": "Save failed:",
   "parseFailed": "Failed to parse archive data:",
@@ -87,7 +84,6 @@
   "failedToFetchSteamUsername": "Failed to fetch Steam username: {error}",
   "playerAddedSuccess": "Player added successfully",
   "playersCount": "players",
-  "selectPlayerHint": "Select a player from the left to edit",
   "inventory": "Inventory",
   "setMinSanity": "Set to minimum",
   "setMaxSanity": "Set to maximum",

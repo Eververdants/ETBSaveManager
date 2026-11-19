@@ -89,14 +89,6 @@
         {{ $t("createArchive.previous") }}
       </button>
 
-      <div class="step-info">
-        {{ $t("createArchive.step") }}
-        <transition name="step-info-change" mode="out-in">
-          <span :key="currentStep">{{ currentStep }}</span>
-        </transition>
-        / 3
-      </div>
-
       <button class="action-button primary" :disabled="!canProceed" @click="nextStep">
         <template v-if="currentStep === 3 && isCreating">
           {{ $t("createArchive.creating") }}
@@ -147,7 +139,6 @@
         <font-awesome-icon :icon="['fas', 'check']" class="success-modal-check" />
       </div>
       <h2 class="success-modal-title">{{ $t("createArchive.archiveCreated") }}</h2>
-      <p class="success-modal-subtitle">{{ $t("createArchive.archiveCreatedMessage") }}</p>
       <!-- Post-creation action options -->
       <div class="success-modal-actions">
         <button class="success-action-btn primary" @click="handleEditCreatedArchive">
@@ -801,7 +792,9 @@ const handleEditCreatedArchive = () => {
   }
   router.push({
     name: "EditArchive",
-    params: { archiveData: createdArchiveInfo.value ? JSON.stringify(createdArchiveInfo.value) : createdArchiveName.value },
+    params: {
+      archiveData: createdArchiveInfo.value ? JSON.stringify(createdArchiveInfo.value) : createdArchiveName.value,
+    },
   });
 };
 
@@ -1133,42 +1126,6 @@ const onStepLeave = (el, done) => {
   cursor: not-allowed;
 }
 
-.step-info {
-  font-size: 14px;
-  color: var(--text-secondary);
-  font-weight: 500;
-}
-
-.step-info {
-  font-size: 16px;
-  font-weight: 500;
-  color: var(--text-secondary);
-  padding: var(--space-2) var(--space-4);
-  background: var(--bg-secondary);
-  border-radius: var(--radius-md);
-  transition: all 0.3s ease;
-}
-
-.step-info span {
-  font-weight: 600;
-  color: var(--accent-color);
-}
-
-.step-info-change-enter-active,
-.step-info-change-leave-active {
-  transition: all 0.2s ease;
-}
-
-.step-info-change-enter-from {
-  opacity: 0;
-  transform: translateY(10px);
-}
-
-.step-info-change-leave-to {
-  opacity: 0;
-  transform: translateY(-10px);
-}
-
 /* Step transition animation controlled by gsap */
 .step-transition-enter-active,
 .step-transition-leave-active {
@@ -1178,13 +1135,11 @@ const onStepLeave = (el, done) => {
 /* Creation success modal: BaseModal overlay/card tweaks (teleported, so :global) */
 :global(.success-modal-overlay) {
   background: rgba(0, 0, 0, 0.35);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
 }
 
 :global(.success-modal-card) {
   min-width: 320px;
-  background: linear-gradient(135deg, var(--bg-secondary) 0%, var(--bg-tertiary) 100%);
+  background: var(--bg-secondary);
   border: 1px solid var(--divider-light);
   padding: 32px 28px;
   text-align: center;

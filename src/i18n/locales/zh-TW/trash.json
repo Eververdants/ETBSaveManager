@@ -3,10 +3,6 @@
   "refresh": "重新整理",
   "emptyTrash": "清空回收站",
   "loadFailed": "載入回收站失敗",
-  "empty": {
-    "title": "回收站是空的",
-    "description": "刪除的存檔會暫時保留在這裡，方便你還原"
-  },
   "card": {
     "restore": "還原",
     "delete": "永久刪除"

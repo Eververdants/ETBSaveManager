@@ -50,7 +50,6 @@
             GitHub
           </a>
         </h3>
-        <div class="list-item single mod-desc">{{ t("mods.ue4ss.desc") }}</div>
         <div class="list-item">
           <span>{{ t("mods.status.label") }}</span>
           <span class="status-side">
@@ -88,7 +87,6 @@
             GitHub
           </a>
         </h3>
-        <div class="list-item single mod-desc">{{ t("mods.nsu.desc") }}</div>
         <div class="list-item">
           <span>{{ t("mods.status.label") }}</span>
           <span class="badge" :class="nsuBadgeClass">{{ nsuStatusText }}</span>

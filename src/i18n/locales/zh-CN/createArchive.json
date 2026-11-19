@@ -5,7 +5,6 @@
     "configureArchive": "配置存档",
     "editInventory": "编辑背包"
   },
-  "step": "步骤",
   "next": "下一步",
   "previous": "上一步",
   "createArchive": "创建存档",
@@ -53,7 +52,6 @@
   "offHand2": "副手2",
   "slot": "槽位 {number}",
   "archiveCreated": "存档创建成功！",
-  "archiveCreatedMessage": "您的新存档已创建完成",
   "nameTakenTitle": "存档名称已被占用",
   "nameTakenConflict": "存档 “{name}” 已存在",
   "nameTakenSuggestion": "可以改用名称 “{suggestion}”，点击下方按钮直接应用。",
@@ -61,7 +59,6 @@
   "archiveCreatedError": "存档创建失败，请重试。",
   "canProceed": "可以继续",
   "cannotProceed": "请完成必填字段",
-  "noPlayersHint": "请添加玩家Steam ID以管理背包",
   "loadingUsername": "加载用户名中...",
   "playerAddedSuccess": "玩家添加成功",
   "batchCreate": "批量创建",

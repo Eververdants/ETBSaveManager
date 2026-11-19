@@ -32,7 +32,6 @@
   },
   "ue4ss": {
     "author": "作者：EscapeTheBackroomsCommunity",
-    "desc": "UE4SS 是 Unreal Engine 的 Lua 腳本注入框架，是執行各類 UE 模組的必備前置。推薦版本經過社群驗證，最新版包含最新的修復與特性。",
     "installRecommended": "安裝推薦版 (1.3.0)",
     "installLatest": "安裝最新版",
     "channelRecommended": "推薦版",
@@ -45,7 +44,6 @@
   "nsu": {
     "name": "Nightmare Save Unlocker",
     "author": "作者：Eververdants",
-    "desc": "解鎖噩夢難度的存檔功能。安裝後會在 ue4ss/Mods 中註冊並自動啟用，可透過開關隨時啟停。",
     "install": "安裝",
     "enabled": "啟用",
     "enableDesc": "啟用或停用此模組（修改 mods.txt）",

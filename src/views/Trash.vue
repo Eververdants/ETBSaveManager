@@ -343,7 +343,7 @@ onActivated(() => {
 
 .emptying-fill {
   height: 100%;
-  background: linear-gradient(90deg, #ff3b30, #ff6b6b);
+  background: var(--color-error);
   border-radius: var(--radius-pill);
   transition: width 0.3s ease;
 }

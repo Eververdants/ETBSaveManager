@@ -32,7 +32,6 @@
   },
   "ue4ss": {
     "author": "by EscapeTheBackroomsCommunity",
-    "desc": "UE4SS is a Lua scripting injection framework for Unreal Engine — the required foundation for running UE mods. The recommended version is community-verified; the latest build carries the newest fixes and features.",
     "installRecommended": "Install Recommended (1.3.0)",
     "installLatest": "Install Latest",
     "channelRecommended": "Recommended",
@@ -45,7 +44,6 @@
   "nsu": {
     "name": "Nightmare Save Unlocker",
     "author": "by Eververdants",
-    "desc": "Unlocks Nightmare-difficulty save features. Registers itself under ue4ss/Mods and is enabled automatically after install; toggle it on or off anytime.",
     "install": "Install",
     "enabled": "Enabled",
     "enableDesc": "Enable or disable this mod (edits mods.txt)",

@@ -32,10 +32,6 @@
         </button>
       </div>
     </div>
-    <div v-else class="empty-hint">
-      <font-awesome-icon :icon="['fas', 'user-plus']" />
-      <p>{{ emptyHint }}</p>
-    </div>
 
     <div class="add-player-row">
       <input
@@ -89,10 +85,6 @@ const props = defineProps({
     type: String,
     default: "editArchive.playerManagement",
   },
-  emptyHintKey: {
-    type: String,
-    default: "editArchive.noPlayersHint",
-  },
   steamIdPlaceholderKey: {
     type: String,
     default: "editArchive.steamIdPlaceholder",
@@ -120,7 +112,7 @@ defineEmits(["update:newSteamId", "add-steam-id", "remove-player", "select-playe
 const { t } = useI18n({ useScope: "global" });
 
 const propsRef = toRef(props);
-const { title, emptyHint, steamIdPlaceholder, getSanityClass } = usePlayerManager(propsRef, t);
+const { title, steamIdPlaceholder, getSanityClass } = usePlayerManager(propsRef, t);
 </script>
 
 <style scoped>
@@ -262,18 +254,6 @@ const { title, emptyHint, steamIdPlaceholder, getSanityClass } = usePlayerManage
 
 .del-btn:hover {
   background: rgba(239, 68, 68, 0.2);
-}
-
-.empty-hint {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 24px;
-  color: var(--text-tertiary);
-  text-align: center;
 }
 
 .add-player-row {

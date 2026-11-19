@@ -8,7 +8,6 @@
         :player-input-message="playerInputMessage"
         :player-input-message-type="playerInputMessageType"
         title-key="createArchive.playerManagement"
-        empty-hint-key="createArchive.noPlayersHint"
         steam-id-placeholder-key="createArchive.steamIdPlaceholder"
         :show-sanity="true"
         @update:new-steam-id="$emit('update:newSteamId', $event)"
@@ -40,13 +39,6 @@
             @sanity-change="(sanity) => $emit('update-player-sanity', { playerIndex: activePlayerIndex, sanity })"
           />
         </Transition>
-      </div>
-
-      <div v-else class="player-detail-section empty-detail">
-        <font-awesome-icon :icon="['fas', 'hand-pointer']" />
-        <p>
-          {{ players.length > 0 ? $t("editArchive.selectPlayerHint") : $t("editArchive.addPlayerFirst") }}
-        </p>
       </div>
     </div>
   </div>
@@ -100,15 +92,10 @@ defineEmits([
 }
 
 .player-detail-section {
-  background: linear-gradient(145deg, var(--bg-secondary) 0%, var(--bg-tertiary) 100%);
+  background: var(--bg-secondary);
   border-radius: var(--radius-card);
-  padding: 24px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  filter: drop-shadow(0 4px 20px rgba(0, 0, 0, 0.08)) drop-shadow(0 1px 3px rgba(0, 0, 0, 0.05));
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  position: relative;
-  transition: all 0.3s ease;
+  padding: 16px;
+  border: 1px solid var(--border-color);
   min-height: 0;
   overflow-y: auto;
 }
@@ -147,70 +134,20 @@ defineEmits([
   transform: translateY(-6px);
 }
 
-.player-detail-section::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 20px;
-  right: 20px;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
-  pointer-events: none;
-}
-
-.player-detail-section:hover {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  filter: drop-shadow(0 8px 30px rgba(0, 0, 0, 0.1)) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.06));
-}
-
-.player-detail-section.empty-detail {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 40px;
-  color: var(--text-tertiary);
-  text-align: center;
-  gap: 12px;
-}
-
-.player-detail-section.empty-detail svg {
-  font-size: 40px;
-  margin-bottom: 12px;
-  opacity: 0.4;
-}
-
-.player-detail-section.empty-detail p {
-  font-size: 13px;
-  margin: 0;
-}
-
 .form-section-title {
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-primary);
-  margin: 0 0 18px 0;
-  letter-spacing: -0.02em;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.form-section-title::before {
-  content: "";
-  width: 4px;
-  height: 16px;
-  background: linear-gradient(180deg, var(--accent-color), rgba(var(--accent-color-rgb), 0.5));
-  border-radius: var(--radius-xs);
+  margin: 0 0 12px 0;
 }
 
 .detail-header {
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-primary);
   padding-bottom: 12px;
   margin-bottom: 16px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid var(--divider-color);
 }
 
 @media (max-width: 768px) {

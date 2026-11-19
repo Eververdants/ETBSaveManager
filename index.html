@@ -9,28 +9,18 @@
     <style>
       /* 主题变量 */
       :root {
-        --bg: #f8f9fa;
-        --text: #1c1c1e;
+        --bg: #f7f8f8;
+        --text: #1c1d21;
       }
 
-      html[data-theme="dark"] {
-        --bg: #0a0c10;
+      html[data-theme="dark"],
+      html[data-theme="ocean"],
+      html[data-theme="forest"],
+      html[data-theme="sunset"],
+      html[data-theme="lavender"],
+      html[data-theme="rose"] {
+        --bg: #101012;
         --text: #f8f9fa;
-      }
-
-      html[data-theme="new-year"] {
-        --bg: #1a0a0a;
-        --text: #f8f9fa;
-      }
-
-      html[data-theme="spring-festival-dark"] {
-        --bg: #1c0a14;
-        --text: #f8f9fa;
-      }
-
-      html[data-theme="spring-festival-light"] {
-        --bg: #fefce8;
-        --text: #1c1c1e;
       }
 
       html,
@@ -77,14 +67,8 @@
         document.documentElement.setAttribute("data-theme", theme);
 
         // 立即设置背景色，不等待 CSS 变量生效
-        var bgColors = {
-          dark: "#0a0c10",
-          light: "#f8f9fa",
-          "new-year": "#1a0a0a",
-          "spring-festival-dark": "#1c0a14",
-          "spring-festival-light": "#fefce8",
-        };
-        var bg = bgColors[theme] || bgColors["light"];
+        var darkThemes = { dark: 1, ocean: 1, forest: 1, sunset: 1, lavender: 1, rose: 1 };
+        var bg = darkThemes[theme] ? "#101012" : "#f7f8f8";
         document.documentElement.style.backgroundColor = bg;
 
         // 保存到全局变量

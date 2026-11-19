@@ -153,95 +153,48 @@ const getThemeName = (themeId) => {
   return te(translationKey) ? t(translationKey) : themeId;
 };
 
-const themeColors = {
-  light: {
-    bg: "#F2F0EB",
-    sidebar: "#E8E4E0",
-    header: "#F0ECE8",
-    card: "#F0ECE8",
-    accent: "#8B8178",
-  },
-  dark: {
-    bg: "#0a0c10",
-    sidebar: "#13161c",
-    header: "#1c2028",
-    card: "#13161c",
-    accent: "#6b8fa8",
-  },
-  ocean: {
-    bg: "#0B1A37",
-    sidebar: "#0E2043",
-    header: "#11264F",
-    card: "#11264F",
-    accent: "#6495ED",
-  },
-  forest: {
-    bg: "#0f1a14",
-    sidebar: "#162920",
-    header: "#1e382c",
-    card: "#162920",
-    accent: "#4ade80",
-  },
-  sunset: {
-    bg: "#1a1210",
-    sidebar: "#261a16",
-    header: "#33221c",
-    card: "#261a16",
-    accent: "#fb923c",
-  },
-  lavender: {
-    bg: "#14101a",
-    sidebar: "#1e1826",
-    header: "#282033",
-    card: "#1e1826",
-    accent: "#a78bfa",
-  },
-  rose: {
-    bg: "#1a1215",
-    sidebar: "#261a1f",
-    header: "#33222a",
-    card: "#261a1f",
-    accent: "#fb7185",
-  },
-  mint: {
-    bg: "#F2F8F5",
-    sidebar: "#E4F1EB",
-    header: "#E4F1EB",
-    card: "#E4F1EB",
-    accent: "#BADCCD",
-  },
-  peach: {
-    bg: "#FDF2EE",
-    sidebar: "#FAE3DA",
-    header: "#FDF2EE",
-    card: "#FAE3DA",
-    accent: "#EA517F",
-  },
-  sky: {
-    bg: "#FAFAFB",
-    sidebar: "#F2F2F3",
-    header: "#FAFAFB",
-    card: "#F2F2F3",
-    accent: "#6F94CD",
-  },
+// 所有主题共享同一套中性明暗底色，主题之间的差异只有强调色。
+const NEUTRAL_LIGHT = {
+  bg: "#F7F8F8",
+  sidebar: "#F1F2F3",
+  header: "#FFFFFF",
+  card: "#FFFFFF",
+};
+const NEUTRAL_DARK = {
+  bg: "#101012",
+  sidebar: "#17181A",
+  header: "#1E1F22",
+  card: "#17181A",
 };
 
-const themes = computed(() => {
-  const baseThemes = [
-    { id: "light", colors: themeColors.light },
-    { id: "dark", colors: themeColors.dark },
-    { id: "mint", colors: themeColors.mint },
-    { id: "peach", colors: themeColors.peach },
-    { id: "sky", colors: themeColors.sky },
-    { id: "ocean", colors: themeColors.ocean },
-    { id: "forest", colors: themeColors.forest },
-    { id: "sunset", colors: themeColors.sunset },
-    { id: "lavender", colors: themeColors.lavender },
-    { id: "rose", colors: themeColors.rose },
-  ];
+const themeAccents = {
+  light: "#5E6AD2",
+  dark: "#727EE3",
+  mint: "#3E9B76",
+  peach: "#E0607A",
+  sky: "#5C82C4",
+  ocean: "#7295E3",
+  forest: "#55B477",
+  sunset: "#EF9A4F",
+  lavender: "#9D8DF1",
+  rose: "#E57A8B",
+};
 
-  return baseThemes;
-});
+const DARK_THEMES = new Set(["dark", "ocean", "forest", "sunset", "lavender", "rose"]);
+
+const themeColors = Object.fromEntries(
+  Object.keys(themeAccents).map((id) => [
+    id,
+    {
+      ...(DARK_THEMES.has(id) ? NEUTRAL_DARK : NEUTRAL_LIGHT),
+      accent: themeAccents[id],
+    },
+  ]),
+);
+
+const themes = computed(() =>
+  Object.keys(themeAccents).map((id) => ({ id, colors: themeColors[id] })),
+);
 
 // 监听主题列表变化，重新计算滚动状态
 watch(

@@ -313,11 +313,11 @@ onActivated(() => {
 
 .header-btn.danger {
   color: #ff3b30;
-  border-color: rgba(255, 59, 48, 0.35);
+  border-color: var(--color-error-border);
 }
 
 .header-btn.danger:hover:not(:disabled) {
-  background: rgba(255, 59, 48, 0.1);
+  background: var(--color-error-bg);
   border-color: #ff3b30;
   color: #ff3b30;
 }

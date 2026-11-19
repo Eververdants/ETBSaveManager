@@ -143,8 +143,8 @@ const difficultyClass = computed(() => `diff-${props.item.difficulty.toLowerCase
 
 .difficulty-chip.diff-easy {
   color: #34c759;
-  background: rgba(52, 199, 89, 0.15);
-  border-color: rgba(52, 199, 89, 0.4);
+  background: var(--color-success-bg);
+  border-color: var(--color-success-border);
 }
 
 .difficulty-chip.diff-normal {
@@ -155,8 +155,8 @@ const difficultyClass = computed(() => `diff-${props.item.difficulty.toLowerCase
 
 .difficulty-chip.diff-hard {
   color: #ff3b30;
-  background: rgba(255, 59, 48, 0.15);
-  border-color: rgba(255, 59, 48, 0.4);
+  background: var(--color-error-bg);
+  border-color: var(--color-error-border);
 }
 
 .difficulty-chip.diff-nightmare {
@@ -231,11 +231,11 @@ const difficultyClass = computed(() => `diff-${props.item.difficulty.toLowerCase
 
 .trash-btn.delete {
   color: #ff3b30;
-  border-color: rgba(255, 59, 48, 0.35);
+  border-color: var(--color-error-border);
 }
 
 .trash-btn.delete:hover:not(:disabled) {
-  background: rgba(255, 59, 48, 0.1);
+  background: var(--color-error-bg);
   border-color: #ff3b30;
   color: #ff3b30;
 }

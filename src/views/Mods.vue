@@ -626,7 +626,7 @@ onUnmounted(async () => {
 }
 
 .badge.on {
-  background: rgba(25, 190, 107, 0.15);
+  background: var(--color-success-bg);
   color: #19be6b;
 }
 
@@ -636,7 +636,7 @@ onUnmounted(async () => {
 }
 
 .badge.warn {
-  background: rgba(255, 165, 0, 0.16);
+  background: var(--color-warning-bg);
   color: #e6a23c;
 }
 

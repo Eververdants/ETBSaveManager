@@ -138,7 +138,7 @@ defineEmits(["update:modelValue", "use-suggestion"]);
   gap: 8px;
   margin-top: 10px;
   padding: 8px 12px;
-  background: rgba(255, 59, 48, 0.1);
+  background: var(--color-error-bg);
   border-radius: var(--radius-xs);
   color: var(--error-color);
   font-size: 13px;

@@ -218,22 +218,22 @@ const { title, steamIdPlaceholder, getSanityClass } = usePlayerManager(propsRef,
 }
 
 .sanity-high {
-  background: rgba(34, 197, 94, 0.12);
+  background: var(--color-success-bg);
   color: var(--success-color);
 }
 
 .sanity-medium {
-  background: rgba(245, 158, 11, 0.12);
+  background: var(--color-warning-bg);
   color: var(--warning-color);
 }
 
 .sanity-low {
-  background: rgba(239, 68, 68, 0.12);
+  background: var(--color-error-bg);
   color: var(--error-color);
 }
 
 .sanity-critical {
-  background: rgba(239, 68, 68, 0.2);
+  background: var(--color-error-border);
   color: var(--error-color);
 }
 
@@ -242,7 +242,7 @@ const { title, steamIdPlaceholder, getSanityClass } = usePlayerManager(propsRef,
   height: 32px;
   border-radius: var(--radius-xs);
   border: none;
-  background: rgba(239, 68, 68, 0.12);
+  background: var(--color-error-bg);
   color: var(--error-color);
   cursor: pointer;
   transition: all 0.2s;
@@ -253,7 +253,7 @@ const { title, steamIdPlaceholder, getSanityClass } = usePlayerManager(propsRef,
 }
 
 .del-btn:hover {
-  background: rgba(239, 68, 68, 0.2);
+  background: var(--color-error-border);
 }
 
 .add-player-row {
@@ -291,12 +291,12 @@ const { title, steamIdPlaceholder, getSanityClass } = usePlayerManager(propsRef,
 }
 
 .msg-tip.success {
-  background: rgba(34, 197, 94, 0.12);
+  background: var(--color-success-bg);
   color: var(--success-color);
 }
 
 .msg-tip.error {
-  background: rgba(239, 68, 68, 0.12);
+  background: var(--color-error-bg);
   color: var(--error-color);
 }
 

@@ -187,22 +187,18 @@ const getSlotLabelText = (slotIndex) => {
 
 .sanity-num.sanity-high {
   color: #10b981;
-  text-shadow: 0 2px 8px rgba(16, 185, 129, 0.2);
 }
 
 .sanity-num.sanity-medium {
   color: #f59e0b;
-  text-shadow: 0 2px 8px rgba(245, 158, 11, 0.2);
 }
 
 .sanity-num.sanity-low {
   color: #ef4444;
-  text-shadow: 0 2px 8px rgba(239, 68, 68, 0.2);
 }
 
 .sanity-num.sanity-critical {
   color: #dc2626;
-  text-shadow: 0 2px 8px rgba(220, 38, 38, 0.2);
   animation: pulse-critical 2s ease-in-out infinite;
 }
 
@@ -272,7 +268,7 @@ const getSlotLabelText = (slotIndex) => {
   color: var(--error-color, #ef4444);
   font-size: 12px;
   line-height: 1.5;
-  border: 1px solid rgba(239, 68, 68, 0.15);
+  border: 1px solid var(--color-error-border);
 }
 
 .sanity-hint svg {
@@ -301,13 +297,12 @@ const getSlotLabelText = (slotIndex) => {
 .qbtn.danger {
   background: var(--color-error-bg);
   color: #ff3b30;
-  border: 1px solid rgba(255, 59, 48, 0.2);
+  border: 1px solid var(--color-error-border);
 }
 
 .qbtn.danger:hover {
   background: var(--color-error-bg);
   transform: scale(1.1);
-  box-shadow: 0 4px 12px rgba(255, 59, 48, 0.2);
 }
 
 .qbtn.danger:active {
@@ -317,13 +312,12 @@ const getSlotLabelText = (slotIndex) => {
 .qbtn.success {
   background: var(--color-success-bg);
   color: #34c759;
-  border: 1px solid rgba(52, 199, 89, 0.2);
+  border: 1px solid var(--color-success-border);
 }
 
 .qbtn.success:hover {
   background: var(--color-success-bg);
   transform: scale(1.1);
-  box-shadow: 0 4px 12px rgba(52, 199, 89, 0.2);
 }
 
 .qbtn.success:active {

@@ -7,14 +7,7 @@
             <div class="modal-header">
               <h3>{{ $t("inventory.selectItem") }}</h3>
               <button class="close-btn" @click="close">
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                  <path
-                    d="M12.5 3.5L3.5 12.5M3.5 3.5L12.5 12.5"
-                    stroke="currentColor"
-                    stroke-width="1.5"
-                    stroke-linecap="round"
-                  />
-                </svg>
+                <font-awesome-icon :icon="['fas', 'times']" />
               </button>
             </div>
 
@@ -22,10 +15,7 @@
               <div class="modal-toolbar">
                 <div class="search-input-wrap">
                   <span class="search-icon" aria-hidden="true">
-                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                      <circle cx="7" cy="7" r="4.75" stroke="currentColor" stroke-width="1.5" />
-                      <path d="M11 11L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-                    </svg>
+                    <font-awesome-icon :icon="['fas', 'search']" />
                   </span>
                   <input
                     ref="searchInputRef"
@@ -41,14 +31,7 @@
                     :aria-label="$t('inventory.clearSearch')"
                     @click="clearSearch"
                   >
-                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
-                      <path
-                        d="M12.5 3.5L3.5 12.5M3.5 3.5L12.5 12.5"
-                        stroke="currentColor"
-                        stroke-width="1.5"
-                        stroke-linecap="round"
-                      />
-                    </svg>
+                    <font-awesome-icon :icon="['fas', 'times']" />
                   </button>
                 </div>
                 <div class="toolbar-meta">
@@ -198,21 +181,16 @@ onUnmounted(() => window.removeEventListener("keydown", handleKeydown));
   align-items: center;
   justify-content: center;
   z-index: 9999;
-  backdrop-filter: blur(8px);
   padding: 20px;
   box-sizing: border-box;
   overflow: auto;
 }
 
 .selector-modal {
-  background: linear-gradient(145deg, var(--glass-bg) 0%, var(--bg-secondary) 100%);
-  backdrop-filter: var(--glass-backdrop-filter);
-  -webkit-backdrop-filter: var(--glass-backdrop-filter);
-  border: 1px solid var(--glass-border);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
   border-radius: var(--radius-modal);
-  box-shadow:
-    0 20px 60px rgba(0, 0, 0, 0.15),
-    0 0 0 1px rgba(255, 255, 255, 0.1) inset;
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.16);
   width: 90%;
   max-width: 640px;
   height: min(85vh, 720px);
@@ -271,27 +249,26 @@ onUnmounted(() => window.removeEventListener("keydown", handleKeydown));
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 22px 26px;
-  border-bottom: 1px solid var(--glass-border);
-  background: linear-gradient(to bottom, var(--bg-secondary) 0%, var(--bg-tertiary) 100%);
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--divider-color);
 }
 
 .modal-header h3 {
   margin: 0;
-  font-size: 19px;
-  font-weight: 700;
+  font-size: 16px;
+  font-weight: 600;
   color: var(--text-primary);
-  letter-spacing: -0.01em;
 }
 
 .close-btn {
   background: none;
   border: none;
-  padding: 6px;
+  padding: 8px;
+  font-size: 14px;
   cursor: pointer;
   color: var(--text-secondary);
-  transition: all 0.2s ease;
-  border-radius: var(--radius-xs);
+  transition: color 0.15s ease;
+  border-radius: var(--radius-sm);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -299,8 +276,7 @@ onUnmounted(() => window.removeEventListener("keydown", handleKeydown));
 
 .close-btn:hover {
   color: var(--text-primary);
-  background: color-mix(in srgb, var(--primary) 10%, transparent);
-  transform: rotate(90deg);
+  background: var(--bg-hover);
 }
 
 .selector-body {
@@ -331,20 +307,21 @@ onUnmounted(() => window.removeEventListener("keydown", handleKeydown));
   left: 14px;
   top: 50%;
   transform: translateY(-50%);
-  color: var(--text-secondary);
+  font-size: 13px;
+  color: var(--text-tertiary);
   pointer-events: none;
 }
 
 .search-input {
   width: 100%;
-  padding: 11px 38px 11px 40px;
-  border: 1px solid var(--glass-border);
+  padding: 10px 36px 10px 38px;
+  border: 1px solid var(--border-color);
   border-radius: var(--radius-input);
-  background: linear-gradient(145deg, var(--card-bg) 0%, var(--glass-bg) 100%);
+  background: var(--bg-primary);
   color: var(--text-primary);
   outline: none;
   font-size: 13px;
-  transition: all 0.25s ease;
+  transition: border-color 0.15s ease;
 }
 
 .search-input::placeholder {
@@ -352,12 +329,11 @@ onUnmounted(() => window.removeEventListener("keydown", handleKeydown));
 }
 
 .search-input:hover {
-  border-color: color-mix(in srgb, var(--accent-color) 30%, transparent);
+  border-color: var(--border-color-hover, var(--text-tertiary));
 }
 
 .search-input:focus {
   border-color: var(--accent-color);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-color) 12%, transparent);
 }
 
 .clear-search {
@@ -367,16 +343,16 @@ onUnmounted(() => window.removeEventListener("keydown", handleKeydown));
   transform: translateY(-50%);
   border: none;
   background: transparent;
-  color: var(--text-secondary);
+  color: var(--text-tertiary);
   cursor: pointer;
   padding: 4px;
+  font-size: 12px;
   border-radius: var(--radius-circle);
-  transition: all 0.2s ease;
+  transition: color 0.15s ease;
 }
 
 .clear-search:hover {
-  color: var(--accent-color);
-  background: color-mix(in srgb, var(--accent-color) 10%, transparent);
+  color: var(--text-primary);
 }
 
 .toolbar-meta {
@@ -395,35 +371,28 @@ onUnmounted(() => window.removeEventListener("keydown", handleKeydown));
 
 .selected-badge {
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--text-primary);
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--primary) 12%, var(--bg-secondary)) 0%,
-    color-mix(in srgb, var(--primary) 8%, var(--bg-tertiary)) 100%
-  );
-  border: 1px solid color-mix(in srgb, var(--primary) 20%, transparent);
+  background: var(--bg-tertiary);
   padding: 5px 10px;
   border-radius: var(--radius-tag);
   white-space: nowrap;
 }
 
 .remove-btn {
-  border: 1px solid rgba(255, 59, 48, 0.35);
-  background: linear-gradient(135deg, rgba(255, 59, 48, 0.12) 0%, rgba(255, 59, 48, 0.08) 100%);
-  color: var(--error-color);
-  padding: 7px 14px;
+  border: 1px solid var(--color-error-border);
+  background: transparent;
+  color: var(--color-error);
+  padding: 6px 12px;
   border-radius: var(--radius-button);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color 0.15s ease;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .remove-btn:hover {
-  background: linear-gradient(135deg, rgba(255, 59, 48, 0.22) 0%, rgba(255, 59, 48, 0.15) 100%);
-  border-color: rgba(255, 59, 48, 0.6);
-  transform: translateY(-1px);
+  background: var(--color-error-bg);
 }
 
 .items-grid {
@@ -443,50 +412,22 @@ onUnmounted(() => window.removeEventListener("keydown", handleKeydown));
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 14px;
-  border: 2px solid var(--glass-border);
-  border-radius: var(--radius-card);
+  padding: 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
   cursor: pointer;
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-  background: linear-gradient(145deg, var(--card-bg) 0%, var(--glass-bg) 100%);
+  transition: border-color 0.15s ease;
+  background: var(--bg-primary);
   position: relative;
   overflow: hidden;
 }
 
-.item-card::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle at center, rgba(var(--primary-rgb, 99, 102, 241), 0.15) 0%, transparent 70%);
-  opacity: 0;
-  transition: opacity 0.25s ease;
-  pointer-events: none;
-}
-
 .item-card:hover {
-  transform: translateY(-4px) scale(1.03);
-  border-color: color-mix(in srgb, var(--accent-color) 35%, transparent);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-}
-
-.item-card:hover::before {
-  opacity: 1;
+  border-color: var(--border-color-hover, var(--text-tertiary));
 }
 
 .item-card.selected {
   border-color: var(--accent-color);
-  background: linear-gradient(
-    145deg,
-    color-mix(in srgb, var(--primary) 12%, var(--card-bg)) 0%,
-    color-mix(in srgb, var(--primary) 6%, var(--glass-bg)) 100%
-  );
-  box-shadow:
-    0 0 0 3px color-mix(in srgb, var(--primary) 15%, transparent),
-    0 8px 24px rgba(0, 0, 0, 0.1);
-}
-
-.item-card.selected::before {
-  opacity: 1;
 }
 
 .item-image-wrapper {
@@ -505,11 +446,6 @@ onUnmounted(() => window.removeEventListener("keydown", handleKeydown));
   display: block;
   margin-left: auto;
   margin-right: auto;
-  transition: transform 0.25s ease;
-}
-
-.item-card:hover .item-image {
-  transform: scale(1.1);
 }
 
 .item-name {
@@ -525,10 +461,9 @@ onUnmounted(() => window.removeEventListener("keydown", handleKeydown));
 .empty-state {
   padding: 32px 16px;
   text-align: center;
-  color: var(--text-secondary);
-  border: 2px dashed var(--glass-border);
+  color: var(--text-tertiary);
+  border: 1px dashed var(--border-color);
   border-radius: var(--radius-md);
-  background: linear-gradient(145deg, var(--glass-bg) 0%, var(--bg-secondary) 100%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -568,17 +503,15 @@ onUnmounted(() => window.removeEventListener("keydown", handleKeydown));
   flex-direction: column;
   align-items: center;
   padding: 12px 10px;
-  border: 2px solid var(--glass-border);
-  border-radius: var(--radius-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
   cursor: pointer;
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-  background: linear-gradient(145deg, var(--card-bg) 0%, var(--glass-bg) 100%);
+  transition: border-color 0.15s ease;
+  background: var(--bg-primary);
 }
 
 .fuzzy-card:hover {
-  transform: translateY(-3px);
-  border-color: var(--accent-color);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+  border-color: var(--border-color-hover, var(--text-tertiary));
 }
 
 .fuzzy-image-wrapper {

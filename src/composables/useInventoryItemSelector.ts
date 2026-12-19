@@ -20,7 +20,7 @@ interface InventoryItemSelectorReturn {
   resetSearch: () => void;
 }
 
-const AVAILABLE_ITEMS: InventoryItem[] = [
+export const AVAILABLE_ITEMS: InventoryItem[] = [
   { id: "AlmondConcentrate", image: "AlmondConcentrate.png" },
   { id: "BugSpray", image: "BugSpray.png" },
   { id: "Camera", image: "Camera.png" },
@@ -46,13 +46,25 @@ const AVAILABLE_ITEMS: InventoryItem[] = [
   { id: "Toy", image: "Teddy_Bear.png" },
   { id: "WalkieTalkie", image: "WalkieTalkie.png" },
   { id: "MothJelly", image: "MothJelly.png" },
+  { id: "SnowBall", image: "SnowBall.png" },
+  { id: "Crampon", image: "Crampon.png" },
+  { id: "VestLight", image: "VestLight.png" },
+  { id: "BirdSeed", image: "BirdSeed.png" },
+  { id: "AudioFrequencyDevice", image: "Thermometer.png" },
+  { id: "FirePit_Page_Barn", image: "SnowAngel.png" },
+  { id: "FirePit_Page_Farm", image: "SnowAngel.png" },
+  { id: "FirePit_Page_FirePlace", image: "SnowAngel.png" },
+  { id: "FirePit_Page_Forest", image: "SnowAngel.png" },
+  { id: "FirePit_Page_GasStation", image: "SnowAngel.png" },
+  { id: "FirePit_Page_Lightfield", image: "SnowAngel.png" },
+  { id: "FirePit_Page_Maze", image: "SnowAngel.png" },
 ];
 
 /**
  * 物品英文显示名（用于模糊匹配时的多语言兜底）
  * 与 src/i18n/locales/en-US/inventory.json 保持一致
  */
-const ITEM_ENGLISH_NAMES: Record<string, string> = {
+export const ITEM_ENGLISH_NAMES: Record<string, string> = {
   AlmondConcentrate: "Almond Concentrate",
   BugSpray: "Bug Spray",
   Camera: "Camera",
@@ -78,6 +90,18 @@ const ITEM_ENGLISH_NAMES: Record<string, string> = {
   Toy: "Teddy Bear",
   WalkieTalkie: "Walkie Talkie",
   MothJelly: "Moth Jelly",
+  SnowBall: "Snow Ball",
+  Crampon: "Crampon",
+  VestLight: "Vest Light",
+  BirdSeed: "Small Bird Feed",
+  AudioFrequencyDevice: "Audio Frequency Device",
+  FirePit_Page_Barn: "Plushie (Barn)",
+  FirePit_Page_Farm: "Plushie (Farm)",
+  FirePit_Page_FirePlace: "Plushie (Fireplace)",
+  FirePit_Page_Forest: "Plushie (Forest)",
+  FirePit_Page_GasStation: "Plushie (Gas Station)",
+  FirePit_Page_Lightfield: "Plushie (Lightfield)",
+  FirePit_Page_Maze: "Plushie (Maze)",
 };
 
 export function useInventoryItemSelector(getItemName: (id: string) => string): InventoryItemSelectorReturn {

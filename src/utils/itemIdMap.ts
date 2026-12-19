@@ -33,6 +33,18 @@ export const ITEM_ID_BY_NAME: Record<string, number> = {
   Crowbar: 23,
   Knife: 24,
   Toy: 25,
+  SnowBall: 26,
+  Crampon: 27,
+  VestLight: 28,
+  BirdSeed: 29,
+  AudioFrequencyDevice: 30,
+  FirePit_Page_Barn: 31,
+  FirePit_Page_Farm: 32,
+  FirePit_Page_FirePlace: 33,
+  FirePit_Page_Forest: 34,
+  FirePit_Page_GasStation: 35,
+  FirePit_Page_Lightfield: 36,
+  FirePit_Page_Maze: 37,
 };
 
 /**

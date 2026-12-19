@@ -402,11 +402,12 @@ pub fn remove_save_from_mainsave(archive_name: &str) -> AppResult<bool> {
     let removed = remove_visible_save(&mut mainsave, archive_name);
 
     // Drop the display-name entry too (delete/hide flows), so no ghost
-    // mapping is left behind. Best-effort: the registry removal above is the
-    // state callers actually check.
-    display_name::remove_display_entry(&mut mainsave, archive_name);
+    // mapping is left behind. The entry can exist on its own when the archive
+    // was hidden at deletion time (hide deliberately keeps custom names), so
+    // persisting the cleanup must not depend on the registry removal above.
+    let display_removed = display_name::remove_display_entry(&mut mainsave, archive_name);
 
-    if removed {
+    if removed || display_removed {
         write_mainsave(&mainsave)?;
     }
 

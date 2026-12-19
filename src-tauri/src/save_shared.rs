@@ -51,6 +51,18 @@ const ITEM_MAP: &[(i32, &str)] = &[
     (23, "Crowbar"),
     (24, "Knife"),
     (25, "Toy"),
+    (26, "SnowBall"),
+    (27, "Crampon"),
+    (28, "VestLight"),
+    (29, "BirdSeed"),
+    (30, "AudioFrequencyDevice"),
+    (31, "FirePit_Page_Barn"),
+    (32, "FirePit_Page_Farm"),
+    (33, "FirePit_Page_FirePlace"),
+    (34, "FirePit_Page_Forest"),
+    (35, "FirePit_Page_GasStation"),
+    (36, "FirePit_Page_Lightfield"),
+    (37, "FirePit_Page_Maze"),
 ];
 
 /// Map item ID to English name

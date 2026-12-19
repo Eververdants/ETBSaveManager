@@ -14,7 +14,7 @@ use uesave::{
 };
 
 /// Main storyline level data: (DisplayName, LevelName)
-/// Arranged by game progress order - first 17 of endingLevelsData[0]
+/// Arranged by game progress order - first 18 of endingLevelsData[0]
 pub(crate) const MAIN_STORYLINE_LEVELS: &[(&str, &str)] = &[
     ("Level 0", "Level0"),
     ("Habitable Zone", "TopFloor"),
@@ -30,6 +30,7 @@ pub(crate) const MAIN_STORYLINE_LEVELS: &[(&str, &str)] = &[
     ("Terror Hotel", "BoilerRoom"),
     ("Pipe Dreams", "Pipes2"),
     ("Level Fun", "LevelFun"),
+    ("Afterparty", "L_AfterParty"),
     ("The Poolrooms", "Poolrooms"),
     ("Run for your Life!", "LevelRun"),
     ("The End", "TheEnd"),
@@ -58,6 +59,7 @@ pub const ALL_LEVELS: &[(&str, &str)] = &[
     ("Terror Hotel", "BoilerRoom"),
     ("Pipe Dreams", "Pipes2"),
     ("Level Fun", "LevelFun"),
+    ("Afterparty", "L_AfterParty"),
     ("The Poolrooms", "Poolrooms"),
     ("Run for your Life!", "LevelRun"),
     ("The End", "TheEnd"),
@@ -84,6 +86,8 @@ pub const ALL_LEVELS: &[(&str, &str)] = &[
     ("Level Fun Expanded", "Zone2_Modified"),
     ("Level Fun Expanded", "Zone3_Baked"),
     ("Level Fun Expanded", "Zone4"),
+    ("Level 298", "LD_WinterPark"),
+    ("Level B25 - Furniture Store", "L_B25"),
     ("Level 52", "Level52"),
     ("Level 55.1", "TunnelLevel"),
 ];

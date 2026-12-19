@@ -240,11 +240,14 @@ const toggleSelection = () => {
 
 <style scoped>
 /* Card container - optimized GPU acceleration.
-   filter: drop-shadow() (below) promotes the card to its own composited
-   layer, so layout/paint changes inside this card (e.g. .difficulty-tag
-   width on hover) are scoped to the card itself and do not cascade to
-   the CSS Grid or sibling cards — the same isolation contain used to
-   provide, now handled by the drop-shadow layer.
+   Elevation uses box-shadow (below) instead of the previous filter:
+   drop-shadow(). A filter creates an offscreen render surface per card;
+   with 15-20 visible cards the compositor maintained that many extra
+   GPU buffers and re-rasterized them on every scroll frame. box-shadow
+   paints directly into the card's own layer — same rounded-silhouette
+   look (values are identical theme vars), a fraction of the compositing
+   cost. contain: paint keeps layout/paint changes inside the card
+   scoped so they never cascade to the CSS Grid or sibling cards.
 
    We deliberately avoid will-change: transform here (see note below);
    hover is user-initiated and synchronous, so the stale-GPU-texture
@@ -260,11 +263,10 @@ const toggleSelection = () => {
   cursor: default;
   background: var(--card-bg);
   border: var(--card-border);
-  /* Elevation via filter: drop-shadow() — follows the card silhouette and
-     promotes the card to its own composited layer, so a hover-triggered
-     background/color change re-rasterizes this card alone (no full
-     archive-grid repaint), consistent with the will-change layer strategy. */
-  filter: drop-shadow(var(--filter-card-shadow));
+  contain: paint;
+  /* Elevation via box-shadow — var(--filter-card-shadow) values are plain
+     box-shadow syntax, so no theme change is needed. */
+  box-shadow: var(--filter-card-shadow);
   transition: transform 0.25s ease;
 }
 
@@ -301,7 +303,7 @@ const toggleSelection = () => {
      to async content arriving on a dormant compositing layer. */
   will-change: transform;
   transform: translateY(-4px);
-  filter: drop-shadow(var(--filter-card-shadow-hover));
+  box-shadow: var(--filter-card-shadow-hover);
   z-index: 2;
 }
 
@@ -644,7 +646,7 @@ const toggleSelection = () => {
 .archive-hidden:hover {
   border-color: rgba(255, 200, 50, 0.25);
   transform: translateY(-3px);
-  filter: drop-shadow(var(--filter-card-shadow-hover));
+  box-shadow: var(--filter-card-shadow-hover);
 }
 
 /* Hidden state: background image slightly desaturated, preserving clarity */

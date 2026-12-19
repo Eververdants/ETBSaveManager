@@ -1,5 +1,6 @@
 import { ref, watch, type Ref, type WatchStopHandle } from "vue";
 import { detectDevicePerformance, createPerformanceMonitor } from "@/utils/performance";
+import scheduler from "@/services/resourceScheduler";
 
 import type { PerformanceMonitor } from "@/utils/performance";
 
@@ -84,6 +85,13 @@ export function usePerformanceMonitor(): PerformanceMonitorReturn {
           }
         },
         onFPSUpdate: (fps: number) => {
+          // Feed real-world FPS into the resource scheduler. The
+          // PerformanceMonitor.vue overlay (dev-only) also dispatches
+          // scheduler-fps events, but in production builds that component is
+          // never mounted — without this feed the scheduler's overload
+          // detection (auto-degrade under load) would never trigger.
+          scheduler.feedFps(fps);
+
           if (fps < fpsThreshold && fps > 0) {
             longTaskCount++;
             if (longTaskCount >= 3 && !isLowPerfMode) {

@@ -606,7 +606,7 @@ fn load_save_details_batch_sync(paths: Vec<String>) -> AppResult<Vec<SaveFileDet
                 cache.insert(
                     path.clone(),
                     CachedDetail {
-                        fingerprint: fp.clone(),
+                        fingerprint: *fp,
                         detail: detail.clone(),
                     },
                 );

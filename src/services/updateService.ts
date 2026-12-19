@@ -434,7 +434,7 @@ class UpdateService {
   }
 
   /**
-   * Simplified rate limiting - check once every 12 hours
+   * Simplified rate limiting - check once every 24 hours
    * @returns Whether update check is allowed
    */
   canCheckUpdate(): boolean {

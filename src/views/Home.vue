@@ -658,18 +658,43 @@ onActivated(() => {
 
   // Clear any leftover timer from a previous activation that didn't finish
   if (activateTimer) clearTimeout(activateTimer);
+
+  // ── Fast path: cards already have data — keep them mounted ──────────
+  // The previous flow tore the card grid down (showCards=false → spinner),
+  // waited ~300ms of rAF frames, refreshed, then rebuilt the whole grid.
+  // Every re-entry paid a full DOM teardown + rebuild cycle even though the
+  // list rarely changes between visits. Now: keep the current cards visible,
+  // yield a few frames so the route transition paints cleanly, then refresh
+  // silently — data swaps in atomically when it arrives (no blank state,
+  // no double mount, no spinner flash).
+  const hasData = dataLoadComplete.value && archives.value.length > 0;
+
   activateTimer = setTimeout(() => {
     activateTimer = null;
-    showCards.value = false;
-    loading.value = true;
-
     let frames = 0;
-    const waitAndLoad = () => {
+    const waitAndRefresh = () => {
       if (!isPageActive.value) return;
-      if (++frames < 18) {
-        requestAnimationFrame(waitAndLoad);
+      // ~8 frames (~130ms) is still enough for the sidebar margin transition
+      // to get its clean first paint before any data work starts.
+      if (++frames < 8) {
+        requestAnimationFrame(waitAndRefresh);
         return;
       }
+      if (hasData) {
+        // Fast path: silent refresh only, cards stay interactive throughout.
+        refreshArchivesSilent().then(() => {
+          if (!isPageActive.value) return;
+          nextTick(() => {
+            rowVirtualizer.value.measure();
+            centerEditedArchive();
+          });
+        });
+        return;
+      }
+
+      // ── Cold path: no data yet (first visit or previous load failed) ──
+      showCards.value = false;
+      loading.value = true;
       invoke("set_process_priority", { priority: "high" }).catch(() => {});
       refreshArchivesSilent().then(() => {
         // Revert the process priority unconditionally: bailing out on the
@@ -690,7 +715,7 @@ onActivated(() => {
         });
       });
     };
-    requestAnimationFrame(waitAndLoad);
+    requestAnimationFrame(waitAndRefresh);
   }, 0);
 });
 
@@ -754,10 +779,12 @@ onMounted(() => {
             pendingRefreshTimeouts.push(timer);
           };
 
-          scheduleRefresh(150);
-          scheduleRefresh(600);
-          scheduleRefresh(2000);
-          scheduleRefresh(5000);
+          // Two compositing-refresh passes cover the async-image landing
+          // window (250ms: first WebP decodes, 1500ms: stragglers). The old
+          // 4-pass schedule (150/600/2000/5000) forced a full synchronous
+          // layout of every row four more times for marginal benefit.
+          scheduleRefresh(250);
+          scheduleRefresh(1500);
         });
       });
     });

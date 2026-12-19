@@ -187,9 +187,13 @@ export function disableInteractions(): void {
   );
 
   // 禁用选择文本的CSS样式
+  // user-select 的 auto 取值会继承父级的 used value，所以只需在 body 上声明
+  // 一次即可覆盖整个文档（输入框下方有显式的 text 覆盖）。原来的
+  // `* { user-select: none !important }` 通配选择器会在每次样式重算时命中
+  // 所有元素，大 DOM 上是不必要的开销。
   const style = document.createElement("style");
   style.textContent = `
-    * {
+    body {
       -webkit-user-select: none !important;
       -moz-user-select: none !important;
       -ms-user-select: none !important;

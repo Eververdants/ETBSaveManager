@@ -16,7 +16,7 @@
         "width": 1280,
         "height": 720,
         "decorations": false,
-        "additionalBrowserArgs": "--disable-software-rasterizer --enable-gpu-rasterization --force-gpu-rasterization",
+        "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenPrevention --disable-software-rasterizer --enable-gpu-rasterization --force-gpu-rasterization --enable-accelerated-2d-canvas --force-gpu-mem-available-mb=512 --max-decoded-image-size-mb=64 --num-raster-threads=4",
         "visible": false,
         "dragDropEnabled": false
       }

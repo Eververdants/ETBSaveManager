@@ -256,10 +256,10 @@ use crate::get_file_path;
 use crate::save_utils;
 use crate::save_utils::{SaveFileDetail, SaveFileInfo, SaveFileMeta};
 use rayon::prelude::*;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
-use std::sync::Arc;
-use std::time::Instant;
+use std::sync::{Arc, Mutex, OnceLock};
+use std::time::{Instant, SystemTime};
 
 /// Helper: run a blocking closure via tokio::task::spawn_blocking,
 /// mapping the join error into an AppResult. Directory walks and GVAS
@@ -503,12 +503,78 @@ pub async fn load_save_details_batch(paths: Vec<String>) -> AppResult<Vec<SaveFi
     run_blocking(move || load_save_details_batch_sync(paths)).await
 }
 
+/// (mtime, size) fingerprint of a save file — the cache validity key. Any
+/// write to the file (by this app or the game) changes the fingerprint and
+/// invalidates the cached detail.
+type DetailFingerprint = (Option<SystemTime>, u64);
+
+struct CachedDetail {
+    fingerprint: DetailFingerprint,
+    detail: SaveFileDetail,
+}
+
+/// Process-wide (mtime, size)-keyed cache of .sav detail extraction results.
+///
+/// The archive list re-runs Phase 2 on every Home re-entry and every manual
+/// refresh; without the cache that re-parsed EVERY .sav through uesave each
+/// time. Unchanged files (the overwhelmingly common case between refreshes)
+/// now return instantly from memory. In-memory only, so each app session
+/// re-parses once — no stale-across-restart risk.
+static DETAIL_CACHE: OnceLock<Mutex<HashMap<String, CachedDetail>>> = OnceLock::new();
+
+/// Hard cap so a pathological SaveGames directory cannot grow the map
+/// unboundedly; on overflow the whole map is dropped and rebuilt lazily.
+const DETAIL_CACHE_MAX_ENTRIES: usize = 8192;
+
+fn detail_cache() -> &'static Mutex<HashMap<String, CachedDetail>> {
+    DETAIL_CACHE.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+/// Validate a frontend-supplied path, read its (mtime, size) fingerprint and
+/// return `(path, fingerprint)` for validated paths only. The validation is
+/// deliberately repeated here (not just before parsing) so cache hits never
+/// even touch `metadata` on a path outside SaveGames.
+fn validated_fingerprint(path: &str) -> Option<(String, DetailFingerprint)> {
+    let p = Path::new(path);
+    if let Err(e) = crate::common::validate_save_games_path(p) {
+        tracing::warn!("Skipping path outside SaveGames ({}): {}", e, path);
+        return None;
+    }
+    let meta = fs::metadata(p).ok()?;
+    Some((path.to_string(), (meta.modified().ok(), meta.len())))
+}
+
 fn load_save_details_batch_sync(paths: Vec<String>) -> AppResult<Vec<SaveFileDetail>> {
     let start_time = Instant::now();
     let count = paths.len();
 
-    let results: Vec<SaveFileDetail> = paths
+    // ── Read phase: fingerprint every path, collect cache hits, drop the
+    //    lock BEFORE any parsing. Holding the mutex across the rayon
+    //    par_iter below would risk worker-thread deadlock; cloning the hits
+    //    out keeps the critical section a few microseconds.
+    let original_paths = paths.clone();
+    let fingerprints: HashMap<String, DetailFingerprint> = paths
+        .iter()
+        .filter_map(|p| validated_fingerprint(p))
+        .collect();
+
+    let mut hits: HashMap<String, SaveFileDetail> = HashMap::new();
+    {
+        let cache = detail_cache().lock().unwrap_or_else(|p| p.into_inner());
+        for (path, fp) in &fingerprints {
+            if let Some(entry) = cache.get(path) {
+                if entry.fingerprint == *fp {
+                    hits.insert(path.clone(), entry.detail.clone());
+                }
+            }
+        }
+    }
+    let cache_hits = hits.len();
+
+    // ── Parse phase: only cache misses go through uesave (parallel). ──
+    let mut parsed: HashMap<String, SaveFileDetail> = paths
         .into_par_iter()
+        .filter(|path| !hits.contains_key(path))
         .filter_map(|path| {
             let p = Path::new(&path);
             // The paths come from the frontend; like every other command that
@@ -529,13 +595,46 @@ fn load_save_details_batch_sync(paths: Vec<String>) -> AppResult<Vec<SaveFileDet
                 }
             })
         })
+        .map(|detail| (detail.path.clone(), detail))
+        .collect();
+
+    // ── Write phase: store freshly parsed details for next refresh. ──
+    if !parsed.is_empty() {
+        let mut cache = detail_cache().lock().unwrap_or_else(|p| p.into_inner());
+        for (path, detail) in &parsed {
+            if let Some(fp) = fingerprints.get(path) {
+                cache.insert(
+                    path.clone(),
+                    CachedDetail {
+                        fingerprint: fp.clone(),
+                        detail: detail.clone(),
+                    },
+                );
+            }
+        }
+        if cache.len() > DETAIL_CACHE_MAX_ENTRIES {
+            cache.clear();
+        }
+    }
+
+    // Assemble in the original input order (rayon's par collect preserved
+    // order in the previous implementation; keep that contract).
+    let results: Vec<SaveFileDetail> = original_paths
+        .into_iter()
+        .filter_map(|path| {
+            if let Some(cached) = hits.remove(&path) {
+                return Some(cached);
+            }
+            parsed.remove(&path)
+        })
         .collect();
 
     let elapsed = start_time.elapsed();
     tracing::info!(
-        "load_save_details_batch: {}/{}, took {:.2}ms",
+        "load_save_details_batch: {}/{}, {} cached, took {:.2}ms",
         results.len(),
         count,
+        cache_hits,
         elapsed.as_secs_f64() * 1000.0
     );
 

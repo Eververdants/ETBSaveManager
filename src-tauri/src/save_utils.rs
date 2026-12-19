@@ -89,7 +89,7 @@ pub struct SaveFileMetaPage {
 }
 
 /// Detailed info that requires .sav parsing, loaded on demand.
-#[derive(Serialize)]
+#[derive(Serialize, Clone)]
 pub struct SaveFileDetail {
     pub path: String,
     pub current_level: String,

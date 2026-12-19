@@ -19,7 +19,7 @@
         </div>
         <div v-if="showEasterEgg" class="easter-egg">
           <img
-            src="/Written_by_Máo.png"
+            src="/written-by-mao.png"
             alt="Easter Egg"
             class="easter-egg-image"
             :class="{ loaded: easterEggImageLoaded }"

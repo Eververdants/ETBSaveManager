@@ -73,7 +73,7 @@ const loadOtherLocales = async (): Promise<void> => {
   for (const locale of locales) {
     const msgs = global.messages.value as Record<string, unknown>;
     if (!msgs[locale]) {
-      const messages = (await import(`./i18n/locales/${locale}/index`)).default;
+      const messages = (await import(`./i18n/locales/${locale}/index.ts`)).default;
       global.setLocaleMessage(locale, messages as Record<string, unknown>);
     }
   }

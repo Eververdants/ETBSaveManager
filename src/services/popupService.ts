@@ -51,12 +51,7 @@ export const showPopup = (options: PopupOptions): void => {
 
   // Each popup gets its own identity, so a stale close signal from a replaced
   // popup can never tear down (or fire callbacks of) the popup that replaced it.
-  const popup: ActivePopup = {
-    app: null as unknown as PopupApp,
-    el: null as unknown as HTMLDivElement,
-    onClose: options.onClose ?? null,
-    settled: false,
-  };
+  const popup: ActivePopup = { app: null as unknown as PopupApp, el: null as unknown as HTMLDivElement, onClose: options.onClose ?? null, settled: false };
 
   // Create a new mount point
   const el = document.createElement("div");

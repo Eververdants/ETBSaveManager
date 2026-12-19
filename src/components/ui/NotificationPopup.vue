@@ -508,19 +508,23 @@ defineExpose({
 }
 
 .icon-success {
-  background: var(--color-success);
+  background: linear-gradient(135deg, #34c759, #30d158);
+  filter: drop-shadow(0 3px 10px rgba(52, 199, 89, 0.35));
 }
 
 .icon-error {
-  background: var(--color-error);
+  background: linear-gradient(135deg, #ff3b30, #ff453a);
+  filter: drop-shadow(0 3px 10px rgba(255, 59, 48, 0.35));
 }
 
 .icon-warning {
-  background: var(--color-warning);
+  background: linear-gradient(135deg, #ff9500, #ffcc00);
+  filter: drop-shadow(0 3px 10px rgba(255, 149, 0, 0.35));
 }
 
 .icon-info {
-  background: var(--color-info);
+  background: linear-gradient(135deg, var(--accent-color), color-mix(in srgb, var(--accent-color) 75%, #ffffff));
+  filter: drop-shadow(0 3px 10px color-mix(in srgb, var(--accent-color) 35%, transparent));
 }
 
 .notification-content {
@@ -603,12 +607,13 @@ defineExpose({
 }
 
 .notification-btn.primary {
-  background: var(--btn-primary-bg, var(--primary));
-  color: var(--btn-primary-text, #ffffff);
+  background: linear-gradient(135deg, var(--accent-color), color-mix(in srgb, var(--accent-color) 75%, #ffffff));
+  color: white;
 }
 
 .notification-btn.primary:hover {
-  background: var(--btn-primary-bg-hover, var(--primary-hover));
+  filter: brightness(1.1);
+  transform: translateY(-1px);
 }
 
 .notification-btn.secondary,
@@ -623,13 +628,13 @@ defineExpose({
 }
 
 .notification-btn.success {
-  background: var(--color-success);
-  color: #ffffff;
+  background: linear-gradient(135deg, #34c759, #30d158);
+  color: white;
 }
 
 .notification-btn.danger {
-  background: var(--color-error);
-  color: #ffffff;
+  background: linear-gradient(135deg, #ff3b30, #ff453a);
+  color: white;
 }
 
 .notification-close {
@@ -673,35 +678,35 @@ defineExpose({
 }
 
 .progress-success {
-  background: var(--color-success);
+  background: linear-gradient(90deg, #34c759, #30d158);
 }
 
 .progress-error {
-  background: var(--color-error);
+  background: linear-gradient(90deg, #ff3b30, #ff453a);
 }
 
 .progress-warning {
-  background: var(--color-warning);
+  background: linear-gradient(90deg, #ff9500, #ffcc00);
 }
 
 .progress-info {
-  background: var(--color-info);
+  background: linear-gradient(90deg, var(--accent-color), color-mix(in srgb, var(--accent-color) 70%, #ffffff));
 }
 
 .notification-success {
-  border-left: 3px solid var(--color-success);
+  border-left: 3px solid #34c759;
 }
 
 .notification-error {
-  border-left: 3px solid var(--color-error);
+  border-left: 3px solid #ff3b30;
 }
 
 .notification-warning {
-  border-left: 3px solid var(--color-warning);
+  border-left: 3px solid #ff9500;
 }
 
 .notification-info {
-  border-left: 3px solid var(--color-info);
+  border-left: 3px solid var(--accent-color);
 }
 
 @media (prefers-color-scheme: dark) {

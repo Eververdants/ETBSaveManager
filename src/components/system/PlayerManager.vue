@@ -32,6 +32,10 @@
         </button>
       </div>
     </div>
+    <div v-else class="empty-hint">
+      <font-awesome-icon :icon="['fas', 'user-plus']" />
+      <p>{{ emptyHint }}</p>
+    </div>
 
     <div class="add-player-row">
       <input
@@ -85,6 +89,10 @@ const props = defineProps({
     type: String,
     default: "editArchive.playerManagement",
   },
+  emptyHintKey: {
+    type: String,
+    default: "editArchive.noPlayersHint",
+  },
   steamIdPlaceholderKey: {
     type: String,
     default: "editArchive.steamIdPlaceholder",
@@ -112,7 +120,7 @@ defineEmits(["update:newSteamId", "add-steam-id", "remove-player", "select-playe
 const { t } = useI18n({ useScope: "global" });
 
 const propsRef = toRef(props);
-const { title, steamIdPlaceholder, getSanityClass } = usePlayerManager(propsRef, t);
+const { title, emptyHint, steamIdPlaceholder, getSanityClass } = usePlayerManager(propsRef, t);
 </script>
 
 <style scoped>
@@ -218,22 +226,22 @@ const { title, steamIdPlaceholder, getSanityClass } = usePlayerManager(propsRef,
 }
 
 .sanity-high {
-  background: var(--color-success-bg);
+  background: rgba(34, 197, 94, 0.12);
   color: var(--success-color);
 }
 
 .sanity-medium {
-  background: var(--color-warning-bg);
+  background: rgba(245, 158, 11, 0.12);
   color: var(--warning-color);
 }
 
 .sanity-low {
-  background: var(--color-error-bg);
+  background: rgba(239, 68, 68, 0.12);
   color: var(--error-color);
 }
 
 .sanity-critical {
-  background: var(--color-error-border);
+  background: rgba(239, 68, 68, 0.2);
   color: var(--error-color);
 }
 
@@ -242,7 +250,7 @@ const { title, steamIdPlaceholder, getSanityClass } = usePlayerManager(propsRef,
   height: 32px;
   border-radius: var(--radius-xs);
   border: none;
-  background: var(--color-error-bg);
+  background: rgba(239, 68, 68, 0.12);
   color: var(--error-color);
   cursor: pointer;
   transition: all 0.2s;
@@ -253,7 +261,19 @@ const { title, steamIdPlaceholder, getSanityClass } = usePlayerManager(propsRef,
 }
 
 .del-btn:hover {
-  background: var(--color-error-border);
+  background: rgba(239, 68, 68, 0.2);
+}
+
+.empty-hint {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  color: var(--text-tertiary);
+  text-align: center;
 }
 
 .add-player-row {
@@ -291,12 +311,12 @@ const { title, steamIdPlaceholder, getSanityClass } = usePlayerManager(propsRef,
 }
 
 .msg-tip.success {
-  background: var(--color-success-bg);
+  background: rgba(34, 197, 94, 0.12);
   color: var(--success-color);
 }
 
 .msg-tip.error {
-  background: var(--color-error-bg);
+  background: rgba(239, 68, 68, 0.12);
   color: var(--error-color);
 }
 

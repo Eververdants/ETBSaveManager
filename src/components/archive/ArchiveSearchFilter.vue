@@ -408,9 +408,11 @@ onUnmounted(() => {
 }
 
 .clear-btn:hover {
-  color: var(--color-error);
-  background: var(--color-error-bg);
-  border-color: var(--color-error-border);
+  color: #ef4444;
+  background: rgba(239, 68, 68, 0.1);
+  border-color: rgba(239, 68, 68, 0.3);
+  transform: scale(1.05);
+  filter: drop-shadow(0 4px 12px rgba(239, 68, 68, 0.25));
 }
 
 .clear-btn:active {

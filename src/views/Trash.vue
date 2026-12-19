@@ -56,7 +56,12 @@
 
         <!-- Empty state -->
         <div v-else class="empty-state">
-          <EmptyState :icon="['fas', 'trash-can']" :title="$t('trash.empty.title')" />
+          <EmptyState
+            variant="welcome"
+            :icon="['fas', 'trash-can']"
+            :title="$t('trash.empty.title')"
+            :description="$t('trash.empty.description')"
+          />
         </div>
       </template>
     </div>
@@ -68,6 +73,7 @@
         class="trash-confirm"
         :title="$t('trash.delete.confirmTitle')"
         :message="$t('trash.delete.confirmMessage', { name: itemToDelete?.name ?? '' })"
+        :description="$t('trash.delete.confirmDescription')"
         type="danger"
         :confirm-text="$t('trash.delete.confirm')"
         :cancel-text="$t('confirmModal.cancel')"
@@ -83,6 +89,7 @@
         class="trash-confirm"
         :title="$t('trash.emptyTrashConfirm.title')"
         :message="$t('trash.emptyTrashConfirm.message', { count: trashedArchives.length })"
+        :description="$t('trash.emptyTrashConfirm.description')"
         type="danger"
         :confirm-text="$t('trash.emptyTrashConfirm.confirm')"
         :cancel-text="$t('confirmModal.cancel')"
@@ -99,6 +106,7 @@
         class="trash-confirm"
         :title="$t('trash.restore.conflictTitle')"
         :message="$t('trash.restore.conflictMessage', { name: itemToRestore?.name ?? '' })"
+        :description="$t('trash.restore.conflictDescription')"
         type="warning"
         :confirm-text="$t('trash.restore.conflictConfirm')"
         :cancel-text="$t('confirmModal.cancel')"
@@ -313,11 +321,11 @@ onActivated(() => {
 
 .header-btn.danger {
   color: #ff3b30;
-  border-color: var(--color-error-border);
+  border-color: rgba(255, 59, 48, 0.35);
 }
 
 .header-btn.danger:hover:not(:disabled) {
-  background: var(--color-error-bg);
+  background: rgba(255, 59, 48, 0.1);
   border-color: #ff3b30;
   color: #ff3b30;
 }
@@ -340,7 +348,7 @@ onActivated(() => {
 
 .emptying-fill {
   height: 100%;
-  background: var(--color-error);
+  background: linear-gradient(90deg, #ff3b30, #ff6b6b);
   border-radius: var(--radius-pill);
   transition: width 0.3s ease;
 }

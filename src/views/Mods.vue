@@ -50,6 +50,7 @@
             GitHub
           </a>
         </h3>
+        <div class="list-item single mod-desc">{{ t("mods.ue4ss.desc") }}</div>
         <div class="list-item">
           <span>{{ t("mods.status.label") }}</span>
           <span class="status-side">
@@ -87,6 +88,7 @@
             GitHub
           </a>
         </h3>
+        <div class="list-item single mod-desc">{{ t("mods.nsu.desc") }}</div>
         <div class="list-item">
           <span>{{ t("mods.status.label") }}</span>
           <span class="badge" :class="nsuBadgeClass">{{ nsuStatusText }}</span>
@@ -626,7 +628,7 @@ onUnmounted(async () => {
 }
 
 .badge.on {
-  background: var(--color-success-bg);
+  background: rgba(25, 190, 107, 0.15);
   color: #19be6b;
 }
 
@@ -636,7 +638,7 @@ onUnmounted(async () => {
 }
 
 .badge.warn {
-  background: var(--color-warning-bg);
+  background: rgba(255, 165, 0, 0.16);
   color: #e6a23c;
 }
 

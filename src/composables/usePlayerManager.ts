@@ -3,12 +3,14 @@ import type { ComputedRef, Ref } from "vue";
 
 interface PlayerManagerProps {
   titleKey?: string;
+  emptyHintKey?: string;
   steamIdPlaceholderKey?: string;
   [key: string]: unknown;
 }
 
 interface PlayerManagerReturn {
   title: ComputedRef<string>;
+  emptyHint: ComputedRef<string>;
   steamIdPlaceholder: ComputedRef<string>;
   getSanityClass: (val: number) => string;
 }
@@ -27,6 +29,11 @@ export function usePlayerManager(
     return t(key);
   });
 
+  const emptyHint = computed((): string => {
+    const key = getPropValue("emptyHintKey", "editArchive.noPlayersHint");
+    return t(key);
+  });
+
   const steamIdPlaceholder = computed((): string => {
     const key = getPropValue("steamIdPlaceholderKey", "editArchive.steamIdPlaceholder");
     return t(key);
@@ -41,6 +48,7 @@ export function usePlayerManager(
 
   return {
     title,
+    emptyHint,
     steamIdPlaceholder,
     getSanityClass,
   };

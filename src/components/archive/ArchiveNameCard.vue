@@ -83,12 +83,49 @@ defineEmits(["update:modelValue", "use-suggestion"]);
   letter-spacing: -0.02em;
 }
 
+.section-title::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 4px;
+  height: 18px;
+  background: var(--accent-color);
+  border-radius: var(--radius-xs);
+}
+
+.section-title svg {
+  color: var(--accent-color);
+  font-size: 16px;
+}
+
 /* ── 设置卡片 ── */
 .settings-card {
-  background: var(--bg-secondary);
+  background: linear-gradient(145deg, var(--bg-secondary) 0%, var(--bg-tertiary) 100%);
   border-radius: var(--radius-lg);
-  padding: 16px;
+  padding: 24px;
   border: 1px solid var(--border-color);
+  filter: drop-shadow(var(--filter-card-shadow));
+  position: relative;
+  transition: all var(--transition-normal) var(--ease-default);
+}
+
+/* 顶部微光描边 */
+.settings-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 24px;
+  right: 24px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08), transparent);
+  pointer-events: none;
+}
+
+.settings-card:hover {
+  border-color: rgba(255, 255, 255, 0.12);
+  filter: drop-shadow(var(--filter-card-shadow-hover, 0 8px 32px rgba(0, 0, 0, 0.12)));
 }
 
 /* 卡片标签 */
@@ -106,7 +143,7 @@ defineEmits(["update:modelValue", "use-suggestion"]);
   padding: 14px 18px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border-color);
-  background: var(--bg-tertiary);
+  background: linear-gradient(145deg, var(--bg-tertiary) 0%, var(--bg-secondary) 100%);
   color: var(--text-primary);
   font-size: 14px;
   box-sizing: border-box;
@@ -138,7 +175,7 @@ defineEmits(["update:modelValue", "use-suggestion"]);
   gap: 8px;
   margin-top: 10px;
   padding: 8px 12px;
-  background: var(--color-error-bg);
+  background: rgba(255, 59, 48, 0.1);
   border-radius: var(--radius-xs);
   color: var(--error-color);
   font-size: 13px;

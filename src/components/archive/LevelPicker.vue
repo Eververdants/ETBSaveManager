@@ -228,6 +228,8 @@ onUnmounted(() => {
   height: calc(100% - 8px);
   background: var(--accent-color);
   border-radius: var(--radius-md);
+  filter: drop-shadow(0 2px 8px rgba(var(--accent-color-rgb), 0.35))
+    drop-shadow(0 1px 3px rgba(var(--accent-color-rgb), 0.2));
   pointer-events: none;
   transition:
     transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
@@ -295,7 +297,7 @@ onUnmounted(() => {
   width: 100%;
   padding: 12px 42px 12px 44px;
   border: 1px solid var(--border-color);
-  background: var(--card-bg);
+  background: linear-gradient(145deg, var(--card-bg) 0%, var(--bg-secondary) 100%);
   color: var(--text-primary);
   font-size: 14px;
   line-height: 1.5;
@@ -370,7 +372,7 @@ onUnmounted(() => {
 
 /* Card styles */
 .section-card {
-  background: var(--bg-secondary);
+  background: linear-gradient(145deg, var(--bg-secondary) 0%, var(--bg-tertiary) 100%);
   border-radius: var(--radius-card);
   padding: 24px;
   margin-bottom: 16px;
@@ -383,6 +385,18 @@ onUnmounted(() => {
   overflow-y: auto;
   overflow-x: hidden;
   position: relative;
+}
+
+/* Top highlight effect */
+.section-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 20px;
+  right: 20px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+  pointer-events: none;
 }
 
 /* Custom scrollbar */
@@ -424,7 +438,7 @@ onUnmounted(() => {
 }
 
 .level-card {
-  background: var(--bg-tertiary);
+  background: linear-gradient(160deg, var(--bg-tertiary) 0%, var(--bg-secondary) 100%);
   border-radius: var(--radius-lg);
   overflow: hidden;
   cursor: pointer;
@@ -452,6 +466,10 @@ onUnmounted(() => {
 
 .level-card.selected {
   border-color: var(--accent-color);
+  border-width: 1.5px;
+  box-shadow: inset 0 0 0 3px rgba(var(--accent-color-rgb), 0.2);
+  filter: drop-shadow(0 8px 20px rgba(var(--accent-color-rgb), 0.15));
+  transform: translateY(-2px);
 }
 
 .level-img-wrap {
@@ -492,11 +510,18 @@ onUnmounted(() => {
   z-index: 2;
   padding: 4px 10px;
   border-radius: 999px;
-  background: var(--accent-color);
+  background: linear-gradient(
+    135deg,
+    var(--accent-color) 0%,
+    color-mix(in srgb, var(--accent-color) 80%, #fff 20%) 100%
+  );
   color: #fff;
   font-size: 10px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.04em;
+  box-shadow:
+    0 2px 8px rgba(0, 0, 0, 0.3),
+    0 1px 2px rgba(0, 0, 0, 0.2);
   pointer-events: none;
 }
 
@@ -511,7 +536,7 @@ onUnmounted(() => {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  background: var(--bg-secondary);
+  background: linear-gradient(to bottom, var(--bg-secondary) 0%, var(--bg-tertiary) 100%);
   border-top: 1px solid var(--border-color);
   margin: 0;
 }

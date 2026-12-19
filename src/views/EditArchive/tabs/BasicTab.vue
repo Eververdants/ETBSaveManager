@@ -23,10 +23,13 @@
     <!-- Quick Action -->
     <button type="button" class="settings-card action-card" @click="$emit('unlock-hub-doors')">
       <div class="action-card-body">
-        <span class="action-card-title">
-          <font-awesome-icon :icon="['fas', 'door-open']" />
-          {{ $t("editArchive.unlockAllHubDoors") }}
-        </span>
+        <div class="action-card-info">
+          <span class="action-card-title">
+            <font-awesome-icon :icon="['fas', 'door-open']" />
+            {{ $t("editArchive.unlockAllHubDoors") }}
+          </span>
+          <span class="action-card-desc">{{ $t("editArchive.hubDoors") }}</span>
+        </div>
         <span class="action-card-arrow">
           <font-awesome-icon :icon="['fas', 'chevron-right']" />
         </span>
@@ -62,43 +65,79 @@ defineEmits([
 .basic-sections {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 26px;
   max-width: 780px;
   margin: 0 auto;
 }
 
 /* Card shared with the action card below */
 .settings-card {
-  background: var(--bg-secondary);
+  background: linear-gradient(145deg, var(--bg-secondary) 0%, var(--bg-tertiary) 100%);
   border-radius: var(--radius-lg);
-  padding: 16px;
+  padding: 24px;
   border: 1px solid var(--border-color);
+  filter: drop-shadow(var(--filter-card-shadow));
+  position: relative;
+  transition: all var(--transition-normal) var(--ease-default);
+}
+
+/* Top sheen */
+.settings-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 24px;
+  right: 24px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08), transparent);
+  pointer-events: none;
+}
+
+.settings-card:hover {
+  border-color: rgba(255, 255, 255, 0.12);
+  filter: drop-shadow(var(--filter-card-shadow-hover, 0 8px 32px rgba(0, 0, 0, 0.12)));
 }
 
 /* Quick action card */
 .action-card {
   cursor: pointer;
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-  transition: border-color var(--transition-fast) var(--ease-default);
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--accent-color) 6%, transparent) 0%,
+    var(--bg-secondary) 100%
+  );
+  border: 1px solid color-mix(in srgb, var(--accent-color) 12%, transparent);
+  transition: all var(--transition-normal) var(--ease-default);
   /* Button reset: override default <button> styles */
   font-family: inherit;
   font-size: inherit;
   text-align: inherit;
   width: 100%;
-  padding: 16px;
+  padding: 24px;
   outline: none;
   -webkit-user-select: none;
   user-select: none;
 }
 
 .action-card:hover {
-  border-color: var(--border-color-hover, var(--text-tertiary));
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--accent-color) 10%, transparent) 0%,
+    var(--bg-tertiary) 100%
+  );
+  border-color: color-mix(in srgb, var(--accent-color) 25%, transparent);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
 }
 
 .action-card:focus-visible {
-  outline: 2px solid var(--accent-color);
-  outline-offset: 2px;
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--accent-color) 25%, transparent),
+    0 8px 24px rgba(0, 0, 0, 0.1);
+}
+
+.action-card:active {
+  transform: translateY(0);
 }
 
 .action-card-body {
@@ -108,9 +147,15 @@ defineEmits([
   gap: 16px;
 }
 
+.action-card-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
 .action-card-title {
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--text-primary);
   display: flex;
   align-items: center;
@@ -118,19 +163,38 @@ defineEmits([
 }
 
 .action-card-title svg {
-  color: var(--text-secondary);
+  color: var(--accent-color);
   font-size: 16px;
+}
+
+.action-card-desc {
+  font-size: 12px;
+  color: var(--text-tertiary);
+  margin-left: 26px;
 }
 
 .action-card-arrow {
   color: var(--text-tertiary);
   font-size: 14px;
+  transition: all var(--transition-normal) var(--ease-default);
   flex-shrink: 0;
+}
+
+.action-card:hover .action-card-arrow {
+  color: var(--accent-color);
+  transform: translateX(4px);
+}
+
+@media (max-width: 768px) {
+  .basic-sections {
+    max-width: 100%;
+    gap: 24px;
+  }
 }
 
 @media (max-width: 480px) {
   .settings-card {
-    padding: 12px;
+    padding: 20px;
   }
 }
 </style>

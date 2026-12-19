@@ -18,6 +18,11 @@
             {{ t("settings.checkUpdates") }}
           </div>
         </transition>
+        <transition name="text-swift" mode="out-in">
+          <div :key="appStore.language" class="setting-description">
+            {{ t("settings.checkUpdatesDescription") }}
+          </div>
+        </transition>
       </div>
       <div class="setting-action">
         <button class="check-update-btn" :disabled="checkingUpdate" @click="checkForUpdates(true)">

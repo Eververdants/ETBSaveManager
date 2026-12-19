@@ -1,18 +1,30 @@
 /**
- * 主题系统入口文件 (Theme System Entry)
+ * ============================================
+ * 🎨 主题系统入口文件 (Theme System Entry)
+ * ============================================
  *
- * 结构：
- * ├── _colors.css      - 基础色板
+ * 文件结构说明：
+ *
+ * themes/
+ * ├── _colors.css      - 基础色板定义
  * ├── _semantic.css    - 语义化颜色（状态、版本标签等）
  * ├── _components.css  - 组件专用颜色
- * ├── light.css        - 亮色中性基底（:root 默认）
- * ├── dark.css         - 暗色中性基底（含全部暗色系主题）
+ * ├── light.css        - 亮色主题
+ * ├── dark.css         - 暗色主题
  * └── index.css        - 入口文件（本文件）
  *
- * 主题模型：中性明暗底色 + 单一强调色。
- * light/dark 提供完整基底并随包打包；mint/peach/sky 继承 light，
- * ocean/forest/sunset/lavender/rose 继承 dark，各自只覆盖强调色
- * （通过 loadTheme.ts 按需加载）。
+ * 使用方法：
+ * 1. 在 main.js 中导入: import './styles/themes/index.css'
+ * 2. 通过 data-theme 属性切换主题: document.documentElement.setAttribute('data-theme', 'dark')
+ *
+ * 自定义主题：
+ * 1. 复制 light.css 或 dark.css 作为模板
+ * 2. 修改颜色变量值
+ * 3. 添加新的 [data-theme="your-theme"] 选择器
+ *
+ * 加载策略：基础色板 + light/dark 主题随入口打包，
+ * 其余主题（ocean, forest, sunset 等）通过 JS 按需加载，
+ * 避免首次加载解析全部主题 CSS。
  */
 
 /* 基础色板 - 定义所有可用颜色 */

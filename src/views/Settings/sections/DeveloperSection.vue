@@ -18,6 +18,11 @@
             {{ t("settings.developerMode") }}
           </div>
         </transition>
+        <transition name="text-swift" mode="out-in">
+          <div :key="appStore.language" class="setting-description">
+            {{ t("settings.developerModeDescription") }}
+          </div>
+        </transition>
       </div>
       <div class="setting-action">
         <label class="switch">
@@ -38,6 +43,11 @@
             {{ t("settings.performanceMonitor") }}
           </div>
         </transition>
+        <transition name="text-swift" mode="out-in">
+          <div :key="appStore.language" class="setting-description">
+            {{ t("settings.performanceMonitorDescription") }}
+          </div>
+        </transition>
       </div>
       <div class="setting-action">
         <label class="switch">
@@ -56,6 +66,11 @@
         <transition name="text-swift" mode="out-in">
           <div :key="appStore.language" class="setting-title">
             {{ t("settings.resetTutorial") }}
+          </div>
+        </transition>
+        <transition name="text-swift" mode="out-in">
+          <div :key="appStore.language" class="setting-description">
+            {{ t("settings.resetTutorialDescription") }}
           </div>
         </transition>
       </div>
@@ -178,18 +193,38 @@ const {
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
-  background-color: var(--bg-tertiary);
-  color: var(--text-primary);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-sm);
+  background-color: var(--color-warning);
+  color: white;
+  border: 1px solid var(--color-warning);
+  border-radius: var(--radius-md);
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  transition: background-color 0.15s ease;
+  transition: all 0.2s var(--ease-default);
+  position: relative;
+  overflow: hidden;
+}
+
+.reset-tutorial-btn::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+  transition: left 0.5s ease;
+}
+
+.reset-tutorial-btn:hover::before {
+  left: 100%;
 }
 
 .reset-tutorial-btn:hover {
-  background-color: var(--bg-hover);
+  background-color: var(--color-warning-hover, #e58600);
+  border-color: var(--color-warning-hover, #e58600);
+  filter: drop-shadow(0 4px 8px rgba(255, 149, 0, 0.25));
+  transform: translateY(-1px);
 }
 
 /* Save file tool styles */

@@ -18,6 +18,11 @@
             {{ t("settings.theme") }}
           </div>
         </transition>
+        <transition name="text-swift" mode="out-in">
+          <div :key="appStore.language" class="setting-description">
+            {{ t("settings.themeDescription") }}
+          </div>
+        </transition>
         <!-- Theme selector -->
         <div class="theme-selector-wrapper">
           <ThemeSelector v-model="currentTheme" @change="handleThemeChange" />
@@ -34,6 +39,11 @@
         <transition name="text-swift" mode="out-in">
           <div :key="appStore.language" class="setting-title">
             {{ t("settings.language") }}
+          </div>
+        </transition>
+        <transition name="text-swift" mode="out-in">
+          <div :key="appStore.language" class="setting-description">
+            {{ t("settings.languageDescription") }}
           </div>
         </transition>
       </div>

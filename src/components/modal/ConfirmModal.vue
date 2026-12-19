@@ -229,6 +229,8 @@ const displayCancelText = computed(() => props.cancelText || t("confirmModal.can
   right: 0;
   bottom: 0;
   background: rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -239,7 +241,7 @@ const displayCancelText = computed(() => props.cancelText || t("confirmModal.can
 .modal-container {
   background: var(--bg-primary);
   border-radius: var(--radius-modal);
-  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.16);
+  filter: drop-shadow(0 20px 60px rgba(0, 0, 0, 0.3));
   max-width: 400px;
   width: 100%;
   border: 1px solid var(--divider-color);
@@ -288,11 +290,11 @@ const displayCancelText = computed(() => props.cancelText || t("confirmModal.can
 }
 
 .modal-icon.danger {
-  color: var(--color-error);
+  color: #ff3b30;
 }
 
 .modal-icon.warning {
-  color: var(--color-warning);
+  color: #ff9500;
 }
 
 .modal-icon.info {
@@ -320,8 +322,8 @@ const displayCancelText = computed(() => props.cancelText || t("confirmModal.can
 /* Archive details card */
 .archive-details-card {
   background: var(--bg-secondary);
-  border-radius: var(--radius-md);
-  padding: 16px;
+  border-radius: var(--radius-xl);
+  padding: 18px;
   margin: 16px 0;
   text-align: left;
   border: 1px solid var(--divider-color);
@@ -363,14 +365,50 @@ const displayCancelText = computed(() => props.cancelText || t("confirmModal.can
   color: var(--text-primary);
 }
 
+.mode-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.mode-badge.singleplayer {
+  background: color-mix(in srgb, var(--accent-color) 15%, transparent);
+  color: var(--accent-color);
+}
+
+.mode-badge.multiplayer {
+  background: rgba(52, 199, 89, 0.15);
+  color: #34c759;
+}
+
 .difficulty-badge {
   display: inline-block;
   padding: 2px 8px;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-sm);
   font-size: 12px;
   font-weight: 500;
-  background: var(--bg-tertiary);
-  color: var(--text-secondary);
+}
+
+.difficulty-badge.easy {
+  background: rgba(52, 199, 89, 0.15);
+  color: #34c759;
+}
+
+.difficulty-badge.normal {
+  background: rgba(0, 122, 255, 0.15);
+  color: #007aff;
+}
+
+.difficulty-badge.hard {
+  background: rgba(255, 149, 0, 0.15);
+  color: #ff9500;
+}
+
+.difficulty-badge.nightmare {
+  background: rgba(255, 59, 48, 0.15);
+  color: #ff3b30;
 }
 
 .modal-footer {
@@ -407,23 +445,27 @@ const displayCancelText = computed(() => props.cancelText || t("confirmModal.can
 }
 
 .btn-danger {
-  background: var(--color-error);
+  background: #ff3b30;
   color: white;
-  border: 1px solid var(--color-error);
+  border: 1px solid #ff3b30;
 }
 
 .btn-danger:hover:not(:disabled) {
-  background: var(--color-error-hover);
+  background: #ff2d20;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(255, 59, 48, 0.3);
 }
 
 .btn-warning {
-  background: var(--color-warning);
+  background: #ff9500;
   color: white;
-  border: 1px solid var(--color-warning);
+  border: 1px solid #ff9500;
 }
 
 .btn-warning:hover:not(:disabled) {
-  background: var(--color-warning-hover);
+  background: #e68600;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(255, 149, 0, 0.3);
 }
 
 .btn-info {
@@ -434,6 +476,8 @@ const displayCancelText = computed(() => props.cancelText || t("confirmModal.can
 
 .btn-info:hover:not(:disabled) {
   background: var(--accent-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--accent-color) 30%, transparent);
 }
 
 .loading-spinner {

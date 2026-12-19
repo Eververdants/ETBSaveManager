@@ -212,25 +212,40 @@ const resumeAutoClose = () => {
 .prompt-popup {
   position: fixed;
   z-index: 10001;
-  padding: 16px 24px;
-  border-radius: var(--radius-lg);
-  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.12);
+  padding: 20px 24px;
+  border-radius: var(--radius-2xl);
+  box-shadow:
+    0 20px 60px rgba(0, 0, 0, 0.15),
+    0 0 0 1px rgba(255, 255, 255, 0.1) inset,
+    0 0 0 1px rgba(0, 0, 0, 0.05) inset;
   background: var(--card-bg, #ffffff);
   color: var(--text, #1c1c1e);
   font-family: -apple-system, BlinkMacSystemFont, "San Francisco", "Helvetica Neue", sans-serif;
   max-width: 400px;
   min-width: 320px;
   text-align: left;
-  border: 1px solid var(--border-color, rgba(0, 0, 0, 0.08));
+  backdrop-filter: blur(30px);
+  border: 1px solid rgba(255, 255, 255, 0.25);
   overflow: hidden;
   position: relative;
+}
+
+.prompt-popup::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.4) 50%, transparent 100%);
+  z-index: 1;
 }
 
 .popup-content {
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 12px;
+  gap: 16px;
   position: relative;
   padding-right: 32px;
   z-index: 2;
@@ -242,18 +257,37 @@ const resumeAutoClose = () => {
 }
 
 .popup-icon-wrapper {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--radius-md);
-  background: var(--popup-info-icon-bg, var(--color-info));
+  border-radius: var(--radius-xl);
+  background: linear-gradient(
+    135deg,
+    var(--primary, #8b8178) 0%,
+    color-mix(in srgb, var(--primary) 95%, transparent) 100%
+  );
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15) inset;
+  filter: drop-shadow(0 6px 16px color-mix(in srgb, var(--primary) 30%, transparent));
+  transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.popup-icon-wrapper:hover {
+  transform: scale(1.08) rotate(2deg);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.2) inset;
+  filter: drop-shadow(0 8px 20px color-mix(in srgb, var(--primary) 40%, transparent));
 }
 
 .popup-icon {
-  font-size: 18px;
+  font-size: 20px;
   color: var(--color-white);
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.15));
+  transition: transform 0.2s ease;
+}
+
+.popup-icon-wrapper:hover .popup-icon {
+  transform: scale(1.1);
 }
 
 .popup-text-container {
@@ -278,29 +312,37 @@ const resumeAutoClose = () => {
   right: 8px;
   background: rgba(0, 0, 0, 0.04);
   border: none;
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   border-radius: var(--radius-sm);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   color: var(--text-secondary, #8e8e93);
-  transition: background-color 0.15s ease;
+  transition: all 0.25s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  backdrop-filter: blur(20px);
   z-index: 3;
 }
 
 .close-btn:hover {
   background: rgba(0, 0, 0, 0.1);
   color: var(--text, #1c1c1e);
+  transform: scale(1.15) rotate(90deg);
 }
 
 .close-btn:active {
-  transform: scale(0.95);
+  transform: scale(0.9);
 }
 
 .close-icon {
-  font-size: 14px;
+  font-size: 16px;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+
+.close-btn:hover .close-icon {
+  transform: rotate(-90deg);
 }
 
 /* Positioning classes */
@@ -354,21 +396,70 @@ const resumeAutoClose = () => {
   bottom: 0;
   left: 0;
   right: 0;
-  height: 3px;
-  background: rgba(0, 0, 0, 0.06);
+  height: 4px;
+  background: rgba(0, 0, 0, 0.04);
+  border-radius: 0 0 var(--radius-2xl) var(--radius-2xl);
   overflow: hidden;
 }
 
 .progress-bar {
   height: 100%;
-  background: var(--text-tertiary);
+  background: linear-gradient(
+    90deg,
+    var(--primary, #8b8178) 0%,
+    color-mix(in srgb, var(--primary) 80%, transparent) 100%
+  );
+  border-radius: 0 0 var(--radius-2xl) var(--radius-2xl);
   transform-origin: left center;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--primary) 50%, transparent);
 }
 
 /* Dark mode support */
 @media (prefers-color-scheme: dark) {
-  .progress-bar-container {
+  .prompt-popup {
+    background: var(--card-bg, #1c1c1e);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    box-shadow:
+      0 20px 60px rgba(0, 0, 0, 0.6),
+      0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+  }
+
+  .prompt-popup::before {
+    background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.2) 50%, transparent 100%);
+  }
+
+  .popup-message {
+    color: var(--text, #f2f2f7);
+  }
+
+  .close-btn {
     background: rgba(255, 255, 255, 0.06);
+    color: var(--text-secondary, #8e8e93);
+  }
+
+  .close-btn:hover {
+    background: rgba(255, 255, 255, 0.12);
+    color: var(--text, #f2f2f7);
+  }
+
+  .popup-success {
+    border: 1px solid rgba(52, 199, 89, 0.35);
+  }
+
+  .popup-error {
+    border: 1px solid rgba(255, 59, 48, 0.35);
+  }
+
+  .popup-warning {
+    border: 1px solid rgba(255, 149, 0, 0.35);
+  }
+
+  .popup-info {
+    border: 1px solid rgba(0, 122, 255, 0.35);
+  }
+
+  .progress-bar-container {
+    background: rgba(255, 255, 255, 0.05);
   }
 }
 
@@ -399,36 +490,89 @@ const resumeAutoClose = () => {
   }
 }
 
-/* Type-specific styles：仅通过图标底色与边框区分状态 */
+/* Type-specific styles */
 .popup-success {
-  border-color: var(--color-success-border);
+  background: var(--popup-success-bg);
+  border: 1px solid var(--color-success-border);
+  box-shadow:
+    0 20px 60px rgba(52, 199, 89, 0.12),
+    0 0 0 1px rgba(52, 199, 89, 0.1) inset;
+  animation: subtlePulse 0.6s ease-in-out;
 }
 
 .popup-success .popup-icon-wrapper {
   background: var(--popup-success-icon-bg);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15) inset;
+  filter: drop-shadow(0 6px 16px var(--popup-success-shadow));
 }
 
 .popup-error {
-  border-color: var(--color-error-border);
+  background: var(--popup-error-bg);
+  border: 1px solid var(--color-error-border);
+  box-shadow:
+    0 20px 60px rgba(255, 59, 48, 0.12),
+    0 0 0 1px rgba(255, 59, 48, 0.1) inset;
+  animation: subtleShake 0.4s ease-in-out;
 }
 
 .popup-error .popup-icon-wrapper {
   background: var(--popup-error-icon-bg);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15) inset;
+  filter: drop-shadow(0 6px 16px var(--popup-error-shadow));
 }
 
 .popup-warning {
-  border-color: var(--color-warning-border);
+  background: var(--popup-warning-bg);
+  border: 1px solid var(--color-warning-border);
+  box-shadow:
+    0 20px 60px rgba(255, 149, 0, 0.12),
+    0 0 0 1px rgba(255, 149, 0, 0.1) inset;
 }
 
 .popup-warning .popup-icon-wrapper {
   background: var(--popup-warning-icon-bg);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15) inset;
+  filter: drop-shadow(0 6px 16px var(--popup-warning-shadow));
 }
 
 .popup-info {
-  border-color: var(--color-info-border);
+  background: var(--popup-info-bg);
+  border: 1px solid var(--color-info-border);
+  box-shadow:
+    0 20px 60px var(--popup-info-shadow, color-mix(in srgb, var(--accent-color) 12%, transparent)),
+    0 0 0 1px color-mix(in srgb, var(--accent-color) 10%, transparent) inset;
 }
 
 .popup-info .popup-icon-wrapper {
   background: var(--popup-info-icon-bg);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15) inset;
+  filter: drop-shadow(0 6px 16px var(--popup-info-shadow));
+}
+
+/* Subtle animations */
+@keyframes subtlePulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.01);
+  }
+}
+
+@keyframes subtleShake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  25% {
+    transform: translateX(-1px);
+  }
+
+  75% {
+    transform: translateX(1px);
+  }
 }
 </style>

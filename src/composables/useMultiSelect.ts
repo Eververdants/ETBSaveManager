@@ -41,7 +41,9 @@ export function useMultiSelect(
     // Compare membership, not sizes: the selection survives filter changes,
     // so it can hold ids that are not in the current display list and sizes
     // never agree again ("all selected" unreachable).
-    return displayArchives.value.length > 0 && displayArchives.value.every((a) => selectedArchives.value.has(a.id));
+    return (
+      displayArchives.value.length > 0 && displayArchives.value.every((a) => selectedArchives.value.has(a.id))
+    );
   });
 
   let scrollTopBeforeMultiSelect = 0;

@@ -5,6 +5,7 @@
       <!-- Header -->
       <div class="mode-header">
         <h1 class="mode-title">{{ $t("createMode.title") }}</h1>
+        <p class="mode-subtitle">{{ $t("createMode.subtitle") }}</p>
       </div>
 
       <!-- Mode categories -->
@@ -26,7 +27,12 @@
                 </div>
               </div>
               <div class="mode-card-info">
-                <h4 class="mode-card-title">{{ $t("createMode.classic.title") }}</h4>
+                <h4 class="mode-card-title">
+                  {{ $t("createMode.classic.title") }}
+                </h4>
+                <p class="mode-card-desc">
+                  {{ $t("createMode.classic.desc") }}
+                </p>
               </div>
             </div>
           </div>
@@ -49,7 +55,10 @@
                 </div>
               </div>
               <div class="mode-card-info">
-                <h4 class="mode-card-title">{{ $t("createMode.quick.title") }}</h4>
+                <h4 class="mode-card-title">
+                  {{ $t("createMode.quick.title") }}
+                </h4>
+                <p class="mode-card-desc">{{ $t("createMode.quick.desc") }}</p>
               </div>
             </div>
           </div>
@@ -57,9 +66,19 @@
       </div>
 
       <!-- Bottom back button -->
-      <button class="bottom-back-button" @click="goBack">
-        <font-awesome-icon :icon="['fas', 'arrow-left']" class="back-icon" />
-        <span class="button-text">{{ $t("common.back") }}</span>
+      <button
+        class="bottom-back-button"
+        :class="{ 'is-pressing': isPressing }"
+        @click="goBack"
+        @mousedown="handleMouseDown"
+        @mouseup="handleMouseUp"
+        @mouseleave="handleMouseUp"
+      >
+        <div class="button-content">
+          <span class="close-icon">✕</span>
+          <span class="button-text">{{ $t("common.back") }}</span>
+        </div>
+        <div class="button-ripple"></div>
       </button>
     </div>
   </div>
@@ -72,6 +91,7 @@ import LazyImage from "@/components/ui/LazyImage.vue";
 
 const router = useRouter();
 const selectedMode = ref(null);
+const isPressing = ref(false);
 const currentTheme = ref("dark");
 
 const updateTheme = () => {
@@ -112,6 +132,14 @@ onUnmounted(() => {
 
 const goBack = () => {
   router.back();
+};
+
+const handleMouseDown = () => {
+  isPressing.value = true;
+};
+
+const handleMouseUp = () => {
+  isPressing.value = false;
 };
 
 const goToMode = (mode) => {
@@ -156,9 +184,15 @@ const goToMode = (mode) => {
 }
 
 .mode-title {
-  font-size: 1.5rem;
-  font-weight: 600;
+  font-size: 1.75rem;
+  font-weight: 700;
   color: var(--text-primary);
+  margin: 0 0 var(--space-2);
+}
+
+.mode-subtitle {
+  font-size: 0.95rem;
+  color: var(--text-secondary);
   margin: 0;
 }
 
@@ -176,7 +210,7 @@ const goToMode = (mode) => {
 
 .category-title {
   font-size: 0.8rem;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--text-secondary);
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -191,24 +225,37 @@ const goToMode = (mode) => {
   gap: var(--space-4);
 }
 
+.mode-cards.single {
+  max-width: 100%;
+}
+
+.mode-cards.multi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
 .mode-card {
   background: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
+  border: 2px solid var(--divider-light);
+  border-radius: var(--radius-xl);
   overflow: hidden;
   cursor: pointer;
-  transition: border-color 0.15s ease;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   display: flex;
   flex-direction: row;
   height: 120px;
 }
 
 .mode-card:hover {
-  border-color: var(--border-color-hover, var(--text-tertiary));
+  transform: translateY(-2px);
+  filter: drop-shadow(var(--filter-shadow-lg));
+  border-color: var(--accent-color);
 }
 
 .mode-card.selected {
   border-color: var(--accent-color);
+  box-shadow: inset 0 0 0 3px rgba(var(--accent-color-rgb), 0.2);
 }
 
 .mode-card-image {
@@ -223,6 +270,11 @@ const goToMode = (mode) => {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  transition: transform 0.3s ease;
+}
+
+.mode-card:hover .mode-card-image .lazy-image-container img {
+  transform: scale(1.05);
 }
 
 .mode-card-overlay {
@@ -231,11 +283,12 @@ const goToMode = (mode) => {
   left: 0;
   right: 0;
   bottom: 0;
+  background: linear-gradient(to right, transparent 30%, rgba(0, 0, 0, 0.3));
   display: flex;
   align-items: center;
   justify-content: center;
   opacity: 0;
-  transition: opacity 0.15s ease;
+  transition: opacity 0.3s ease;
 }
 
 .mode-card.selected .mode-card-overlay {
@@ -246,6 +299,7 @@ const goToMode = (mode) => {
 .mode-card-overlay .check-icon {
   font-size: 2rem;
   color: white;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
 }
 
 .mode-card-info {
@@ -260,7 +314,14 @@ const goToMode = (mode) => {
   font-size: 1rem;
   font-weight: 600;
   color: var(--text-primary);
+  margin: 0 0 var(--space-1);
+}
+
+.mode-card-desc {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
   margin: 0;
+  line-height: 1.4;
 }
 
 /* Responsive design */
@@ -289,7 +350,7 @@ const goToMode = (mode) => {
   }
 
   .mode-title {
-    font-size: 1.25rem;
+    font-size: 1.5rem;
   }
 
   .mode-card {
@@ -303,46 +364,164 @@ const goToMode = (mode) => {
   .mode-card-title {
     font-size: 0.9rem;
   }
+
+  .mode-card-desc {
+    font-size: 0.75rem;
+  }
 }
 
-/* Bottom back button */
+/* Bottom back button - frosted glass design */
 .bottom-back-button {
+  position: relative;
   margin-top: var(--space-8);
   align-self: center;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: 8px 16px;
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-button);
-  color: var(--text-primary);
+  width: 140px;
+  height: 56px;
+  background: rgba(239, 68, 68, 0.9);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  border-radius: var(--radius-xl);
+  color: white;
   cursor: pointer;
-  transition: background-color 0.15s ease;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   z-index: 10;
+  overflow: hidden;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  filter: drop-shadow(0 8px 32px rgba(239, 68, 68, 0.3));
 }
 
 .bottom-back-button:hover {
-  background: var(--bg-hover);
+  background: rgba(220, 38, 38, 0.95);
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  filter: drop-shadow(0 12px 40px rgba(239, 68, 68, 0.4));
+  border-color: rgba(239, 68, 68, 0.5);
 }
 
 .bottom-back-button:active {
-  transform: scale(0.98);
+  transform: translateY(0px) scale(0.98);
+  transition: all 0.1s ease;
 }
 
-.back-icon {
-  font-size: 13px;
-  color: var(--text-secondary);
+.bottom-back-button.is-pressing {
+  transform: translateY(1px) scale(0.96);
+}
+
+.button-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: 100%;
+  padding: 0 var(--space-4);
+}
+
+.close-icon {
+  font-size: 18px;
+  font-weight: 600;
+  transition: all 0.3s ease;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
 }
 
 .button-text {
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
 }
 
+/* Micro-interaction effects */
+.bottom-back-button:hover .close-icon {
+  transform: rotate(90deg) scale(1.1);
+}
+
+.bottom-back-button:active .close-icon {
+  transform: rotate(90deg) scale(0.9);
+}
+
+/* Ripple effect */
+.button-ripple {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 300px;
+  height: 300px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.3) 0%, transparent 70%);
+  border-radius: var(--radius-circle);
+  transform: translate(-50%, -50%) scale(0);
+  transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  z-index: 1;
+  pointer-events: none;
+}
+
+.bottom-back-button:active .button-ripple {
+  transform: translate(-50%, -50%) scale(1);
+}
+
+/* Pulse animation */
+@keyframes pulse {
+  0% {
+    filter: drop-shadow(0 8px 32px rgba(239, 68, 68, 0.3));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  }
+
+  50% {
+    filter: drop-shadow(0 8px 32px rgba(239, 68, 68, 0.5));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  }
+
+  100% {
+    filter: drop-shadow(0 8px 32px rgba(239, 68, 68, 0.3));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  }
+}
+
+.bottom-back-button:focus {
+  animation: pulse 2s infinite;
+}
+
+/* Responsive design */
 @media (max-width: 768px) {
   .bottom-back-button {
-    margin-top: var(--space-6);
+    bottom: var(--space-4);
+    width: 120px;
+    height: 48px;
+  }
+
+  .button-content {
+    padding: 0 var(--space-3);
+  }
+
+  .close-icon {
+    font-size: 16px;
+  }
+
+  .button-text {
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  .bottom-back-button {
+    bottom: var(--space-3);
+    width: 100px;
+    height: 44px;
+  }
+
+  .button-content {
+    gap: var(--space-1);
+    padding: 0 var(--space-2);
+  }
+
+  .close-icon {
+    font-size: 14px;
+  }
+
+  .button-text {
+    font-size: 11px;
   }
 }
 

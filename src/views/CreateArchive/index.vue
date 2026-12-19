@@ -89,6 +89,14 @@
         {{ $t("createArchive.previous") }}
       </button>
 
+      <div class="step-info">
+        {{ $t("createArchive.step") }}
+        <transition name="step-info-change" mode="out-in">
+          <span :key="currentStep">{{ currentStep }}</span>
+        </transition>
+        / 3
+      </div>
+
       <button class="action-button primary" :disabled="!canProceed" @click="nextStep">
         <template v-if="currentStep === 3 && isCreating">
           {{ $t("createArchive.creating") }}
@@ -136,9 +144,18 @@
       @close="closeSuccessModal"
     >
       <div class="success-modal-icon-circle">
-        <font-awesome-icon :icon="['fas', 'check']" class="success-modal-check" />
+        <svg class="success-modal-check-mark" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path
+            d="M20 6L9 17L4 12"
+            stroke="currentColor"
+            stroke-width="3"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
       </div>
       <h2 class="success-modal-title">{{ $t("createArchive.archiveCreated") }}</h2>
+      <p class="success-modal-subtitle">{{ $t("createArchive.archiveCreatedMessage") }}</p>
       <!-- Post-creation action options -->
       <div class="success-modal-actions">
         <button class="success-action-btn primary" @click="handleEditCreatedArchive">
@@ -253,10 +270,10 @@ const endings = computed(() =>
 );
 
 const difficultyLevels = [
-  { value: "easy", label: "easy" },
-  { value: "normal", label: "normal" },
-  { value: "hard", label: "hard" },
-  { value: "nightmare", label: "nightmare" },
+  { value: "easy", label: "easy", icon: ["fas", "smile"] },
+  { value: "normal", label: "normal", icon: ["fas", "meh"] },
+  { value: "hard", label: "hard", icon: ["fas", "frown"] },
+  { value: "nightmare", label: "nightmare", icon: ["fas", "skull"] },
 ];
 
 // The exact difficulty string createArchive() passes to the backend —
@@ -709,6 +726,7 @@ const createArchive = async () => {
       actualDifficulty: FEATURES.MERGE_DIFFICULTY ? selectedDifficulty.value : selectedActualDifficulty.value,
       isVisible: true,
     };
+    createParticleExplosion();
     openSuccessModal();
   } catch (error) {
     console.error("Failed to create archive:", error);
@@ -720,6 +738,32 @@ const createArchive = async () => {
       : error.message || error.toString() || "Unknown error";
     notify.error(t("createArchive.createFailed", { error: errorMsg }));
     isCreating.value = false;
+  }
+};
+
+const createParticleExplosion = () => {
+  const colors = ["#00d4aa", "#007aff", "#ff3b30", "#ff9500", "#af52de"];
+  for (let i = 0; i < 20; i++) {
+    const particle = document.createElement("div");
+    const color = colors[Math.floor(Math.random() * colors.length)];
+    const size = Math.random() * 6 + 3;
+    const x = window.innerWidth / 2 + (Math.random() - 0.5) * 50;
+    const y = window.innerHeight / 2 + (Math.random() - 0.5) * 50;
+    particle.style.cssText = `position:fixed;width:${size}px;height:${size}px;background:${color};left:${x}px;top:${y}px;border-radius:var(--radius-circle);pointer-events:none;z-index:999;`;
+    document.body.appendChild(particle);
+    const angle = Math.random() * Math.PI * 2;
+    const distance = Math.random() * 100 + 50;
+    gsap.to(particle, {
+      x: Math.cos(angle) * distance,
+      y: Math.sin(angle) * distance,
+      scale: 0,
+      opacity: 0,
+      duration: 0.8,
+      ease: "power1.out",
+      onComplete: () => {
+        document.body.removeChild(particle);
+      },
+    });
   }
 };
 
@@ -792,9 +836,7 @@ const handleEditCreatedArchive = () => {
   }
   router.push({
     name: "EditArchive",
-    params: {
-      archiveData: createdArchiveInfo.value ? JSON.stringify(createdArchiveInfo.value) : createdArchiveName.value,
-    },
+    params: { archiveData: createdArchiveInfo.value ? JSON.stringify(createdArchiveInfo.value) : createdArchiveName.value },
   });
 };
 
@@ -1126,6 +1168,42 @@ const onStepLeave = (el, done) => {
   cursor: not-allowed;
 }
 
+.step-info {
+  font-size: 14px;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.step-info {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  padding: var(--space-2) var(--space-4);
+  background: var(--bg-secondary);
+  border-radius: var(--radius-md);
+  transition: all 0.3s ease;
+}
+
+.step-info span {
+  font-weight: 600;
+  color: var(--accent-color);
+}
+
+.step-info-change-enter-active,
+.step-info-change-leave-active {
+  transition: all 0.2s ease;
+}
+
+.step-info-change-enter-from {
+  opacity: 0;
+  transform: translateY(10px);
+}
+
+.step-info-change-leave-to {
+  opacity: 0;
+  transform: translateY(-10px);
+}
+
 /* Step transition animation controlled by gsap */
 .step-transition-enter-active,
 .step-transition-leave-active {
@@ -1135,30 +1213,34 @@ const onStepLeave = (el, done) => {
 /* Creation success modal: BaseModal overlay/card tweaks (teleported, so :global) */
 :global(.success-modal-overlay) {
   background: rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
 }
 
 :global(.success-modal-card) {
   min-width: 320px;
-  background: var(--bg-secondary);
+  background: linear-gradient(135deg, var(--bg-secondary) 0%, var(--bg-tertiary) 100%);
   border: 1px solid var(--divider-light);
   padding: 32px 28px;
   text-align: center;
 }
 
 .success-modal-icon-circle {
-  width: 64px;
-  height: 64px;
-  margin: 0 auto 16px;
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 18px;
   border-radius: var(--radius-circle);
-  background: var(--color-success);
+  background: linear-gradient(135deg, var(--success-color), #00d4aa);
   display: flex;
   align-items: center;
   justify-content: center;
   color: #fff;
+  box-shadow: 0 8px 28px rgba(0, 212, 170, 0.35);
 }
 
-.success-modal-check {
-  font-size: 28px;
+.success-modal-check-mark {
+  width: 30px;
+  height: 30px;
 }
 
 .success-modal-title {
@@ -1197,12 +1279,14 @@ const onStepLeave = (el, done) => {
 }
 
 .success-action-btn.primary {
-  background: var(--btn-primary-bg, var(--primary));
-  color: var(--btn-primary-text, #ffffff);
+  background: var(--accent-color);
+  color: white;
+  box-shadow: 0 4px 14px rgba(var(--accent-color-rgb), 0.3);
 }
 
 .success-action-btn.primary:hover {
-  background: var(--btn-primary-bg-hover, var(--primary-hover));
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(var(--accent-color-rgb), 0.4);
 }
 
 .success-action-btn.secondary {
@@ -1213,6 +1297,7 @@ const onStepLeave = (el, done) => {
 
 .success-action-btn.secondary:hover {
   background: var(--bg-hover);
+  transform: translateY(-1px);
 }
 
 @media (max-width: 768px) {

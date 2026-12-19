@@ -1,10 +1,7 @@
 /*
- * 设计系统变量 (Design System Variables)
- *
- * 约束：
- *   - 圆角只用 6 / 10 / 16px；嵌套时外圆角 = 内圆角 + 内边距
- *   - 间距只用 4 / 8 / 12 / 16 / 24 / 32px；组内间距 < 组间间距
- *   - 阴影只允许中性黑灰，禁用彩色阴影 / 发光 / 渐变
+ * ============================================
+ * 📐 设计系统变量 (Design System Variables)
+ * ============================================
  */
 
 /* 导入主题颜色系统 */
@@ -14,90 +11,94 @@
  * 圆角系统 (Border Radius System)
  * ========================================== */
 :root {
-  --radius-xs: 6px; /* 控件内元素：标签、徽章、进度点 */
-  --radius-sm: 6px; /* 小控件：按钮、输入框 */
-  --radius-md: 10px; /* 中层元素：列表项、表单组、下拉 */
-  --radius-lg: 16px; /* 外层容器：卡片、面板 */
-  --radius-xl: 16px; /* 大容器：模态框、侧边栏 */
-  --radius-2xl: 16px; /* 页面级容器 */
+  /* ── 基础圆角值（同心等距系统） ──
+   *   8px 等距递减：52 → 44 → 36 → 28 → 20 → 12
+   *   确保嵌套时视觉和谐统一
+   */
+  --radius-xs: 12px; /* 第 6 层：最内层元素（标签、徽章、进度点）*/
+  --radius-sm: 20px; /* 第 5 层：内层元素（小卡片、图标容器）*/
+  --radius-md: 28px; /* 第 4 层：中层元素（列表项、表单组）*/
+  --radius-lg: 36px; /* 第 3 层：外层元素（卡片、面板、分区）*/
+  --radius-xl: 44px; /* 第 2 层：大容器（模态框、侧边栏、主面板）*/
+  --radius-2xl: 52px; /* 第 1 层：最大容器（大模态框、页面级容器）*/
 
   /* 特殊圆角值 */
-  --radius-pill: var(--radius-md); /* 兼容旧名：按钮/输入框/标签统一 10px */
+  --radius-pill: 9999px; /* 胶囊形状：按钮、搜索框、切换开关 */
   --radius-circle: 50%; /* 圆形：头像、图标按钮 */
 
   /* ── 组件特定圆角 ── */
-  --radius-sidebar: var(--radius-lg); /* 侧边栏 16px */
-  --radius-card: var(--radius-lg); /* 卡片 16px */
-  --radius-modal: var(--radius-xl); /* 模态框 16px */
-  --radius-dropdown: var(--radius-md); /* 下拉菜单 10px */
-  --radius-button: var(--radius-sm); /* 按钮 6px */
-  --radius-input: var(--radius-sm); /* 输入框/搜索框 6px */
-  --radius-tag: var(--radius-xs); /* 标签 6px */
-  --radius-tooltip: var(--radius-sm); /* 工具提示 6px */
-  --radius-image: var(--radius-md); /* 图片容器 10px */
+  --radius-sidebar: var(--radius-lg); /* 侧边栏 36px */
+  --radius-card: var(--radius-lg); /* 卡片 36px */
+  --radius-modal: var(--radius-2xl); /* 模态框 52px */
+  --radius-dropdown: var(--radius-pill); /* 下拉菜单胶囊（pill 形状）*/
+  --radius-button: var(--radius-pill); /* 按钮胶囊（pill 形状）*/
+  --radius-input: var(--radius-pill); /* 输入框/搜索框胶囊 */
+  --radius-tag: var(--radius-pill); /* 标签胶囊 */
+  --radius-tooltip: var(--radius-pill); /* 工具提示胶囊（pill 形状）*/
+  --radius-image: var(--radius-lg); /* 图片容器 36px */
 }
 
 /* ==========================================
  * 间距系统 (Spacing System)
- * 白名单：4 / 8 / 12 / 16 / 24 / 32
+ * 基于 8px 网格
  * ========================================== */
 :root {
   /* 基础间距单位 */
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 16px; /* 白名单收敛：原 20px → 16px */
-  --space-6: 24px;
-  --space-8: 32px;
-  --space-10: 32px; /* 白名单收敛：原 40px → 32px */
-  --space-12: 32px; /* 白名单收敛：原 48px → 32px */
-  --space-16: 32px; /* 白名单收敛：原 64px → 32px */
+  --space-1: 4px; /* 极小间距 */
+  --space-2: 8px; /* 小间距 */
+  --space-3: 12px; /* 中小间距 */
+  --space-4: 16px; /* 中等间距 */
+  --space-5: 20px; /* 中大间距 */
+  --space-6: 24px; /* 大间距 */
+  --space-8: 32px; /* 特大间距 */
+  --space-10: 40px; /* 超大间距 */
+  --space-12: 48px; /* 极大间距 */
+  --space-16: 64px; /* 最大间距 */
 
   /* 组件特定间距 */
   --spacing-component-padding: var(--space-4);
   --spacing-component-margin: var(--space-4);
   --spacing-section-gap: var(--space-6);
-  --spacing-list-gap: var(--space-2);
+  --spacing-list-gap: var(--space-3);
   --spacing-form-gap: var(--space-4);
-  --spacing-button-padding: var(--space-2) var(--space-3);
+  --spacing-button-padding: var(--space-3) var(--space-4);
   --spacing-input-padding: var(--space-3);
-  --spacing-card-padding: var(--space-4);
+  --spacing-card-padding: var(--space-5);
   --spacing-modal-padding: var(--space-6);
 }
 
 /* ==========================================
  * 阴影系统 (Shadow System)
- * 仅中性黑灰，按明暗层级区分
  * ========================================== */
 :root {
   /* 基础阴影 */
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.05);
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08);
-  --shadow-md: 0 4px 8px rgba(0, 0, 0, 0.08);
-  --shadow-lg: 0 8px 16px rgba(0, 0, 0, 0.1);
-  --shadow-xl: 0 16px 32px rgba(0, 0, 0, 0.12);
-  --shadow-2xl: 0 16px 32px rgba(0, 0, 0, 0.16);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.06);
+  --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.07), 0 2px 4px rgba(0, 0, 0, 0.06);
+  --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.1), 0 4px 6px rgba(0, 0, 0, 0.05);
+  --shadow-xl: 0 20px 25px rgba(0, 0, 0, 0.1), 0 10px 10px rgba(0, 0, 0, 0.04);
+  --shadow-2xl: 0 25px 50px rgba(0, 0, 0, 0.25);
 
   /* drop-shadow 兼容单层变体:drop-shadow() 只接受单个阴影,
-     多阴影列表(如上)在 filter: drop-shadow() 中非法会被整体丢弃。 */
-  --filter-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08);
-  --filter-shadow-md: 0 4px 8px rgba(0, 0, 0, 0.08);
-  --filter-shadow-lg: 0 8px 16px rgba(0, 0, 0, 0.1);
-  --filter-shadow-xl: 0 16px 32px rgba(0, 0, 0, 0.12);
-  --filter-shadow-2xl: 0 16px 32px rgba(0, 0, 0, 0.16);
+     多阴影列表(如上)在 filter: drop-shadow() 中非法会被整体丢弃。
+     这里取每个多阴影 var 的首个(主)阴影,供 filter 使用。 */
+  --filter-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.1);
+  --filter-shadow-md: 0 4px 6px rgba(0, 0, 0, 0.07);
+  --filter-shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.1);
+  --filter-shadow-xl: 0 20px 25px rgba(0, 0, 0, 0.1);
+  --filter-shadow-2xl: 0 25px 50px rgba(0, 0, 0, 0.25);
 
   /* 特殊阴影 */
-  --shadow-inner: inset 0 1px 2px rgba(0, 0, 0, 0.06);
-  --shadow-outline: 0 0 0 2px rgba(0, 0, 0, 0.12);
+  --shadow-inner: inset 0 2px 4px rgba(0, 0, 0, 0.06);
+  --shadow-outline: 0 0 0 3px rgba(66, 153, 225, 0.5);
 
   /* 组件特定阴影 */
-  --shadow-card: var(--shadow-sm);
+  --shadow-card: var(--shadow-md);
   --shadow-modal: var(--shadow-xl);
   --shadow-dropdown: var(--shadow-lg);
-  --shadow-button: none;
-  --shadow-button-hover: var(--shadow-sm);
-  --shadow-tooltip: var(--shadow-md);
+  --shadow-button: var(--shadow-sm);
+  --shadow-button-hover: var(--shadow-md);
+  --shadow-tooltip: var(--shadow-lg);
 }
 
 /* ==========================================
@@ -150,7 +151,7 @@
   filter: none !important;
 }
 
-/* 低性能模式：禁用卡片伪元素过渡（隐藏标记条等） */
+/* 低性能模式：禁用卡片伪元素动画（shine-sweep / 金色边条动画） */
 :root[data-performance-mode="low"] .archive-card::before,
 :root[data-performance-mode="low"] .archive-card::after {
   animation: none !important;

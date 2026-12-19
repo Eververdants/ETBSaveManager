@@ -54,10 +54,10 @@ const thumbRef = ref(null); // 滑块元素引用
 
 // 颜色映射配置
 const colorMap = {
-  good: "var(--color-success)",
-  normal: "var(--color-warning)",
-  danger: "var(--color-error)",
-  critical: "var(--color-error)",
+  good: "linear-gradient(135deg, #10b981 0%, #059669 100%)",
+  normal: "linear-gradient(135deg, #f59e0b 0%, #d97706 100%)",
+  danger: "linear-gradient(135deg, #ef4444 0%, #dc2626 100%)",
+  critical: "linear-gradient(135deg, #dc2626 0%, #b91c1c 100%)",
 };
 
 // CSS变量样式

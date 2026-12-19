@@ -435,6 +435,31 @@ const toggleSelection = () => {
   opacity: 1;
 }
 
+/* Difficulty colors on hover */
+.archive-card:hover .difficulty-easy {
+  background: rgba(52, 199, 89, 0.25);
+  color: #34c759;
+  border-color: rgba(52, 199, 89, 0.5);
+}
+
+.archive-card:hover .difficulty-normal {
+  background: rgba(255, 149, 0, 0.25);
+  color: #ff9500;
+  border-color: rgba(255, 149, 0, 0.5);
+}
+
+.archive-card:hover .difficulty-hard {
+  background: rgba(255, 59, 48, 0.25);
+  color: #ff3b30;
+  border-color: rgba(255, 59, 48, 0.5);
+}
+
+.archive-card:hover .difficulty-nightmare {
+  background: rgba(175, 82, 222, 0.25);
+  color: #af52de;
+  border-color: rgba(175, 82, 222, 0.5);
+}
+
 /* Lower info area */
 .card-info {
   height: 60px;
@@ -493,15 +518,41 @@ const toggleSelection = () => {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
-/* Button hover: delete stays red (destructive), others neutral */
+/* Button hover colors - only change when button itself is hovered */
+.action-btn.edit:hover {
+  background: rgba(52, 199, 89, 0.15);
+  color: #34c759;
+  border-color: rgba(52, 199, 89, 0.3);
+  box-shadow: 0 4px 12px rgba(52, 199, 89, 0.3);
+}
+
+.action-btn.copy:hover {
+  background: rgba(0, 122, 255, 0.15);
+  color: #007aff;
+  border-color: rgba(0, 122, 255, 0.3);
+  box-shadow: 0 4px 12px rgba(0, 122, 255, 0.3);
+}
+
 .action-btn.delete:hover {
-  background: var(--color-error-bg);
-  color: var(--color-error);
-  border-color: var(--color-error-border);
+  background: rgba(255, 59, 48, 0.15);
+  color: #ff3b30;
+  border-color: rgba(255, 59, 48, 0.3);
+  box-shadow: 0 4px 12px rgba(255, 59, 48, 0.3);
 }
 
 /* Button active/pressed styles */
-.action-btn:active {
+.action-btn.edit:active {
+  background: rgba(52, 199, 89, 0.25);
+  transform: scale(0.95);
+}
+
+.action-btn.copy:active {
+  background: rgba(0, 122, 255, 0.25);
+  transform: scale(0.95);
+}
+
+.action-btn.delete:active {
+  background: rgba(255, 59, 48, 0.25);
   transform: scale(0.95);
 }
 
@@ -516,9 +567,9 @@ const toggleSelection = () => {
   gap: 6px;
   padding: 4px 12px;
   background: rgba(0, 0, 0, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 200, 50, 0.25);
   border-radius: var(--radius-md);
-  color: rgba(255, 255, 255, 0.85);
+  color: rgba(255, 200, 50, 0.8);
   font-size: 11px;
   font-weight: 500;
   letter-spacing: 0.3px;
@@ -546,8 +597,8 @@ const toggleSelection = () => {
 }
 
 .archive-hidden:hover .hidden-badge {
-  color: rgba(255, 255, 255, 0.95);
-  border-color: rgba(255, 255, 255, 0.35);
+  color: rgba(255, 200, 50, 0.95);
+  border-color: rgba(255, 200, 50, 0.4);
   background: rgba(0, 0, 0, 0.7);
 }
 
@@ -562,7 +613,7 @@ const toggleSelection = () => {
   left: 0;
   width: 0;
   height: 100%;
-  background: rgba(255, 255, 255, 0.5);
+  background: rgba(255, 200, 50, 0.5);
   pointer-events: none;
   z-index: 12;
   opacity: 0;
@@ -578,20 +629,22 @@ const toggleSelection = () => {
 }
 
 .archive-card.archive-hidden:hover::after {
-  background: rgba(255, 255, 255, 0.75);
+  background: rgba(255, 200, 50, 0.75);
   width: 5px;
 }
 
-/* Hidden state */
+/* Hidden state: border with gold accent */
 .archive-hidden {
-  border-color: var(--border-color);
+  border-color: rgba(255, 200, 50, 0.15);
   transition:
     border-color 0.35s ease,
     opacity 0.35s ease;
 }
 
 .archive-hidden:hover {
-  border-color: var(--border-color-hover, var(--text-tertiary));
+  border-color: rgba(255, 200, 50, 0.25);
+  transform: translateY(-3px);
+  filter: drop-shadow(var(--filter-card-shadow-hover));
 }
 
 /* Hidden state: background image slightly desaturated, preserving clarity */
@@ -670,11 +723,11 @@ const toggleSelection = () => {
 
 /* Hidden state: eye icon subtle hint */
 .archive-hidden .copy .fa-eye-slash {
-  color: var(--text-tertiary);
+  color: rgba(255, 200, 50, 0.5);
 }
 
 .archive-hidden:hover .copy .fa-eye-slash {
-  color: var(--text-secondary);
+  color: rgba(255, 200, 50, 0.85);
 }
 
 /* Visibility toggle transition — override all property durations during animation window */

@@ -10,7 +10,16 @@
 
     <!-- Version info -->
     <div class="version-info">
-      <div class="version-text">v{{ appVersion }}</div>
+      <transition name="text-swift" mode="out-in">
+        <div :key="appStore.language" class="version-text">
+          {{ t("settings.versionInfo", { version: appVersion }) }}
+        </div>
+      </transition>
+      <transition name="text-swift" mode="out-in">
+        <div :key="appStore.language" class="version-detail">
+          {{ t("settings.developedBy") }}
+        </div>
+      </transition>
     </div>
   </div>
 </template>

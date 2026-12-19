@@ -107,6 +107,8 @@
           <EmptyState
             :icon="['fas', 'search']"
             :title="$t('archiveSearch.noResults')"
+            :description="$t('archiveSearch.noMatchingArchives')"
+            :hint="$t('archiveSearch.adjustSearchOrClearFilters')"
             :action-icon="['fas', 'xmark']"
             :action-text="$t('archiveSearch.clearFilters')"
             @action="clearAllFilters"
@@ -116,8 +118,10 @@
         <!-- Empty state: no archives exist yet -->
         <div v-if="displayArchives.length === 0 && dataLoadComplete && archives.length === 0" class="empty-state">
           <EmptyState
+            variant="welcome"
             :icon="['fas', 'plus']"
             :title="$t('archiveSearch.noArchives')"
+            :description="$t('archiveSearch.createNewArchive')"
             :action-icon="['fas', 'plus']"
             :action-text="$t('archiveSearch.createArchive')"
             @action="createNewArchive"
@@ -164,6 +168,7 @@
             name: archiveToDelete?.name || '',
           })
         "
+        :description="$t('confirmModal.deleteArchiveDescription')"
         type="danger"
         :confirm-text="$t('confirmModal.confirm')"
         :cancel-text="$t('confirmModal.cancel')"
@@ -185,6 +190,7 @@
             count: selectedArchives.size,
           })
         "
+        :description="$t('confirmModal.batchDeleteDescription')"
         type="danger"
         :confirm-text="$t('confirmModal.confirm')"
         :cancel-text="$t('confirmModal.cancel')"
@@ -1178,14 +1184,18 @@ watch(searchQuery, (query) => {
 }
 
 .multi-select-toolbar .toolbar-btn.danger {
-  background: var(--color-error);
-  border-color: var(--color-error);
+  background: linear-gradient(135deg, #ff3b30, #ff453a);
+  border-color: #ff3b30;
   color: #fff;
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(255, 59, 48, 0.35);
 }
 
 .multi-select-toolbar .toolbar-btn.danger:hover:not(:disabled) {
-  background: var(--color-error-hover);
-  border-color: var(--color-error-hover);
+  background: linear-gradient(135deg, #ff453a, #ff6b5e);
+  border-color: #ff453a;
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(255, 59, 48, 0.45);
 }
 
 .multi-select-toolbar .toolbar-btn.danger:active:not(:disabled) {
@@ -1193,7 +1203,9 @@ watch(searchQuery, (query) => {
 }
 
 .multi-select-toolbar .toolbar-btn.danger:disabled {
-  opacity: 0.5;
+  background: rgba(255, 59, 48, 0.35);
+  border-color: rgba(255, 59, 48, 0.4);
+  color: rgba(255, 255, 255, 0.75);
 }
 
 .multi-select-toolbar .selection-count {
@@ -1202,16 +1214,20 @@ watch(searchQuery, (query) => {
   gap: var(--space-2);
   font-size: 14px;
   font-weight: 500;
-  color: var(--text-primary);
-  padding: var(--space-2) var(--space-3);
-  background: var(--bg-tertiary);
-  border-radius: var(--radius-tag);
+  color: var(--text-color);
+  padding: var(--space-2) var(--space-4);
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+  border-radius: var(--radius-pill);
 }
 
 .multi-select-toolbar .selection-count .count-number {
   font-weight: 600;
-  color: var(--text-primary);
+  color: var(--primary);
   font-size: 15px;
+}
+
+[data-theme="dark"] .multi-select-toolbar .selection-count {
+  background: rgba(10, 132, 255, 0.15);
 }
 
 .toolbar-slide-enter-active,
@@ -1270,11 +1286,11 @@ watch(searchQuery, (query) => {
 
 .batch-delete-progress .progress-icon {
   font-size: 20px;
-  color: var(--color-error);
+  color: #ff3b30;
 }
 
 .batch-delete-progress .progress-title {
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 600;
   color: var(--text-primary);
   margin: 0;
@@ -1286,16 +1302,16 @@ watch(searchQuery, (query) => {
 
 .batch-delete-progress .progress-bar-track {
   width: 100%;
-  height: 6px;
-  background: var(--bg-tertiary);
-  border-radius: var(--radius-sm);
+  height: 8px;
+  background: var(--bg-secondary);
+  border-radius: var(--radius-pill);
   overflow: hidden;
 }
 
 .batch-delete-progress .progress-bar-fill {
   height: 100%;
-  background: var(--color-error);
-  border-radius: var(--radius-sm);
+  background: linear-gradient(90deg, #ff3b30, #ff6b6b);
+  border-radius: var(--radius-pill);
   transition: width 0.3s ease;
 }
 

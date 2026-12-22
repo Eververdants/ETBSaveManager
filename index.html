@@ -44,7 +44,7 @@
         font-family: -apple-system, BlinkMacSystemFont, "San Francisco", "Helvetica Neue", sans-serif;
       }
 
-      #app {
+      #root {
         min-height: 100vh;
         background: var(--bg);
       }
@@ -92,13 +92,11 @@
       })();
     </script>
 
-    <!-- 延迟加载非关键CSS -->
-    <link rel="stylesheet" href="./src/styles/variables.css" />
     <link rel="icon" type="image/png" href="/app-icon.png" />
   </head>
 
   <body>
-    <div id="app"></div>
-    <script type="module" src="/src/main.ts"></script>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

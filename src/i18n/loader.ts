@@ -1,205 +1,172 @@
 /**
- * i18n loader - optimized
- * Supports on-demand language pack loading
+ * React i18n loader.
+ *
+ * Lightweight reactive translation store (zustand) that loads the same
+ * locale JSON packs from ./locales and exposes a vue-i18n compatible t()
+ * API (dotted keys, {param} interpolation, fallback strings, te()).
  */
-import { createI18n } from "vue-i18n";
-import type { I18n, Composer } from "vue-i18n";
+import { create } from "zustand";
 import storage from "@/services/storageService";
 
-// Singleton instance
-let i18nInstance: I18n | null = null;
+export const SUPPORTED_LOCALES = ["zh-CN", "zh-TW", "en-US"] as const;
+export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
 
-/** Locales bundled with the app */
-export const SUPPORTED_LOCALES = ["zh-CN", "zh-TW", "en-US"];
+type Messages = Record<string, unknown>;
 
-// Language pack cache — messages are dynamic imports, typed loosely
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const messagesCache: Record<string, any> = {};
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const releaseNotesCache: Record<string, any> = {};
+const localeLoaders: Record<SupportedLocale, () => Promise<{ default: Messages }>> = {
+  "zh-CN": () => import("./locales/zh-CN/index"),
+  "zh-TW": () => import("./locales/zh-TW/index"),
+  "en-US": () => import("./locales/en-US/index"),
+};
 
-/**
- * Get user language preference
- */
-const getUserLocale = (): string => {
-  const saved = (storage.getItem("locale") as string) || (storage.getItem("language") as string);
-  if (saved && ["zh-CN", "zh-TW", "en-US"].includes(saved)) {
-    return saved;
+const messagesCache: Record<string, Messages> = {};
+
+export interface I18nState {
+  locale: string;
+  messages: Record<string, Messages>;
+}
+
+export const useI18nStore = create<I18nState>(() => ({
+  locale: "zh-CN",
+  messages: {},
+}));
+
+const getUserLocale = (): SupportedLocale => {
+  let saved: string | null = null;
+  try {
+    saved = (storage.getItem("locale") as string) || (storage.getItem("language") as string);
+  } catch {
+    saved = null;
   }
-
-  const lang = navigator.language || "zh-CN";
+  if (saved && (SUPPORTED_LOCALES as readonly string[]).includes(saved)) {
+    return saved as SupportedLocale;
+  }
+  const lang = typeof navigator !== "undefined" ? navigator.language || "zh-CN" : "zh-CN";
   if (["zh-TW", "zh-HK", "zh-MO"].includes(lang)) return "zh-TW";
   if (lang.startsWith("zh")) return "zh-CN";
   if (lang.startsWith("en")) return "en-US";
   return "zh-CN";
 };
 
-/**
- * Load language pack
- */
-const loadLocaleMessages = async (locale: string): Promise<unknown> => {
-  if (messagesCache[locale]) {
-    return messagesCache[locale];
-  }
-
-  let messages: unknown;
-  switch (locale) {
-    case "zh-CN":
-      messages = (await import("./locales/zh-CN/index")).default;
-      break;
-    case "zh-TW":
-      messages = (await import("./locales/zh-TW/index")).default;
-      break;
-    case "en-US":
-      messages = (await import("./locales/en-US/index")).default;
-      break;
-    default:
-      messages = (await import("./locales/zh-CN/index")).default;
-  }
-
-  messagesCache[locale] = messages;
-  return messages;
+const loadLocaleMessages = async (locale: SupportedLocale): Promise<Messages> => {
+  if (messagesCache[locale]) return messagesCache[locale];
+  const mod = await localeLoaders[locale]();
+  messagesCache[locale] = mod.default;
+  return mod.default;
 };
 
-/**
- * Load release notes data (now a single object instead of an array)
- */
-const loadReleaseNotes = async (locale: string): Promise<unknown> => {
-  if (releaseNotesCache[locale]) {
-    return releaseNotesCache[locale];
-  }
-
-  let notes: unknown;
-  try {
-    switch (locale) {
-      case "zh-CN":
-        notes = (await import("./locales/release-notes.zh-CN.json")).default;
-        break;
-      case "zh-TW":
-        notes = (await import("./locales/release-notes.zh-TW.json")).default;
-        break;
-      case "en-US":
-        notes = (await import("./locales/release-notes.en-US.json")).default;
-        break;
-      default:
-        notes = (await import("./locales/release-notes.zh-CN.json")).default;
+function lookup(messages: Messages | undefined, key: string): unknown {
+  if (!messages) return undefined;
+  const parts = key.split(".");
+  let cur: unknown = messages;
+  for (const part of parts) {
+    if (cur && typeof cur === "object" && part in (cur as Record<string, unknown>)) {
+      cur = (cur as Record<string, unknown>)[part];
+    } else {
+      return undefined;
     }
-    releaseNotesCache[locale] = notes;
-  } catch {
-    notes = null;
+  }
+  return cur;
+}
+
+function interpolate(template: string, params?: Record<string, unknown>): string {
+  if (!params) return template;
+  return template.replace(/\{(\w+)\}/g, (match, name: string) =>
+    params[name] !== undefined && params[name] !== null ? String(params[name]) : match,
+  );
+}
+
+/** Translate a key with optional fallback string or interpolation params. */
+export function t(key: string, ...args: unknown[]): string {
+  const { locale, messages } = useI18nStore.getState();
+  let fallback: string | undefined;
+  let params: Record<string, unknown> | undefined;
+  for (const arg of args) {
+    if (typeof arg === "string") fallback = arg;
+    else if (arg && typeof arg === "object") params = arg as Record<string, unknown>;
   }
 
-  return notes;
+  let raw = lookup(messages[locale], key);
+  if (raw === undefined) raw = lookup(messages["en-US"], key);
+  if (raw === undefined) return fallback ?? key;
+  if (typeof raw !== "string") return fallback ?? key;
+  return interpolate(raw, params);
+}
+
+export function te(key: string): boolean {
+  const { locale, messages } = useI18nStore.getState();
+  return lookup(messages[locale], key) !== undefined;
+}
+
+export function useI18n(): { t: typeof t; te: typeof te; locale: string } {
+  const locale = useI18nStore((s) => s.locale);
+  return { t, te, locale };
+}
+
+let initPromise: Promise<void> | null = null;
+
+/** Load the active locale (and start preloading the remaining locales). */
+export const createI18nInstance = async (): Promise<void> => {
+  if (initPromise) return initPromise;
+  initPromise = (async () => {
+    const locale = getUserLocale();
+    const messages = await loadLocaleMessages(locale);
+    useI18nStore.setState({ locale, messages: { [locale]: messages } });
+
+    const loadRemaining = async (): Promise<void> => {
+      for (const loc of SUPPORTED_LOCALES) {
+        if (loc === locale) continue;
+        const msgs = await loadLocaleMessages(loc);
+        useI18nStore.setState((state) => ({ messages: { ...state.messages, [loc]: msgs } }));
+      }
+    };
+    const schedule = typeof requestIdleCallback !== "undefined" ? requestIdleCallback : (fn: () => void) => setTimeout(fn, 0);
+    schedule(() => void loadRemaining());
+  })();
+  return initPromise;
 };
 
-/**
- * Create i18n instance
- */
-export const createI18nInstance = async (): Promise<I18n> => {
-  if (i18nInstance) return i18nInstance;
-
-  const locale = getUserLocale();
-  const messages = await loadLocaleMessages(locale);
-
-  i18nInstance = createI18n({
-    legacy: false,
-    locale,
-    fallbackLocale: "en-US",
-    messages: { [locale]: messages },
-    silentTranslationWarn: true,
-    missingWarn: false,
-    fallbackWarn: false,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  } as any);
-
-  // Lazily load other languages
-  const loadRemaining = async (): Promise<void> => {
-    const otherLocales = ["zh-CN", "zh-TW", "en-US"].filter((l) => l !== locale);
-    for (const loc of otherLocales) {
-      const msg = await loadLocaleMessages(loc);
-      (i18nInstance!.global as Composer).setLocaleMessage(loc, msg as Record<string, unknown>);
-    }
-  };
-
-  if (typeof requestIdleCallback !== "undefined") {
-    requestIdleCallback(loadRemaining, { timeout: 5000 });
-  } else {
-    // Fallback for environments without requestIdleCallback (e.g. test runners)
-    setTimeout(loadRemaining, 0);
-  }
-
-  return i18nInstance;
-};
-
-/**
- * Get current i18n instance
- */
-export const getI18n = (): I18n | null => i18nInstance;
-
-// Monotonic sequence for locale switches: two rapid switches both awaiting
-// their (uncached) pack load resolve out of order, and the last-resolved
-// import would otherwise win instead of the last-requested locale.
 let switchSequence = 0;
 
-/**
- * Switch language
- * @returns Whether the switch was applied (false when the instance is not
- * ready yet or the locale is unsupported)
- */
 export const switchLanguage = async (newLocale: string): Promise<boolean> => {
-  if (!i18nInstance || !SUPPORTED_LOCALES.includes(newLocale)) {
-    return false;
-  }
-
+  if (!(SUPPORTED_LOCALES as readonly string[]).includes(newLocale)) return false;
   const seq = ++switchSequence;
-
-  // Ensure language pack is loaded
-
-  const msgValues = (i18nInstance.global as Composer).messages.value as Record<string, unknown>;
-  if (!msgValues[newLocale]) {
-    const messages = await loadLocaleMessages(newLocale);
-    // A newer switchLanguage call superseded this one — drop the stale apply
-    // (the pack itself is cached, so nothing is lost).
-    if (seq !== switchSequence) {
-      return false;
-    }
-    (i18nInstance.global as Composer).setLocaleMessage(newLocale, messages as Record<string, unknown>);
-  }
-
-  // In composition mode the composer's locale is a writable computed ref;
-  // assigning `.value` is what actually triggers reactive translation updates.
-  (i18nInstance.global as Composer).locale.value = newLocale;
+  const msgs = await loadLocaleMessages(newLocale as SupportedLocale);
+  if (seq !== switchSequence) return false;
+  useI18nStore.setState((state) => ({
+    locale: newLocale,
+    messages: { ...state.messages, [newLocale]: msgs },
+  }));
   storage.setItem("locale", newLocale);
   storage.setItem("language", newLocale);
-
-  // Dispatch language change event
   window.dispatchEvent(new CustomEvent("language-changed", { detail: { locale: newLocale } }));
   return true;
 };
 
-/**
- * Get current language
- */
-export const getCurrentLanguage = (): string => {
-  return (i18nInstance?.global as Composer)?.locale?.value || getUserLocale();
-};
+export const getCurrentLanguage = (): string => useI18nStore.getState().locale;
 
-/**
- * Get release notes data
- */
 export const getReleaseNotesData = async (locale?: string): Promise<unknown> => {
-  const targetLocale = locale || getCurrentLanguage();
-  return loadReleaseNotes(targetLocale);
+  const target = locale || getCurrentLanguage();
+  try {
+    switch (target) {
+      case "zh-CN":
+        return (await import("./locales/release-notes.zh-CN.json")).default;
+      case "zh-TW":
+        return (await import("./locales/release-notes.zh-TW.json")).default;
+      case "en-US":
+        return (await import("./locales/release-notes.en-US.json")).default;
+      default:
+        return (await import("./locales/release-notes.zh-CN.json")).default;
+    }
+  } catch {
+    return null;
+  }
 };
 
-/**
- * Preload i18n
- */
-export const preloadI18n = (): Promise<I18n> => createI18nInstance();
+export const preloadI18n = (): Promise<void> => createI18nInstance();
 
 export default {
   createI18nInstance,
-  getI18n,
   switchLanguage,
   getCurrentLanguage,
   getReleaseNotesData,

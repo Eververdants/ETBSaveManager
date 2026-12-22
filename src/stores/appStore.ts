@@ -1,68 +1,60 @@
 /**
- * App-level shared state store
- * Replaces window.dispatchEvent / addEventListener pattern for cross-component communication.
- * Single source of truth for: language, developer mode, performance monitor, sidebar/titlebar visibility.
+ * App-level shared state store (zustand).
+ * Single source of truth for: language, developer mode, performance monitor,
+ * sidebar/titlebar visibility and sidebar expansion state.
  */
-import { defineStore } from "pinia";
-import { ref, watch } from "vue";
+import { create } from "zustand";
 import storage from "@/services/storageService";
+import { switchLanguage } from "@/i18n/loader";
 
-export const useAppStore = defineStore("app", () => {
-  // ─── State ────────────────────────────────────────────
-  const language = ref<string>(storage.getItem("language", "zh-CN") ?? "zh-CN");
-  const performanceMonitorEnabled = ref<boolean>(storage.getItem("performanceMonitor") ?? false);
-  const developerModeEnabled = ref<boolean>(!!storage.getItem("developerMode", false));
-  const sidebarVisible = ref<boolean>(true);
-  const titleBarVisible = ref<boolean>(true);
+interface AppState {
+  language: string;
+  performanceMonitorEnabled: boolean;
+  developerModeEnabled: boolean;
+  sidebarVisible: boolean;
+  titleBarVisible: boolean;
+  sidebarExpanded: boolean;
+  setLanguage: (lang: string) => Promise<void>;
+  setPerformanceMonitor: (enabled: boolean) => void;
+  setDeveloperMode: (enabled: boolean) => void;
+  toggleSidebar: () => void;
+  toggleTitleBar: () => void;
+  setSidebarExpanded: (expanded: boolean) => void;
+}
 
-  // Persist to storage on change
-  watch(language, (val) => storage.setItem("language", val));
-  watch(performanceMonitorEnabled, (val) => storage.setItem("performanceMonitor", val));
-  watch(developerModeEnabled, (val) => storage.setItem("developerMode", val));
+export const useAppStore = create<AppState>((set, get) => ({
+  language: (storage.getItem<string>("language") as string) || "zh-CN",
+  performanceMonitorEnabled: Boolean(storage.getItem("performanceMonitor") ?? false),
+  developerModeEnabled: Boolean(storage.getItem("developerMode", false)),
+  sidebarVisible: true,
+  titleBarVisible: true,
+  sidebarExpanded: false,
 
-  // ─── Actions ──────────────────────────────────────────
+  setLanguage: async (lang) => {
+    const ok = await switchLanguage(lang);
+    if (!ok) return;
+    storage.setItem("language", lang);
+    set({ language: lang });
+  },
 
-  function setLanguage(lang: string) {
-    language.value = lang;
-  }
+  setPerformanceMonitor: (enabled) => {
+    storage.setItem("performanceMonitor", enabled);
+    set({ performanceMonitorEnabled: enabled });
+  },
 
-  function setPerformanceMonitor(enabled: boolean) {
-    performanceMonitorEnabled.value = enabled;
-  }
-
-  function setDeveloperMode(enabled: boolean) {
-    developerModeEnabled.value = enabled;
-
+  setDeveloperMode: (enabled) => {
+    storage.setItem("developerMode", enabled);
     if (!enabled) {
-      disableDeveloperSubSettings();
+      storage.setItem("performanceMonitor", false);
+      set({ developerModeEnabled: false, performanceMonitorEnabled: false });
+    } else {
+      set({ developerModeEnabled: true });
     }
-  }
+  },
 
-  /** Disable all sub-settings that depend on developer mode */
-  function disableDeveloperSubSettings() {
-    performanceMonitorEnabled.value = false;
-    storage.setItem("performanceMonitor", false);
-  }
+  toggleSidebar: () => set({ sidebarVisible: !get().sidebarVisible }),
+  toggleTitleBar: () => set({ titleBarVisible: !get().titleBarVisible }),
+  setSidebarExpanded: (expanded) => set({ sidebarExpanded: expanded }),
+}));
 
-  function toggleSidebar() {
-    sidebarVisible.value = !sidebarVisible.value;
-  }
-
-  function toggleTitleBar() {
-    titleBarVisible.value = !titleBarVisible.value;
-  }
-
-  return {
-    language,
-    performanceMonitorEnabled,
-    developerModeEnabled,
-    sidebarVisible,
-    titleBarVisible,
-    setLanguage,
-    setPerformanceMonitor,
-    setDeveloperMode,
-    disableDeveloperSubSettings,
-    toggleSidebar,
-    toggleTitleBar,
-  };
-});
+export default useAppStore;

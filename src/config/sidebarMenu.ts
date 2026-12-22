@@ -1,17 +1,10 @@
-import { ref } from "vue";
 import type { MenuConfig } from "@/types/ui";
 
-// 侧边栏菜单配置（支持i18n国际化）
-// 使用国际化键值，实际文本在i18n语言包中定义
-
-/**
- * 顶部菜单项配置
- * 用于侧边栏上半部分的菜单
- */
-export const topMenuItems = ref<MenuConfig[]>([
+/** Sidebar menu configuration (top section). */
+export const topMenuItems: MenuConfig[] = [
   {
     id: 1,
-    textKey: "sidebar.archiveList", // i18n键值
+    textKey: "sidebar.archiveList",
     icon: ["fas", "list"],
     action: "openArchiveList",
     descriptionKey: "archive.listDescription",
@@ -41,13 +34,10 @@ export const topMenuItems = ref<MenuConfig[]>([
     descriptionKey: "archive.trashDescription",
     route: "Trash",
   },
-]);
+];
 
-/**
- * 底部菜单项配置
- * 用于侧边栏下半部分的菜单
- */
-export const bottomMenuItems = ref<MenuConfig[]>([
+/** Sidebar menu configuration (bottom section). */
+export const bottomMenuItems: MenuConfig[] = [
   {
     id: 5,
     textKey: "sidebar.about",
@@ -64,15 +54,9 @@ export const bottomMenuItems = ref<MenuConfig[]>([
     descriptionKey: "settings.description",
     route: "Settings",
   },
-]);
+];
 
-/**
- * 获取所有菜单项
- * @returns {Object} 包含顶部和底部菜单项的对象
- */
-export const getAllMenuItems = (): { top: typeof topMenuItems; bottom: typeof bottomMenuItems } => {
-  return {
-    top: topMenuItems,
-    bottom: bottomMenuItems,
-  };
-};
+export const getAllMenuItems = (): { top: MenuConfig[]; bottom: MenuConfig[] } => ({
+  top: topMenuItems,
+  bottom: bottomMenuItems,
+});

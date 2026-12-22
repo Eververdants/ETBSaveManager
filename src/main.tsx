@@ -18,6 +18,7 @@ import { registerCriticalIcons } from "./utils/icons-critical";
 import { initGlobalFloatingButtonProtection } from "./utils/floatingButtonProtection";
 
 async function bootstrap(): Promise<void> {
+  document.documentElement.classList.add("no-transition");
   await Promise.all([initStorage(), registerCriticalIcons(), createI18nInstance()]);
 
   const container = document.getElementById("root");
@@ -30,7 +31,11 @@ async function bootstrap(): Promise<void> {
     </StrictMode>,
   );
 
-  document.documentElement.classList.remove("no-transition");
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      document.documentElement.classList.remove("no-transition");
+    });
+  });
 
   if (import.meta.env.PROD) {
     void import("./utils/disableInteractions")

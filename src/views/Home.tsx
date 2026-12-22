@@ -60,7 +60,6 @@ export default function Home() {
   const [showBatchConfirm, setShowBatchConfirm] = useState(false);
   const [isBatchDeleting, setIsBatchDeleting] = useState(false);
   const [batchProgress, setBatchProgress] = useState({ current: 0, total: 0, name: "" });
-  const loadedOnce = useRef(false);
   const togglingRef = useRef<Set<string>>(new Set());
 
   const hasActiveFilters = Boolean(searchQuery || archiveDifficulty || visibility);
@@ -81,13 +80,14 @@ export default function Home() {
     }
   }, [searchQuery, archiveDifficulty, visibility]);
 
-  // Load archives
+  // Load archives: if the store already has data, refresh silently so the
+  // list stays interactive (replaces the old keep-alive fast path).
   useEffect(() => {
-    if (!loadedOnce.current) {
-      loadedOnce.current = true;
-      void loadArchives({ silent: false });
-    } else {
+    const state = useArchiveStore.getState();
+    if (state.dataLoadComplete && state.archives.length > 0) {
       void loadArchives({ silent: true });
+    } else {
+      void loadArchives({ silent: false });
     }
   }, [loadArchives]);
 

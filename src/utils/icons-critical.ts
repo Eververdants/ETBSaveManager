@@ -41,6 +41,15 @@ import {
   faArrowUpWideShort,
   faPuzzlePiece,
   faTrashCan,
+  faArrowRight,
+  faBoxOpen,
+  faCheckCircle,
+  faExclamationTriangle,
+  faSpinner,
+  faUserGroup,
+  faBan,
+  faRefresh,
+  faInbox,
 } from "@fortawesome/free-solid-svg-icons";
 
 import { faCircle } from "@fortawesome/free-regular-svg-icons";
@@ -84,6 +93,15 @@ export function registerCriticalIcons(): void {
     faArrowUpWideShort,
     faPuzzlePiece,
     faTrashCan,
+    faArrowRight,
+    faBoxOpen,
+    faCheckCircle,
+    faExclamationTriangle,
+    faSpinner,
+    faUserGroup,
+    faBan,
+    faRefresh,
+    faInbox,
   );
 }
 

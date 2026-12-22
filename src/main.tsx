@@ -13,7 +13,7 @@ import { BrowserRouter } from "react-router-dom";
 
 import App from "./App";
 import { initStorage } from "./services/storageService";
-import { createI18nInstance } from "./i18n/loader";
+import { createI18nInstance, t, useI18nStore } from "./i18n/loader";
 import { registerCriticalIcons } from "./utils/icons-critical";
 import { initGlobalFloatingButtonProtection } from "./utils/floatingButtonProtection";
 
@@ -32,6 +32,12 @@ async function bootstrap(): Promise<void> {
 
   document.documentElement.classList.remove("no-transition");
 
+  if (import.meta.env.PROD) {
+    void import("./utils/disableInteractions")
+      .then(({ disableInteractions }) => disableInteractions())
+      .catch(() => {});
+  }
+
   // Background-load the full icon set and window title
   const schedule = (fn: () => void) => {
     if (typeof requestIdleCallback !== "undefined") requestIdleCallback(fn, { timeout: 2500 });
@@ -43,12 +49,10 @@ async function bootstrap(): Promise<void> {
       initGlobalFloatingButtonProtection();
       import("@tauri-apps/api/window")
         .then(({ getCurrentWindow }) => {
-          import("./i18n/loader").then(({ t, useI18nStore }) => {
-            const win = getCurrentWindow();
+          const win = getCurrentWindow();
+          void win.setTitle(t("app.name")).catch(() => {});
+          useI18nStore.subscribe(() => {
             void win.setTitle(t("app.name")).catch(() => {});
-            useI18nStore.subscribe(() => {
-              void win.setTitle(t("app.name")).catch(() => {});
-            });
           });
         })
         .catch(() => {});

@@ -48,7 +48,7 @@
 - **智能筛选** — 按游戏关卡、难度模式、游戏模式或关键词筛选
 - **模糊搜索** — 输入即搜，实时定位目标存档
 - **撤销/重做** — 所有存档操作均支持撤销与重做，操作失误不再是问题
-- **虚拟滚动** — 基于 @tanstack/vue-virtual 实现的大列表流畅渲染，即使数百个存档也不卡顿
+- **流畅列表** — 响应式卡片网格轻松承载数百个存档
 
 ### ✏️ 存档编辑与玩家数据工具
 
@@ -153,17 +153,14 @@ npm run tauri build
 
 | 技术 | 版本 | 用途 |
 |------|------|------|
-| [Vue 3](https://vuejs.org/) + Composition API | 3.x | 响应式 UI 框架 |
+| [React](https://react.dev/) | 19.x | UI 框架 |
 | [TypeScript](https://www.typescriptlang.org/) | 6.x | 类型安全开发 |
 | [Vite](https://vite.dev/) | 8.x | 构建工具和开发服务器 |
-| CSS 自定义属性 | — | 动态主题系统 |
-| [vue-i18n](https://vue-i18n.intlify.dev/) | — | 国际化 |
-| [Vue Router](https://router.vuejs.org/) | 4 | 单页应用路由 |
-| [GSAP](https://gsap.com/) | — | 高性能动画 |
-| [@tanstack/vue-virtual](https://tanstack.com/virtual) | — | 大数据列表虚拟滚动 |
+| [Tailwind CSS](https://tailwindcss.com/) | 4.x | 主题系统与原子化样式 |
+| 内置 i18n Store | — | 国际化（zustand） |
+| [React Router](https://reactrouter.com/) | 7 | 单页应用路由 |
+| [Zustand](https://zustand.docs.pmnd.rs/) | 5 | 全局状态管理 |
 | [FontAwesome](https://fontawesome.com/) | 7 | 矢量图标库 |
-| [Chart.js](https://www.chartjs.org/) | — | 数据可视化 |
-| [@vue-flow/core](https://vueflow.dev/) | — | 节点式流程编辑器 |
 | [vitest](https://vitest.dev/) + [fast-check](https://fast-check.dev/) | — | 单元测试与属性测试 |
 
 ### 后端（Rust / Tauri）
@@ -209,7 +206,7 @@ ETB Save Manager 内置 **10 套主题**：
 
 ```
 ETBSaveManager/
-├── src/                              # Vue 3 前端（TypeScript）
+├── src/                              # React 前端（TypeScript）
 │   ├── components/
 │   │   ├── archive/                  # 存档相关 UI 组件
 │   │   │   ├── ArchiveCard.vue

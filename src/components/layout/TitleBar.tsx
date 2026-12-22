@@ -1,12 +1,10 @@
 import { useEffect, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { useAppStore } from "@/stores/appStore";
 import { useI18n } from "@/i18n/loader";
 import Icon from "@/components/ui/Icon";
 
 export default function TitleBar() {
   const { t } = useI18n();
-  const sidebarExpanded = useAppStore((s) => s.sidebarExpanded);
   const [appWindow, setAppWindow] = useState<ReturnType<typeof getCurrentWindow> | null>(null);
 
   useEffect(() => {
@@ -28,15 +26,12 @@ export default function TitleBar() {
     }
   };
 
-  const styleLeft = sidebarExpanded ? 220 : 70;
-
   return (
     <div
       id="titlebar"
       data-tauri-drag-region
       onMouseDown={handleMouseDown}
-      className="fixed top-0 right-0 z-[100] flex h-[38px] items-center justify-between border-b border-line bg-titlebar backdrop-blur-2xl transition-[left] duration-300"
-      style={{ left: styleLeft }}
+      className="fixed top-0 right-0 left-0 z-[100] flex h-[38px] items-center justify-between border-b border-line bg-titlebar backdrop-blur-2xl"
     >
       <div
         data-tauri-drag-region

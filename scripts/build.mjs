@@ -1,9 +1,9 @@
 /**
  * 并行构建脚本
  *
- * 流程: sync-version → optimize-images → (vue-tsc ∥ vite build)
+ * 流程: sync-version → optimize-images → (tsc ∥ vite build)
  *
- * 关键优化: vue-tsc 与 vite build 互不依赖,在机器上并行执行,
+ * 关键优化: tsc 与 vite build 互不依赖,在机器上并行执行,
  * 把串行 ~23s 压到约等于两者中较长者的耗时。
  */
 import { spawn } from "node:child_process";

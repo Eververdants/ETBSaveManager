@@ -32,7 +32,7 @@ export const useI18nStore = create<I18nState>(() => ({
 }));
 
 const getUserLocale = (): SupportedLocale => {
-  let saved: string | null = null;
+  let saved: string | null;
   try {
     saved = (storage.getItem("locale") as string) || (storage.getItem("language") as string);
   } catch {

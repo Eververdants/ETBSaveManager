@@ -48,7 +48,7 @@ Whether you are a casual player wanting to keep your progress safe or a power us
 - **Smart Filtering** — Filter saves by game level, difficulty mode, game mode, or search keywords
 - **Fuzzy Search** — Type-ahead fuzzy matching to locate any save file instantly
 - **Undo / Redo** — Full undo and redo support for all archive operations, so mistakes are never permanent
-- **Virtual Scrolling** — Smooth performance even with hundreds of save files, powered by @tanstack/vue-virtual
+- **Smooth Archive Grid** — Responsive card grid that stays fluid even with hundreds of save files
 
 ### ✏️ Save Editor & Player Data Tools
 
@@ -59,7 +59,7 @@ Whether you are a casual player wanting to keep your progress safe or a power us
 
 ### 🎨 User Interface & Experience
 
-- **Clean, Modern Design** — Intuitive layout with smooth GSAP-powered animations and transitions
+- **Clean, Modern Design** — Intuitive layout with smooth CSS/Tailwind transitions
 - **10 Built-in Themes** — Light, Dark, and 8 colorful themes (Ocean, Forest, Sunset, Lavender, Rose, Mint, Peach, Sky)
 - **Responsive Layout** — Collapsible sidebar and adaptive components that work at any window size
 - **Hardware Accelerated Rendering** — GPU-optimized rendering pipeline for consistently smooth performance
@@ -153,17 +153,15 @@ A: Open an issue on the [GitHub issue tracker](https://github.com/Eververdants/E
 
 | Technology | Version | Purpose |
 |------------|---------|---------|
-| [Vue 3](https://vuejs.org/) + Composition API | 3.x | Reactive UI framework |
+| [React](https://react.dev/) | 19.x | UI framework |
 | [TypeScript](https://www.typescriptlang.org/) | 6.x | Type-safe development |
 | [Vite](https://vite.dev/) | 8.x | Build tool and dev server |
 | CSS Custom Properties | — | Dynamic theme system |
-| [vue-i18n](https://vue-i18n.intlify.dev/) | — | Internationalization (i18n) |
-| [Vue Router](https://router.vuejs.org/) | 4 | SPA routing |
-| [GSAP](https://gsap.com/) | — | High-performance animations |
-| [@tanstack/vue-virtual](https://tanstack.com/virtual) | — | Virtual scrolling for large lists |
+| Built-in i18n store | — | Internationalization (zustand) |
+| [React Router](https://reactrouter.com/) | 7 | SPA routing |
+| [Zustand](https://zustand.docs.pmnd.rs/) | 5 | Global state management |
 | [FontAwesome](https://fontawesome.com/) | 7 | Vector icon library |
 | [Chart.js](https://www.chartjs.org/) | — | Data visualization charts |
-| [@vue-flow/core](https://vueflow.dev/) | — | Node-based flow editor |
 | [vitest](https://vitest.dev/) + [fast-check](https://fast-check.dev/) | — | Unit and property-based testing |
 
 ### Backend (Rust / Tauri)
@@ -209,7 +207,7 @@ ETB Save Manager ships with **10 built-in themes**:
 
 ```
 ETBSaveManager/
-├── src/                              # Vue 3 frontend (TypeScript)
+├── src/                              # React frontend (TypeScript)
 │   ├── components/
 │   │   ├── archive/                  # Save file UI components
 │   │   │   ├── ArchiveCard.vue

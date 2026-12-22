@@ -3,11 +3,9 @@ import { useNavigate } from "react-router-dom";
 import { useArchiveStore } from "@/stores/archiveStore";
 import { useUndoStore } from "@/stores/undoStore";
 import { tauriArchiveAdapter } from "@/adapters/tauri/archiveAdapter";
-import { invoke } from "@tauri-apps/api/core";
 import { useI18n } from "@/i18n/loader";
 import { useToast } from "@/hooks/useToast";
 import type { ArchiveData } from "@/types";
-import { cn } from "@/lib/utils";
 import ArchiveCard from "@/components/archive/ArchiveCard";
 import ArchiveSearchFilter from "@/components/archive/ArchiveSearchFilter";
 import MainsaveWarningBanner from "@/components/archive/MainsaveWarningBanner";
@@ -46,7 +44,7 @@ export default function Home() {
   const restoreLocal = useArchiveStore((s) => s.restoreLocal);
   const updateVisibility = useArchiveStore((s) => s.updateVisibility);
 
-  const saved = useMemo(loadFilters, []);
+  const saved = useMemo(() => loadFilters(), []);
   const [searchQuery, setSearchQuery] = useState(saved.searchQuery ?? "");
   const [archiveDifficulty, setArchiveDifficulty] = useState(saved.selectedArchiveDifficulty ?? "");
   const [visibility, setVisibility] = useState(saved.selectedVisibility ?? "");
@@ -530,6 +528,3 @@ export default function Home() {
   );
 }
 
-// Keep unused import referenced for future quick-create helpers
-void invoke;
-void cn;

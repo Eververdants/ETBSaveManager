@@ -74,5 +74,5 @@ export interface UndoAction {
   redo?: () => Promise<void>;
 }
 
-/** Type for vue-i18n translation function */
+/** Translation function signature used by i18n helpers. */
 export type TranslateFn = (key: string, ...args: unknown[]) => string;

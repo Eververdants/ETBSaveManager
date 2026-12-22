@@ -1,48 +1,32 @@
 import { describe, it, expect, vi } from "vitest";
-import { getLevelName, useLevelUtils } from "@/utils/levelUtils";
 
-// Mock vue-i18n
-vi.mock("vue-i18n", () => ({
-  useI18n: () => ({
-    t: (key: string): string => {
-      const translations: Record<string, string> = {
-        "LevelName_Display.Level0": "Level 0",
-        "LevelName_Display.TheHub": "The Hub",
-        "LevelName_Display.Poolrooms": "Level 37 - The Poolrooms",
-        "LevelName_Display.LevelFun": "Level Fun",
-        "LevelName_Display.TheEnd": "The End",
-      };
-      return translations[key] ?? key;
-    },
-    te: (key: string): boolean => {
-      const existingKeys: string[] = [
-        "LevelName_Display.Level0",
-        "LevelName_Display.TheHub",
-        "LevelName_Display.Poolrooms",
-        "LevelName_Display.LevelFun",
-        "LevelName_Display.TheEnd",
-      ];
-      return existingKeys.includes(key);
-    },
-  }),
+// Mock the React i18n store helpers so the test doesn't need locale packs.
+const messages: Record<string, string> = {
+  "LevelName_Display.Level0": "Level 0",
+  "LevelName_Display.TheHub": "The Hub",
+  "LevelName_Display.Poolrooms": "Level 37 - The Poolrooms",
+  "LevelName_Display.LevelFun": "Level Fun",
+  "LevelName_Display.TheEnd": "The End",
+};
+
+vi.mock("@/i18n/loader", () => ({
+  te: (key: string): boolean => key in messages,
+  t: (key: string, fallback?: string): string => messages[key] ?? fallback ?? key,
 }));
 
-// =============================================================================
-// getLevelName (standalone)
-// =============================================================================
+import { getLevelName, useLevelUtils } from "@/utils/levelUtils";
+
 describe("getLevelName (standalone)", () => {
-  it("returns the raw key unchanged", () => {
-    expect(getLevelName("Level0")).toBe("Level0");
-    expect(getLevelName("TheHub")).toBe("TheHub");
-    expect(getLevelName("Poolrooms")).toBe("Poolrooms");
+  it("returns translated level names when available and falls back to the key", () => {
+    expect(getLevelName("Level0")).toBe("Level 0");
+    expect(getLevelName("TheHub")).toBe("The Hub");
+    expect(getLevelName("Poolrooms")).toBe("Level 37 - The Poolrooms");
+    expect(getLevelName("TheEnd")).toBe("The End");
     expect(getLevelName("NonExistent")).toBe("NonExistent");
     expect(getLevelName("")).toBe("");
   });
 });
 
-// =============================================================================
-// useLevelUtils (composable)
-// =============================================================================
 describe("useLevelUtils", () => {
   it("returns correctly structured result", () => {
     const utils = useLevelUtils();
@@ -51,38 +35,32 @@ describe("useLevelUtils", () => {
   });
 
   it("returns translated level name when translation key exists", () => {
-    const { getLevelName } = useLevelUtils();
-    expect(getLevelName("Level0")).toBe("Level 0");
-    expect(getLevelName("TheHub")).toBe("The Hub");
-    expect(getLevelName("Poolrooms")).toBe("Level 37 - The Poolrooms");
-    expect(getLevelName("LevelFun")).toBe("Level Fun");
-    expect(getLevelName("TheEnd")).toBe("The End");
+    const { getLevelName: translate } = useLevelUtils();
+    expect(translate("Level0")).toBe("Level 0");
+    expect(translate("TheHub")).toBe("The Hub");
+    expect(translate("Poolrooms")).toBe("Level 37 - The Poolrooms");
+    expect(translate("LevelFun")).toBe("Level Fun");
+    expect(translate("TheEnd")).toBe("The End");
   });
 
   it("falls back to raw key when translation does not exist", () => {
-    const { getLevelName } = useLevelUtils();
-    expect(getLevelName("NonExistentKey")).toBe("NonExistentKey");
-    expect(getLevelName("")).toBe("");
-    expect(getLevelName("__invalid__")).toBe("__invalid__");
+    const { getLevelName: translate } = useLevelUtils();
+    expect(translate("NonExistentKey")).toBe("NonExistentKey");
+    expect(translate("")).toBe("");
   });
 
-  it("returns raw key for level keys the codebase uses but mock has no translation", () => {
-    const { getLevelName } = useLevelUtils();
-    // These are real level keys from ENDING_LEVELS that our mock doesn't cover
-    expect(getLevelName("Bunker")).toBe("Bunker");
-    expect(getLevelName("Level922")).toBe("Level922");
-    expect(getLevelName("Level94")).toBe("Level94");
+  it("falls back for level keys not in the message table", () => {
+    const { getLevelName: translate } = useLevelUtils();
+    expect(translate("Bunker")).toBe("Bunker");
+    expect(translate("Level922")).toBe("Level922");
+    expect(translate("Level94")).toBe("Level94");
   });
 
   it("returns translated results consistently across multiple calls", () => {
-    const { getLevelName } = useLevelUtils();
-    // First call
-    expect(getLevelName("Level0")).toBe("Level 0");
-    // Second call with same key
-    expect(getLevelName("Level0")).toBe("Level 0");
-    // Call with different key
-    expect(getLevelName("TheHub")).toBe("The Hub");
-    // Verify first key is still correct
-    expect(getLevelName("Level0")).toBe("Level 0");
+    const { getLevelName: translate } = useLevelUtils();
+    expect(translate("Level0")).toBe("Level 0");
+    expect(translate("Level0")).toBe("Level 0");
+    expect(translate("TheHub")).toBe("The Hub");
+    expect(translate("Level0")).toBe("Level 0");
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AVAILABLE_ITEMS, ITEM_ENGLISH_NAMES } from "@/composables/useInventoryItemSelector";
+import { AVAILABLE_ITEMS, ITEM_ENGLISH_NAMES } from "@/utils/itemRegistry";
 import { ITEM_ID_BY_NAME } from "@/utils/itemIdMap";
 import { getItemImageFile } from "@/utils/itemImage";
 import { getPinyinTexts } from "@/utils/pinyinMap";

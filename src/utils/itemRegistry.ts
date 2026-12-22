@@ -1,23 +1,10 @@
-import { ref, computed, nextTick } from "vue";
-import type { ComputedRef, Ref } from "vue";
-import { fuzzySearch, type FuzzyMatchResult } from "@/utils/fuzzyMatch";
-import { getPinyinTexts } from "@/utils/pinyinMap";
+/**
+ * Inventory item registry (selectable items, icons and English fallback names).
+ */
 
-interface InventoryItem {
+export interface InventoryItem {
   id: string;
   image: string;
-}
-
-interface InventoryItemSelectorReturn {
-  searchQuery: Ref<string>;
-  searchInputRef: Ref<{ focus: () => void } | null>;
-  availableItems: ComputedRef<InventoryItem[]>;
-  filteredItems: ComputedRef<InventoryItem[]>;
-  hasExactMatches: ComputedRef<boolean>;
-  fuzzyResults: ComputedRef<FuzzyMatchResult<InventoryItem>[]>;
-  clearSearch: () => void;
-  focusSearch: () => void;
-  resetSearch: () => void;
 }
 
 export const AVAILABLE_ITEMS: InventoryItem[] = [
@@ -60,10 +47,7 @@ export const AVAILABLE_ITEMS: InventoryItem[] = [
   { id: "FirePit_Page_Maze", image: "SnowAngel.png" },
 ];
 
-/**
- * 物品英文显示名（用于模糊匹配时的多语言兜底）
- * 与 src/i18n/locales/en-US/inventory.json 保持一致
- */
+/** English display names (fuzzy search fallback / en-US parity). */
 export const ITEM_ENGLISH_NAMES: Record<string, string> = {
   AlmondConcentrate: "Almond Concentrate",
   BugSpray: "Bug Spray",
@@ -88,7 +72,7 @@ export const ITEM_ENGLISH_NAMES: Record<string, string> = {
   Thermometer: "Thermometer",
   Ticket: "Ticket",
   Toy: "Teddy Bear",
-  WalkieTalkie: "Walkie Talkie",
+  WalkieTalkie: "Walk Talkie",
   MothJelly: "Moth Jelly",
   SnowBall: "Snow Ball",
   Crampon: "Crampon",
@@ -103,71 +87,3 @@ export const ITEM_ENGLISH_NAMES: Record<string, string> = {
   FirePit_Page_Lightfield: "Plushie (Lightfield)",
   FirePit_Page_Maze: "Plushie (Maze)",
 };
-
-export function useInventoryItemSelector(getItemName: (id: string) => string): InventoryItemSelectorReturn {
-  const searchQuery = ref("");
-  const searchInputRef = ref<{ focus: () => void } | null>(null);
-
-  const availableItems = computed((): InventoryItem[] => AVAILABLE_ITEMS);
-
-  const filteredItems = computed((): InventoryItem[] => {
-    const keyword = searchQuery.value.trim().toLowerCase();
-    if (!keyword) return availableItems.value;
-    return availableItems.value.filter((item) => {
-      const itemId = String(item.id || "").toLowerCase();
-      const itemName = String(getItemName(item.id) || "").toLowerCase();
-      return itemId.includes(keyword) || itemName.includes(keyword);
-    });
-  });
-
-  /** 是否有精确搜索结果 */
-  const hasExactMatches = computed(() => filteredItems.value.length > 0);
-
-  /**
-   * 无精确搜索结果时的模糊匹配建议
-   * 同时匹配物品 ID、当前语言翻译名、英文显示名、拼音（全拼/首字母）
-   */
-  const fuzzyResults = computed<FuzzyMatchResult<InventoryItem>[]>(() => {
-    const keyword = searchQuery.value.trim();
-    if (hasExactMatches.value || !keyword) return [];
-
-    // 直接用输入进行模糊匹配，getPinyinTexts 已提供预存的拼音映射
-    return fuzzySearch(
-      [keyword],
-      availableItems.value,
-      (item) =>
-        [item.id, getItemName(item.id), ITEM_ENGLISH_NAMES[item.id] || "", ...getPinyinTexts(item.id)].filter(Boolean),
-      0.3,
-      5,
-    );
-  });
-
-  const clearSearch = (): void => {
-    searchQuery.value = "";
-    nextTick(() => {
-      searchInputRef.value?.focus?.();
-    });
-  };
-
-  const focusSearch = (): void => {
-    nextTick(() => {
-      searchInputRef.value?.focus?.();
-    });
-  };
-
-  const resetSearch = (): void => {
-    searchQuery.value = "";
-  };
-
-  return {
-    searchQuery,
-    searchInputRef,
-    availableItems,
-    filteredItems,
-    hasExactMatches,
-    fuzzyResults,
-    clearSearch,
-    focusSearch,
-    resetSearch,
-  };
-}

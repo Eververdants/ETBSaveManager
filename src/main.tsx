@@ -37,6 +37,25 @@ async function bootstrap(): Promise<void> {
     });
   });
 
+  // The Tauri window is created hidden (visible: false) to prevent a flash of
+  // unstyled content. Show it only after the first render has been laid out.
+  await new Promise<void>((resolve) => {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        setTimeout(resolve, 50);
+      });
+    });
+  });
+  try {
+    const { getCurrentWindow } = await import("@tauri-apps/api/window");
+    const appWindow = getCurrentWindow();
+    await appWindow.show();
+  } catch (error) {
+    console.warn("[Startup] Failed to show window:", error instanceof Error ? error.message : error);
+  }
+
+  document.documentElement.classList.remove("no-transition");
+
   if (import.meta.env.PROD) {
     void import("./utils/disableInteractions")
       .then(({ disableInteractions }) => disableInteractions())
@@ -65,6 +84,17 @@ async function bootstrap(): Promise<void> {
   );
 }
 
-bootstrap().catch((error) => {
+bootstrap().catch(async (error) => {
   console.error("[Startup] App failed to start:", error);
+  // Never leave the hidden startup window stranded if initialization fails.
+  const container = document.getElementById("root");
+  if (container) {
+    container.innerHTML = `<pre style="padding:24px;white-space:pre-wrap;font:13px/1.6 monospace;color:#b91c1c">[Startup] App failed to start:\n${String(error)}</pre>`;
+  }
+  try {
+    const { getCurrentWindow } = await import("@tauri-apps/api/window");
+    await getCurrentWindow().show();
+  } catch {
+    /* browser-only dev: window is already visible */
+  }
 });

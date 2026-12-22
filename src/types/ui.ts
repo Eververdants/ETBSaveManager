@@ -3,14 +3,23 @@
  * Shared types for toasts, popups, notifications, menus, and animations.
  */
 
+/** Line glyphs rendered by the sidebar's custom icon set. */
+export type SidebarGlyphName = "archives" | "create" | "mods" | "trash" | "about" | "settings" | "search" | "pin";
+
 /** Sidebar menu item configuration */
 export interface MenuConfig {
   id: number;
   textKey: string;
   icon: [string, string];
+  glyph?: SidebarGlyphName;
   action: string;
   descriptionKey: string;
+  /** Logical route key used to resolve the active menu item. */
   route: string;
+  /** Actual router path opened by the item. */
+  to: string;
+  /** Render as the primary call-to-action. */
+  accent?: boolean;
 }
 
 /** Toast notification options */

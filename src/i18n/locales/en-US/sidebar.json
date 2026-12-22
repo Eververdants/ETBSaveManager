@@ -1,4 +1,12 @@
 {
+  "navigation": "Main navigation",
+  "brandCaption": "Save Manager",
+  "groupWorkspace": "Archives",
+  "groupSystem": "System",
+  "quickSearch": "Search archives",
+  "pinSidebar": "Pin sidebar",
+  "unpinSidebar": "Unpin sidebar",
+  "pinned": "Sidebar pinned",
   "archiveList": "Archive List",
   "createArchive": "Create Archive",
   "mods": "Mods",

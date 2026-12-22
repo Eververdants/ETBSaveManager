@@ -1,4 +1,12 @@
 {
+  "navigation": "主导航",
+  "brandCaption": "存档管理器",
+  "groupWorkspace": "存档管理",
+  "groupSystem": "系统",
+  "quickSearch": "搜索存档",
+  "pinSidebar": "固定侧边栏",
+  "unpinSidebar": "取消固定侧边栏",
+  "pinned": "已固定侧边栏",
   "archiveList": "存档列表",
   "createArchive": "创建存档",
   "mods": "模组",

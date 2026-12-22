@@ -14,12 +14,15 @@ interface AppState {
   sidebarVisible: boolean;
   titleBarVisible: boolean;
   sidebarExpanded: boolean;
+  /** When pinned, the sidebar stays expanded and pushes page content aside. */
+  sidebarPinned: boolean;
   setLanguage: (lang: string) => Promise<void>;
   setPerformanceMonitor: (enabled: boolean) => void;
   setDeveloperMode: (enabled: boolean) => void;
   toggleSidebar: () => void;
   toggleTitleBar: () => void;
   setSidebarExpanded: (expanded: boolean) => void;
+  setSidebarPinned: (pinned: boolean) => void;
 }
 
 export const useAppStore = create<AppState>((set, get) => ({
@@ -28,7 +31,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   developerModeEnabled: Boolean(storage.getItem("developerMode", false)),
   sidebarVisible: true,
   titleBarVisible: true,
-  sidebarExpanded: false,
+  sidebarExpanded: Boolean(storage.getItem<boolean>("sidebarPinned", false)),
+  sidebarPinned: Boolean(storage.getItem<boolean>("sidebarPinned", false)),
 
   setLanguage: async (lang) => {
     const ok = await switchLanguage(lang);
@@ -55,6 +59,10 @@ export const useAppStore = create<AppState>((set, get) => ({
   toggleSidebar: () => set({ sidebarVisible: !get().sidebarVisible }),
   toggleTitleBar: () => set({ titleBarVisible: !get().titleBarVisible }),
   setSidebarExpanded: (expanded) => set({ sidebarExpanded: expanded }),
+  setSidebarPinned: (pinned) => {
+    storage.setItem("sidebarPinned", pinned);
+    set({ sidebarPinned: pinned });
+  },
 }));
 
 export default useAppStore;

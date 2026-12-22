@@ -38,7 +38,7 @@ const KEYS_TO_MIGRATE: readonly string[] = [
 ];
 
 // Keys to keep in localStorage (for fast startup)
-const KEYS_TO_KEEP_IN_LOCALSTORAGE: readonly string[] = ["theme", "language", "locale"];
+const KEYS_TO_KEEP_IN_LOCALSTORAGE: readonly string[] = ["theme", "language", "locale", "sidebarPinned"];
 
 // Critical keys that need immediate file persistence
 const CRITICAL_KEYS: readonly string[] = ["theme", "language", "locale"];

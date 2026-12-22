@@ -4,7 +4,7 @@ import { useAppStore } from "@/stores/appStore";
 import { useThemeStore } from "@/styles/themeStore";
 import scheduler from "@/services/resourceScheduler";
 import TitleBar from "@/components/layout/TitleBar";
-import Sidebar from "@/components/layout/Sidebar";
+import Sidebar, { SIDEBAR_LAYOUT } from "@/components/layout/Sidebar";
 import FloatingActionButton from "@/components/feature/FloatingActionButton";
 import GlobalSearchPanel from "@/components/feature/GlobalSearchPanel";
 import PerformanceMonitor from "@/components/system/PerformanceMonitor";
@@ -45,7 +45,7 @@ export default function App() {
   const location = useLocation();
   const titleBarVisible = useAppStore((s) => s.titleBarVisible);
   const sidebarVisible = useAppStore((s) => s.sidebarVisible);
-  const sidebarExpanded = useAppStore((s) => s.sidebarExpanded);
+  const sidebarPinned = useAppStore((s) => s.sidebarPinned);
   const developerModeEnabled = useAppStore((s) => s.developerModeEnabled);
   const performanceMonitorEnabled = useAppStore((s) => s.performanceMonitorEnabled);
   const [showGlobalSearch, setShowGlobalSearch] = useState(false);
@@ -113,7 +113,17 @@ export default function App() {
 
   const closeGlobalSearch = useCallback(() => setShowGlobalSearch(false), []);
 
-  const marginLeft = sidebarVisible ? (sidebarExpanded ? 216 : 66) : 0;
+  // Sidebar quick-search on non-Home routes opens the global archive panel.
+  useEffect(() => {
+    const openGlobalSearch = () => setShowGlobalSearch(true);
+    window.addEventListener("open-global-search", openGlobalSearch);
+    return () => window.removeEventListener("open-global-search", openGlobalSearch);
+  }, []);
+
+  // Only a pinned sidebar pushes the content — hover expansion overlays it.
+  const marginLeft = sidebarVisible
+    ? (sidebarPinned ? SIDEBAR_LAYOUT.expanded : SIDEBAR_LAYOUT.collapsed) + SIDEBAR_LAYOUT.edge
+    : 0;
 
   return (
     <div className="h-screen bg-canvas text-fg">

@@ -1,3 +1,13 @@
+/* Sidebar: selection capsule fade-in when jumping between groups (no travel across the gap) */
+@keyframes sidebarPillIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 /* Swift UI风格动画 */
 
 /* 页面切换过渡动画 - 统一的淡入淡出效果 */

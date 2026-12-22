@@ -1,0 +1,202 @@
+@import "tailwindcss";
+
+/* Base palette, semantic tokens and theme variable overrides.
+ * In Tailwind v4 the theme variables are the Tailwind theme itself:
+ * every utility below reads the --color-* variables declared in @theme,
+ * and the per-theme CSS files simply override those variables. */
+@import "./themes/_colors.css";
+@import "./themes/_semantic.css";
+@import "./themes/_components.css";
+@import "./themes/light.css";
+@import "./themes/dark.css";
+
+/* Legacy layout tokens (radius / spacing / shadow). Theme colours are
+ * intentionally NOT declared here; they live in the Tailwind @theme block. */
+@import "./variables.css";
+
+/* Extra themes are loaded lazily via src/styles/themes/loadTheme.ts */
+@import "./animations.css";
+
+/* Theme-dependent colours are mapped inline to the design-system variables
+ * declared in themes/*.css, so every Tailwind colour utility reacts to
+ * [data-theme=...] switches automatically. */
+@theme inline {
+  --color-canvas: var(--bg);
+  --color-surface: var(--bg-secondary);
+  --color-surface-2: var(--bg-tertiary);
+  --color-surface-hover: var(--bg-hover);
+  --color-elevated: var(--bg-elevated);
+  --color-card: var(--card-bg);
+  --color-fg: var(--text-primary);
+  --color-fg-secondary: var(--text-secondary);
+  --color-fg-tertiary: var(--text-tertiary);
+  --color-fg-disabled: var(--text-disabled);
+  --color-fg-inverse: var(--text-inverse);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-accent: var(--accent-color);
+  --color-accent-hover: var(--accent-hover);
+  --color-line: var(--border-color);
+  --color-line-strong: var(--divider-color);
+  --color-ok: var(--color-success);
+  --color-ok-soft: var(--color-success-bg);
+  --color-danger: var(--color-error);
+  --color-danger-soft: var(--color-error-bg);
+  --color-warn: var(--color-warning);
+  --color-warn-soft: var(--color-warning-bg);
+  --color-info: var(--color-info);
+  --color-info-soft: var(--color-info-bg);
+  --color-sidebar: var(--sidebar-bg);
+  --color-titlebar: var(--titlebar-bg);
+  --color-glass: var(--glass-bg);
+  --color-overlay: var(--search-overlay-bg);
+}
+
+@theme {
+  /* Typography */
+  --font-sans: -apple-system, BlinkMacSystemFont, "San Francisco", "Segoe UI", "Helvetica Neue", sans-serif;
+
+  /* Radius scale (concentric 8px system) */
+  --radius-tag: 12px;
+  --radius-tile: 20px;
+  --radius-panel: 28px;
+  --radius-card: 36px;
+  --radius-sheet: 44px;
+  --radius-modal: 52px;
+  --radius-pill: 9999px;
+
+  /* Shadows */
+  --shadow-card: 0 2px 12px rgba(26, 24, 21, 0.04), 0 0 1px rgba(26, 24, 21, 0.05);
+  --shadow-card-hover: 0 8px 32px rgba(26, 24, 21, 0.06), 0 0 1px rgba(26, 24, 21, 0.08);
+  --shadow-glass: 0 8px 32px rgba(26, 24, 21, 0.08);
+}
+
+/* Tailwind custom variants for theme-aware utilities (dark:, theme-*:) */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@custom-variant ocean (&:where([data-theme="ocean"], [data-theme="ocean"] *));
+@custom-variant forest (&:where([data-theme="forest"], [data-theme="forest"] *));
+@custom-variant sunset (&:where([data-theme="sunset"], [data-theme="sunset"] *));
+
+@layer base {
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  html {
+    font-size: 16px;
+  }
+
+  html,
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-fg);
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background: var(--app-bg, var(--color-canvas));
+    transition:
+      background 0.3s ease,
+      color 0.3s ease;
+    overflow: hidden;
+    cursor: default;
+  }
+
+  #root {
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  button,
+  .btn,
+  [role="button"] {
+    border-radius: var(--radius-pill);
+    -webkit-user-select: none;
+    user-select: none;
+    cursor: pointer;
+  }
+
+  button:focus-visible,
+  [role="button"]:focus-visible,
+  a:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  input,
+  textarea,
+  select {
+    border-radius: var(--radius-pill);
+  }
+
+  input,
+  textarea {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  mark.search-highlight {
+    background: color-mix(in srgb, var(--color-accent) 30%, transparent);
+    color: inherit;
+    border-radius: 4px;
+    padding: 0 2px;
+  }
+
+  ::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+  }
+
+  * {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+}
+
+/* Startup: disable all transitions to prevent theme flash */
+html.no-transition,
+html.no-transition *,
+html.no-transition *::before,
+html.no-transition *::after {
+  transition: none !important;
+  animation-duration: 0s !important;
+}
+
+/* Theme switch transition */
+:root.theme-transitioning,
+:root.theme-transitioning * {
+  transition:
+    background-color 250ms ease,
+    color 250ms ease,
+    border-color 250ms ease !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root.theme-transitioning,
+  :root.theme-transitioning * {
+    transition: none !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  * {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}

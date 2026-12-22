@@ -1,5 +1,7 @@
 import { defineConfig } from "vitest/config";
 import vue from "@vitejs/plugin-vue";
+import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
 import VueI18nVitePlugin from "@intlify/unplugin-vue-i18n/vite";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -11,7 +13,7 @@ export default defineConfig(async ({ mode }) => {
   const isProd = mode === "production";
 
   return {
-    plugins: [vue(), VueI18nVitePlugin({})],
+    plugins: [vue(), react(), tailwindcss(), VueI18nVitePlugin({})],
     base: "./",
     assetsInclude: ["**/*.md"],
     publicDir: "public",

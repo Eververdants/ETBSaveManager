@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { useAppStore } from "@/stores/appStore";
 import { useThemeStore } from "@/styles/themeStore";
@@ -7,7 +7,6 @@ import TitleBar from "@/components/layout/TitleBar";
 import Sidebar from "@/components/layout/Sidebar";
 import { SIDEBAR_LAYOUT, TITLEBAR_HEIGHT } from "@/components/layout/chromeLayout";
 import FloatingActionButton from "@/components/feature/FloatingActionButton";
-import GlobalSearchPanel from "@/components/feature/GlobalSearchPanel";
 import PerformanceMonitor from "@/components/system/PerformanceMonitor";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import NotificationPopup from "@/components/ui/NotificationPopup";
@@ -49,7 +48,6 @@ export default function App() {
   const sidebarPinned = useAppStore((s) => s.sidebarPinned);
   const developerModeEnabled = useAppStore((s) => s.developerModeEnabled);
   const performanceMonitorEnabled = useAppStore((s) => s.performanceMonitorEnabled);
-  const [showGlobalSearch, setShowGlobalSearch] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
 
   // Init theme + scheduler
@@ -76,49 +74,21 @@ export default function App() {
     const op = ROUTE_OPERATION_MAP[location.pathname];
     if (op) scheduler.beginOperation(op);
     if (mainRef.current) mainRef.current.scrollTop = 0;
-    setShowGlobalSearch(false);
   }, [location.pathname]);
 
-  // Global shortcuts: Ctrl+F / Ctrl+Shift+F / F3
+  // One global search palette on every route; page filters remain in the Home FAB.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const key = e.key.toLowerCase();
       const mod = e.ctrlKey || e.metaKey;
-      const isHome = location.pathname === "/";
-      if (mod && key === "f") {
+      if ((mod && (key === "k" || key === "f")) || e.key === "F3") {
         e.preventDefault();
         e.stopPropagation();
-        if (isHome) {
-          window.dispatchEvent(
-            new CustomEvent("open-archive-search", {
-              detail: { source: "shortcut", mode: e.shiftKey ? "open" : "toggle" },
-            }),
-          );
-        } else {
-          setShowGlobalSearch(true);
-        }
-      } else if (e.key === "F3") {
-        e.preventDefault();
-        if (isHome) {
-          window.dispatchEvent(
-            new CustomEvent("open-archive-search", { detail: { source: "shortcut", mode: "toggle" } }),
-          );
-        } else {
-          setShowGlobalSearch((v) => !v);
-        }
+        window.dispatchEvent(new CustomEvent("open-global-search", { detail: { mode: "toggle" } }));
       }
     };
     document.addEventListener("keydown", onKey, true);
     return () => document.removeEventListener("keydown", onKey, true);
-  }, [location.pathname]);
-
-  const closeGlobalSearch = useCallback(() => setShowGlobalSearch(false), []);
-
-  // Sidebar quick-search on non-Home routes opens the global archive panel.
-  useEffect(() => {
-    const openGlobalSearch = () => setShowGlobalSearch(true);
-    window.addEventListener("open-global-search", openGlobalSearch);
-    return () => window.removeEventListener("open-global-search", openGlobalSearch);
   }, []);
 
   // Sidebar and toolbar move as one unified chrome; only expansion reflows content.
@@ -128,7 +98,6 @@ export default function App() {
     <div className="h-screen bg-canvas text-fg">
       {titleBarVisible && <TitleBar />}
       {developerModeEnabled && performanceMonitorEnabled && <PerformanceMonitor />}
-      <GlobalSearchPanel open={showGlobalSearch} onClose={closeGlobalSearch} />
       <div className="flex h-full overflow-hidden">
         {sidebarVisible && <Sidebar />}
         <main

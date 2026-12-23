@@ -34,7 +34,7 @@ src/
 ├── adapters/tauri/         # Tauri IPC adapters (archiveAdapter, playerAdapter)
 ├── components/
 │   ├── archive/            # ArchiveCard, ArchiveSearchFilter, LevelPicker, MainsaveWarningBanner
-│   ├── feature/            # FloatingActionButton, GlobalSearchPanel, InventoryEditor
+│   ├── feature/            # FloatingActionButton, TitleBarSearch, InventoryEditor
 │   ├── layout/             # Unified Sidebar, TitleBar, chromeLayout geometry tokens
 │   ├── modal/              # PromptPopup (global popup host)
 │   ├── system/             # PerformanceMonitor

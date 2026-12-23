@@ -1,12 +1,5 @@
 {
   "navigation": "主導覽",
-  "brandCaption": "存檔管理器",
-  "groupWorkspace": "存檔管理",
-  "groupSystem": "系統",
-  "quickSearch": "搜尋存檔",
-  "pinSidebar": "固定側邊欄",
-  "unpinSidebar": "取消固定側邊欄",
-  "pinned": "已固定側邊欄",
   "archiveList": "存檔列表",
   "createArchive": "建立存檔",
   "mods": "模組",

@@ -3,12 +3,7 @@
   "maximize": "最大化",
   "restore": "還原",
   "close": "關閉",
-  "forward": "前進",
-  "toggleSidebar": "切換側邊欄",
   "expandSidebar": "展開側邊欄",
   "collapseSidebar": "收合側邊欄",
-  "showSidebar": "顯示側邊欄",
-  "searchPlaceholder": "搜尋存檔",
-  "searchHint": "搜尋存檔 (Ctrl+F)",
-  "archiveCount": "共 {count} 個存檔"
+  "searchPlaceholder": "搜尋"
 }

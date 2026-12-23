@@ -3,41 +3,22 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useI18n } from "@/i18n/loader";
 import { useAppStore } from "@/stores/appStore";
-import { useArchiveStore } from "@/stores/archiveStore";
 import { cn } from "@/lib/utils";
 import SidebarGlyph from "./SidebarGlyph";
 import { CHROME_MATERIAL, CHROME_TRANSITION, SIDEBAR_LAYOUT, TITLEBAR_HEIGHT } from "./chromeLayout";
 
 type AppWindow = ReturnType<typeof getCurrentWindow>;
 
-interface RouteChromeInfo {
-  titleKey: string;
-  subtitleKey?: string;
-}
-
-interface NavigationTrail {
-  keys: string[];
-  index: number;
-}
-
-function resolveRouteInfo(pathname: string): RouteChromeInfo {
-  if (pathname.startsWith("/edit-archive")) {
-    return { titleKey: "editArchive.title", subtitleKey: "sidebar.archiveList" };
-  }
-  if (pathname.startsWith("/quick-create-archive")) {
-    return { titleKey: "quickCreate.title" };
-  }
-  if (pathname.startsWith("/create-archive")) {
-    return { titleKey: "createArchive.title" };
-  }
-  if (pathname.startsWith("/select-create-mode")) {
-    return { titleKey: "createMode.title" };
-  }
-  if (pathname.startsWith("/settings")) return { titleKey: "sidebar.settings" };
-  if (pathname.startsWith("/mods")) return { titleKey: "sidebar.mods" };
-  if (pathname.startsWith("/trash")) return { titleKey: "sidebar.trash" };
-  if (pathname.startsWith("/about")) return { titleKey: "sidebar.about" };
-  return { titleKey: "sidebar.archiveList" };
+function resolveTitle(pathname: string): string {
+  if (pathname.startsWith("/edit-archive")) return "editArchive.title";
+  if (pathname.startsWith("/quick-create-archive")) return "quickCreate.title";
+  if (pathname.startsWith("/create-archive")) return "createArchive.title";
+  if (pathname.startsWith("/select-create-mode")) return "createMode.title";
+  if (pathname.startsWith("/settings")) return "sidebar.settings";
+  if (pathname.startsWith("/mods")) return "sidebar.mods";
+  if (pathname.startsWith("/trash")) return "sidebar.trash";
+  if (pathname.startsWith("/about")) return "sidebar.about";
+  return "sidebar.archiveList";
 }
 
 function WindowControlIcon({ kind, maximized }: { kind: "minimize" | "maximize" | "close"; maximized?: boolean }) {
@@ -76,11 +57,9 @@ export default function TitleBar() {
   const sidebarPinned = useAppStore((s) => s.sidebarPinned);
   const toggleSidebarVisible = useAppStore((s) => s.toggleSidebar);
   const setSidebarPinned = useAppStore((s) => s.setSidebarPinned);
-  const archiveCount = useArchiveStore((s) => s.archives.length);
 
   const [appWindow, setAppWindow] = useState<AppWindow | null>(null);
   const [isMaximized, setIsMaximized] = useState(false);
-  const [trail, setTrail] = useState<NavigationTrail>(() => ({ keys: [location.key], index: 0 }));
 
   useEffect(() => {
     let disposed = false;
@@ -119,52 +98,13 @@ export default function TitleBar() {
     };
   }, []);
 
-  // Track in-session navigation so the toolbar back/forward buttons follow both
-  // toolbar clicks and sidebar navigation without external browser history.
-  useEffect(() => {
-    setTrail((prev) => {
-      if (prev.keys[prev.index] === location.key) return prev;
-      if (prev.index > 0 && prev.keys[prev.index - 1] === location.key) {
-        return { ...prev, index: prev.index - 1 };
-      }
-      if (prev.index < prev.keys.length - 1 && prev.keys[prev.index + 1] === location.key) {
-        return { ...prev, index: prev.index + 1 };
-      }
-      const keys = [...prev.keys.slice(0, prev.index + 1), location.key];
-      return { keys, index: keys.length - 1 };
-    });
-  }, [location.key]);
-
-  const routeInfo = resolveRouteInfo(location.pathname);
   const isHome = location.pathname === "/";
   const isCreateFlow =
     location.pathname.startsWith("/select-create-mode") ||
     location.pathname.startsWith("/create-archive") ||
     location.pathname.startsWith("/quick-create-archive");
 
-  const title = t(routeInfo.titleKey);
-  const subtitle = isHome
-    ? t("titlebar.archiveCount", { count: archiveCount })
-    : routeInfo.subtitleKey
-      ? t(routeInfo.subtitleKey)
-      : null;
-
-  const browserHistoryIndex = Number(window.history.state?.idx ?? 0);
-  const hasHistoryEntry = trail.index > 0 || browserHistoryIndex > 0;
-  const canGoBack = hasHistoryEntry || !isHome;
-  const canGoForward = trail.index < trail.keys.length - 1;
-
-  const handleGoBack = () => {
-    if (!canGoBack) return;
-    if (hasHistoryEntry) navigate(-1);
-    else navigate("/");
-  };
-
-  const sidebarToggleLabel = !sidebarVisible
-    ? t("titlebar.showSidebar")
-    : sidebarPinned
-      ? t("titlebar.collapseSidebar")
-      : t("titlebar.expandSidebar");
+  const toggleLabel = sidebarPinned ? t("titlebar.collapseSidebar") : t("titlebar.expandSidebar");
 
   const handleToggleSidebar = () => {
     if (!sidebarVisible) {
@@ -207,69 +147,33 @@ export default function TitleBar() {
         CHROME_TRANSITION,
       )}
     >
-      {/* Leading toolbar controls */}
-      <div data-tauri-drag-region="false" className="flex h-full shrink-0 items-center gap-1.5 pl-2.5">
+      <div data-tauri-drag-region="false" className="flex h-full shrink-0 items-center pl-2.5">
         <button
           type="button"
           onClick={handleToggleSidebar}
-          aria-label={sidebarToggleLabel}
+          aria-label={toggleLabel}
           aria-pressed={sidebarVisible && sidebarPinned}
-          title={sidebarToggleLabel}
+          title={toggleLabel}
           className="flex h-8 w-8 items-center justify-center rounded-[7px] text-fg-secondary transition-colors duration-150 hover:bg-fg/[0.06] hover:text-fg"
         >
           <SidebarGlyph name="sidebar" strokeWidth={1.7} className="h-[17px] w-[17px]" />
         </button>
-
-        <span aria-hidden className="mx-0.5 h-4 w-px bg-line" />
-
-        <div
-          className="hidden h-7 items-center rounded-[7px] bg-fg/[0.04] p-0.5 sm:flex"
-          role="group"
-          aria-label={t("common.back")}
-        >
-          <button
-            type="button"
-            disabled={!canGoBack}
-            onClick={handleGoBack}
-            aria-label={t("common.back")}
-            title={t("common.back")}
-            className="flex h-6 w-7 items-center justify-center rounded-[5px] text-fg-secondary transition-colors duration-150 hover:bg-fg/[0.08] hover:text-fg disabled:pointer-events-none disabled:opacity-35"
-          >
-            <SidebarGlyph name="back" strokeWidth={2} className="h-3.5 w-3.5" />
-          </button>
-          <button
-            type="button"
-            disabled={!canGoForward}
-            onClick={() => canGoForward && navigate(1)}
-            aria-label={t("titlebar.forward")}
-            title={t("titlebar.forward")}
-            className="flex h-6 w-7 items-center justify-center rounded-[5px] text-fg-secondary transition-colors duration-150 hover:bg-fg/[0.08] hover:text-fg disabled:pointer-events-none disabled:opacity-35"
-          >
-            <SidebarGlyph name="forward" strokeWidth={2} className="h-3.5 w-3.5" />
-          </button>
-        </div>
+        <span aria-hidden className="mx-2 h-4 w-px bg-line" />
       </div>
 
-      {/* Contextual document / section title */}
-      <div
-        className="min-w-0 max-w-[320px] shrink py-1 pr-3 pl-2.5"
-        title={subtitle ? `${title} — ${subtitle}` : title}
-      >
-        <div className="truncate text-[13px] leading-4 font-semibold tracking-[-0.01em] text-fg">{title}</div>
-        {subtitle && <div className="mt-0.5 truncate text-[10.5px] leading-3.5 text-fg-tertiary">{subtitle}</div>}
+      <div className="min-w-0 shrink truncate text-[13px] font-semibold tracking-[-0.01em] text-fg">
+        {t(resolveTitle(location.pathname))}
       </div>
 
-      {/* Flexible window-drag area */}
       <div className="h-full min-w-[12px] flex-1" />
 
-      {/* Contextual actions */}
       <div data-tauri-drag-region="false" className="flex shrink-0 items-center gap-2 pr-2">
         <button
           type="button"
           onClick={openSearch}
-          title={t("titlebar.searchHint")}
-          aria-label={t("titlebar.searchHint")}
-          className="flex h-8 w-8 items-center justify-center rounded-[7px] text-fg-secondary transition-colors hover:bg-fg/[0.06] hover:text-fg min-[1120px]:hidden"
+          title={t("titlebar.searchPlaceholder")}
+          aria-label={t("titlebar.searchPlaceholder")}
+          className="flex h-8 w-8 items-center justify-center rounded-[7px] text-fg-secondary transition-colors hover:bg-fg/[0.06] hover:text-fg min-[1000px]:hidden"
         >
           <SidebarGlyph name="search" strokeWidth={1.9} className="h-4 w-4" />
         </button>
@@ -277,14 +181,11 @@ export default function TitleBar() {
         <button
           type="button"
           onClick={openSearch}
-          title={t("titlebar.searchHint")}
-          className="hidden h-[30px] w-[228px] items-center gap-2 rounded-[7px] border border-fg/[0.08] bg-fg/[0.045] px-2.5 text-left text-[12px] text-fg-tertiary shadow-[0_1px_1px_rgba(0,0,0,0.02)] transition-colors duration-150 hover:bg-fg/[0.075] hover:text-fg-secondary min-[1120px]:flex"
+          title={t("titlebar.searchPlaceholder")}
+          className="hidden h-[30px] w-[200px] items-center gap-2 rounded-[7px] border border-fg/[0.08] bg-fg/[0.045] px-2.5 text-left text-[12px] text-fg-tertiary shadow-[0_1px_1px_rgba(0,0,0,0.02)] transition-colors duration-150 hover:bg-fg/[0.075] hover:text-fg-secondary min-[1000px]:flex"
         >
           <SidebarGlyph name="search" strokeWidth={1.9} className="h-[13px] w-[13px] shrink-0" />
           <span className="truncate font-medium">{t("titlebar.searchPlaceholder")}</span>
-          <kbd className="ml-auto shrink-0 rounded-[4px] bg-fg/[0.065] px-1.5 py-px font-sans text-[10px] font-medium text-fg-tertiary">
-            Ctrl F
-          </kbd>
         </button>
 
         {!isCreateFlow && (
@@ -295,12 +196,11 @@ export default function TitleBar() {
             className="flex h-[30px] items-center gap-1.5 rounded-[7px] bg-primary px-3 text-[12px] font-semibold text-white shadow-[0_1px_2px_rgba(0,0,0,0.14)] transition-colors duration-150 hover:bg-primary-hover"
           >
             <SidebarGlyph name="create" strokeWidth={2.3} className="h-3 w-3" />
-            <span className="hidden md:inline">{t("sidebar.createArchive")}</span>
+            <span className="hidden sm:inline">{t("sidebar.createArchive")}</span>
           </button>
         )}
       </div>
 
-      {/* Window controls keep native Windows placement and muscle memory. */}
       <div data-tauri-drag-region="false" className="flex h-full shrink-0 items-stretch">
         <button
           type="button"

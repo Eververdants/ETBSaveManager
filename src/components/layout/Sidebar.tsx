@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FocusEvent } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { bottomMenuItems, topMenuItems } from "@/config/sidebarMenu";
 import { APP_VERSION } from "@/config/version";
@@ -8,32 +8,10 @@ import { tauriArchiveAdapter } from "@/adapters/tauri/archiveAdapter";
 import { useI18n } from "@/i18n/loader";
 import { cn } from "@/lib/utils";
 import SidebarGlyph from "./SidebarGlyph";
+import { CHROME_MATERIAL, CHROME_TRANSITION, SIDEBAR_LAYOUT, TITLEBAR_HEIGHT } from "./chromeLayout";
 import type { MenuConfig } from "@/types/ui";
 
-/**
- * Shared sidebar geometry. App uses these values to offset the main content
- * only when the sidebar is pinned — hover expansion overlays the page instead
- * of reflowing it.
- */
-export const SIDEBAR_LAYOUT = {
-  collapsed: 68,
-  expanded: 252,
-  edge: 12,
-} as const;
-
-const ITEM_EASE = "ease-[cubic-bezier(0.32,0.72,0,1)]";
-
-type NavGroup = "cta" | "workspace" | "system";
-
-interface PillState {
-  top: number;
-  height: number;
-  group: NavGroup;
-  /** Increments only when the selection jumps to another group, remounting the capsule for a fade-in. */
-  seq: number;
-  /** true = fade in at the new position (no travel), false = glide from the previous row. */
-  enter: boolean;
-}
+export { SIDEBAR_LAYOUT } from "./chromeLayout";
 
 function resolveActiveRoute(pathname: string): string {
   if (
@@ -54,12 +32,15 @@ function formatCount(count: number): string {
   return count > 99 ? "99+" : String(count);
 }
 
+/**
+ * Full-height macOS-style source list. It shares its material with TitleBar and
+ * meets the toolbar along a single continuous hairline — no floating card gap.
+ */
 export default function Sidebar() {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const location = useLocation();
 
   const titleBarVisible = useAppStore((s) => s.titleBarVisible);
-  const expandedState = useAppStore((s) => s.sidebarExpanded);
   const pinned = useAppStore((s) => s.sidebarPinned);
   const setExpanded = useAppStore((s) => s.setSidebarExpanded);
   const setPinned = useAppStore((s) => s.setSidebarPinned);
@@ -67,34 +48,16 @@ export default function Sidebar() {
   const archiveCount = useArchiveStore((s) => s.archives.length);
   const [trashCount, setTrashCount] = useState<number | null>(null);
 
-  const asideRef = useRef<HTMLElement>(null);
-  const navRef = useRef<HTMLElement>(null);
-  const hoveredRef = useRef(false);
-  const pillRef = useRef<PillState | null>(null);
-  const pillSeqRef = useRef(0);
-
-  const [pill, setPill] = useState<PillState | null>(null);
-
+  const expanded = pinned;
   const activeRoute = resolveActiveRoute(location.pathname);
-  const expanded = expandedState || pinned;
-
-  const accentItem = topMenuItems.find((item) => item.accent);
-  const workspaceItems = topMenuItems.filter((item) => !item.accent);
+  const workspaceItems = topMenuItems;
   const systemItems = bottomMenuItems;
 
-  // Restore pinned state on mount and release any transient hover expansion
-  // when the sidebar unmounts.
+  // Keep the legacy expansion flag in sync for developer tooling.
   useEffect(() => {
-    if (useAppStore.getState().sidebarPinned) setExpanded(true);
-    return () => {
-      if (!useAppStore.getState().sidebarPinned) {
-        useAppStore.getState().setSidebarExpanded(false);
-      }
-    };
-  }, [setExpanded]);
+    setExpanded(pinned);
+  }, [pinned, setExpanded]);
 
-  // Keep the trash badge in sync with navigation (trash may change on Home
-  // or inside the Trash view). Failures are silent — the badge is optional.
   useEffect(() => {
     let cancelled = false;
     tauriArchiveAdapter
@@ -104,104 +67,16 @@ export default function Sidebar() {
         if (result.success && result.data) setTrashCount(result.data.length);
       })
       .catch(() => {
-        /* ignore: non-Tauri preview or backend unavailable */
+        /* Optional badge: backend may be unavailable in web preview. */
       });
     return () => {
       cancelled = true;
     };
   }, [location.pathname]);
 
-  // Measure the active row. The capsule only glides between rows inside the
-  // same group; crossing the gap between groups is a quiet fade-in instead.
-  const measurePill = useCallback(() => {
-    const nav = navRef.current;
-    if (!nav) return;
-    const activeEl = nav.querySelector<HTMLElement>('[data-nav-active="true"]');
-    const group = activeEl?.dataset.navGroup as NavGroup | undefined;
-
-    if (!activeEl || !group || group === "cta") {
-      pillRef.current = null;
-      setPill(null);
-      return;
-    }
-
-    const navRect = nav.getBoundingClientRect();
-    const itemRect = activeEl.getBoundingClientRect();
-    const top = itemRect.top - navRect.top;
-    const height = itemRect.height;
-
-    const prev = pillRef.current;
-    const sameGroup = prev !== null && prev.group === group;
-    if (prev && sameGroup && prev.top === top && prev.height === height && !prev.enter) return;
-
-    if (!sameGroup) pillSeqRef.current += 1;
-    const next: PillState = {
-      top,
-      height,
-      group,
-      seq: sameGroup && prev ? prev.seq : pillSeqRef.current,
-      enter: !sameGroup,
-    };
-
-    pillRef.current = next;
-    setPill(next);
-  }, []);
-
-  useLayoutEffect(() => {
-    measurePill();
-  }, [measurePill, activeRoute, expanded, locale, archiveCount, trashCount, pinned]);
-
-  useEffect(() => {
-    const nav = navRef.current;
-    if (!nav || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(() => measurePill());
-    observer.observe(nav);
-    return () => observer.disconnect();
-  }, [measurePill]);
-
-  const openSearch = useCallback(() => {
-    if (activeRoute === "Home") {
-      window.dispatchEvent(new CustomEvent("open-archive-search", { detail: { source: "sidebar", mode: "open" } }));
-    } else {
-      window.dispatchEvent(new CustomEvent("open-global-search"));
-    }
-  }, [activeRoute]);
-
-  const handleMouseEnter = () => {
-    hoveredRef.current = true;
-    setExpanded(true);
-  };
-
-  const handleMouseLeave = () => {
-    hoveredRef.current = false;
-    if (!useAppStore.getState().sidebarPinned) setExpanded(false);
-  };
-
-  const handleFocusCapture = () => {
-    setExpanded(true);
-  };
-
-  const handleBlurCapture = (event: FocusEvent<HTMLElement>) => {
-    if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
-    if (!useAppStore.getState().sidebarPinned && !hoveredRef.current) {
-      setExpanded(false);
-    }
-  };
-
-  const togglePinned = () => {
-    const next = !pinned;
-    setPinned(next);
-    if (next) {
-      setExpanded(true);
-    } else {
-      const focusInside = asideRef.current?.contains(document.activeElement) ?? false;
-      setExpanded(hoveredRef.current || focusInside);
-    }
-  };
-
-  const handleNavigate = (item: MenuConfig) => {
+  const handleNavigate = useCallback((item: MenuConfig) => {
     window.dispatchEvent(new CustomEvent("sidebar-action", { detail: { action: item.action, item } }));
-  };
+  }, []);
 
   const getBadge = (item: MenuConfig): number | null => {
     if (item.route === "Home") return archiveCount > 0 ? archiveCount : null;
@@ -209,13 +84,11 @@ export default function Sidebar() {
     return null;
   };
 
-  // Section headers keep a fixed height so expanding never shifts rows. When
-  // collapsed they render nothing at all — no dots, dashes or stray marks.
   const renderSectionTitle = (textKey: string) => (
-    <div aria-hidden={!expanded} className="mb-1 flex h-7 items-center pr-2.5 pl-[14px]">
+    <div aria-hidden={!expanded} className="mb-1 flex h-6 items-end pb-1 pl-[13px]">
       <span
         className={cn(
-          "text-[11px] font-semibold whitespace-nowrap text-fg-tertiary transition-opacity duration-200",
+          "text-[11px] font-semibold tracking-[0.01em] whitespace-nowrap text-fg-tertiary transition-opacity duration-150",
           expanded ? "opacity-100" : "opacity-0",
         )}
       >
@@ -224,9 +97,8 @@ export default function Sidebar() {
     </div>
   );
 
-  const renderItem = (item: MenuConfig, group: NavGroup) => {
+  const renderItem = (item: MenuConfig) => {
     const active = activeRoute === item.route;
-    const accent = Boolean(item.accent);
     const label = t(item.textKey);
     const badge = getBadge(item);
 
@@ -234,50 +106,39 @@ export default function Sidebar() {
       <Link
         key={item.id}
         to={item.to}
-        data-nav-active={active ? "true" : undefined}
-        data-nav-group={group}
         onClick={() => handleNavigate(item)}
         aria-current={active ? "page" : undefined}
         aria-label={expanded ? undefined : label}
+        title={expanded ? undefined : label}
         className={cn(
-          "group/item relative flex h-9 w-full items-center rounded-[10px] text-[13px] transition-[background-color,color,transform,filter,box-shadow] duration-200 active:scale-[0.98]",
-          accent
-            ? active
-              ? "bg-fg font-semibold text-canvas shadow-[0_0_0_4px_color-mix(in_srgb,var(--primary)_22%,transparent)]"
-              : "bg-fg font-semibold text-canvas shadow-[0_1px_2px_rgba(0,0,0,0.15)] hover:bg-fg/90"
-            : active
-              ? "font-semibold text-fg"
-              : "font-medium text-fg-secondary hover:bg-fg/[0.04] hover:text-fg",
+          "group/item relative flex h-8 w-full items-center overflow-hidden rounded-[7px] text-[13px] transition-colors duration-150",
+          active
+            ? "bg-[color-mix(in_srgb,var(--primary)_13%,transparent)] font-semibold text-fg"
+            : "font-medium text-fg-secondary hover:bg-fg/[0.05] hover:text-fg",
         )}
       >
-        {/* Icon: anchored to the collapsed rail's centre line in both states,
-            so expanding only reveals the label — the icon itself never moves. */}
         <span
           className={cn(
-            "pointer-events-none absolute top-1/2 left-[14px] flex w-[18px] -translate-y-1/2 items-center justify-center transition-colors duration-150",
-            accent ? "text-canvas" : active ? "text-primary" : "text-fg-tertiary group-hover/item:text-fg-secondary",
+            "pointer-events-none absolute top-1/2 left-[13px] flex h-[18px] w-[18px] -translate-y-1/2 items-center justify-center transition-colors duration-150",
+            active || item.accent ? "text-primary" : "text-fg-tertiary group-hover/item:text-fg-secondary",
           )}
         >
-          <SidebarGlyph
-            name={item.glyph ?? "archives"}
-            strokeWidth={accent ? 2 : 1.75}
-            className={cn("h-[17px] w-[17px]", accent && "h-4 w-4")}
-          />
+          <SidebarGlyph name={item.glyph ?? "archives"} strokeWidth={active ? 2 : 1.75} className="h-[16px] w-[16px]" />
         </span>
 
         <span
           aria-hidden={!expanded}
           className={cn(
-            "pointer-events-none absolute inset-y-0 right-2.5 left-[42px] flex items-center gap-2 overflow-hidden text-left whitespace-nowrap transition-opacity duration-200",
-            expanded ? "opacity-100 delay-75" : "opacity-0 delay-0",
+            "pointer-events-none absolute inset-y-0 right-2.5 left-[41px] flex items-center gap-2 overflow-hidden whitespace-nowrap transition-[opacity,transform] duration-200",
+            expanded ? "translate-x-0 opacity-100" : "-translate-x-1 opacity-0",
           )}
         >
           <span className="truncate">{label}</span>
           {badge !== null && (
             <span
               className={cn(
-                "ml-auto text-[11px] font-medium tabular-nums",
-                accent ? "text-canvas/70" : active ? "text-primary" : "text-fg-tertiary",
+                "ml-auto min-w-5 rounded-full px-1.5 py-px text-center text-[10px] leading-4 font-semibold tabular-nums",
+                active ? "bg-primary/15 text-primary" : "bg-fg/[0.07] text-fg-tertiary",
               )}
             >
               {formatCount(badge)}
@@ -290,156 +151,90 @@ export default function Sidebar() {
 
   return (
     <aside
-      ref={asideRef}
       aria-label={t("sidebar.navigation")}
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
-      onFocusCapture={handleFocusCapture}
-      onBlurCapture={handleBlurCapture}
       style={{
-        top: titleBarVisible ? 49 : SIDEBAR_LAYOUT.edge,
         width: expanded ? SIDEBAR_LAYOUT.expanded : SIDEBAR_LAYOUT.collapsed,
+        top: 0,
       }}
       className={cn(
-        "fixed bottom-3 left-3 z-[90] flex flex-col overflow-hidden rounded-[30px] border border-line bg-[color-mix(in_srgb,var(--sidebar-bg)_82%,transparent)] p-2.5 backdrop-blur-2xl backdrop-saturate-150 transition-[width,top,border-color,box-shadow,background-color] duration-[320ms]",
-        ITEM_EASE,
-        expanded
-          ? pinned
-            ? "border-fg/[0.07] shadow-[0_18px_48px_-26px_rgba(0,0,0,0.28)]"
-            : "border-fg/[0.08] shadow-[0_32px_80px_-28px_rgba(0,0,0,0.38),0_10px_28px_-14px_rgba(0,0,0,0.18)]"
-          : "shadow-[0_18px_44px_-22px_rgba(0,0,0,0.30)]",
+        "fixed bottom-0 left-0 z-[95] flex flex-col overflow-hidden border-r border-line",
+        CHROME_MATERIAL,
+        "transition-[width]",
+        CHROME_TRANSITION,
       )}
     >
-      {/* Soft material sheen */}
-      <div aria-hidden className="pointer-events-none absolute inset-0">
-        <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-white/[0.07] to-transparent" />
-        <div className="absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent" />
-      </div>
-
-      <div className="relative z-10 flex h-full min-h-0 flex-col">
-        {/* Brand */}
-        <Link
-          to="/"
-          onClick={() => handleNavigate(topMenuItems[0])}
-          aria-label={expanded ? undefined : t("app.name")}
-          className="group/brand relative flex h-10 w-full shrink-0 items-center overflow-hidden rounded-[10px] transition-colors duration-200 hover:bg-fg/[0.03]"
-        >
-          <img
-            src="/app-icon.png"
-            alt=""
-            draggable={false}
-            className="pointer-events-none absolute top-1/2 left-2 h-[30px] w-[30px] -translate-y-1/2 rounded-[9px] object-cover shadow-[0_1px_3px_rgba(0,0,0,0.12)] ring-1 ring-fg/10"
-          />
-          <span
-            aria-hidden={!expanded}
-            className={cn(
-              "pointer-events-none absolute inset-y-0 right-2.5 left-[48px] flex flex-col justify-center overflow-hidden leading-none whitespace-nowrap transition-opacity duration-200",
-              expanded ? "opacity-100 delay-75" : "opacity-0 delay-0",
-            )}
+      {/* Top 52px aligns with the toolbar baseline without cutting across the sidebar. */}
+      <div
+        data-tauri-drag-region="deep"
+        className="relative h-[52px] shrink-0 px-2.5"
+        style={{ height: TITLEBAR_HEIGHT }}
+      >
+        {expanded ? (
+          <Link
+            to="/"
+            onClick={() => handleNavigate(topMenuItems[0])}
+            title={t("app.name")}
+            className="group/brand relative flex h-full items-center rounded-[8px] pr-2 transition-colors duration-150 hover:bg-fg/[0.035]"
           >
-            <span className="block truncate text-[13px] font-semibold tracking-[-0.01em] text-fg">{t("app.name")}</span>
-            <span className="mt-1 block truncate text-[10px] font-medium text-fg-tertiary">
-              {t("sidebar.brandCaption")} · v{APP_VERSION}
-            </span>
-          </span>
-        </Link>
-
-        {/* Quick search — styled like a native sidebar search field */}
-        <button
-          type="button"
-          onClick={openSearch}
-          aria-label={expanded ? undefined : t("sidebar.quickSearch")}
-          className="group/search mt-3 flex h-9 w-full shrink-0 items-center gap-2.5 rounded-[10px] bg-fg/[0.05] pr-2.5 pl-[14px] text-fg-tertiary transition-colors duration-200 hover:bg-fg/[0.08] hover:text-fg-secondary"
-        >
-          <span className="flex w-[18px] shrink-0 items-center justify-center">
-            <SidebarGlyph name="search" strokeWidth={1.9} className="h-[13px] w-[13px]" />
-          </span>
-          {expanded && (
-            <>
-              <span className="min-w-0 flex-1 truncate text-left text-[13px] font-medium whitespace-nowrap">
-                {t("sidebar.quickSearch")}
-              </span>
-              <span className="shrink-0 text-[10px] font-medium tracking-wide text-fg-tertiary/80">Ctrl F</span>
-            </>
-          )}
-        </button>
-
-        {/* Navigation */}
-        <nav ref={navRef} aria-label={t("sidebar.navigation")} className="relative mt-3 flex min-h-0 flex-1 flex-col">
-          {/* Selection capsule: glides within a group, fades in when jumping groups */}
-          {pill && (
-            <span
-              key={`pill-${pill.seq}`}
-              aria-hidden
-              style={{ top: pill.top, height: pill.height }}
-              className={cn(
-                "pointer-events-none absolute right-0 left-0 rounded-[10px] bg-[color-mix(in_srgb,var(--primary)_12%,transparent)] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--primary)_15%,transparent)]",
-                pill.enter ? "animate-[sidebarPillIn_180ms_ease-out]" : "transition-[top,height] duration-300",
-                !pill.enter && ITEM_EASE,
-              )}
+            <img
+              src="/app-icon.png"
+              alt=""
+              draggable={false}
+              className="ml-[9px] h-[26px] w-[26px] shrink-0 rounded-[6px] object-cover shadow-[0_1px_3px_rgba(0,0,0,0.14)] ring-1 ring-fg/10"
             />
-          )}
-
-          {accentItem && <div className="relative z-10 mb-2">{renderItem(accentItem, "cta")}</div>}
-
-          <div className="relative z-10">
-            {renderSectionTitle("sidebar.groupWorkspace")}
-            <div className="flex flex-col gap-0.5">{workspaceItems.map((item) => renderItem(item, "workspace"))}</div>
-          </div>
-
-          <div className="relative z-10 mt-auto">
-            {renderSectionTitle("sidebar.groupSystem")}
-            <div className="flex flex-col gap-0.5">{systemItems.map((item) => renderItem(item, "system"))}</div>
-          </div>
-        </nav>
-
-        {/* Footer: pin toggle */}
-        <div className="mt-3 shrink-0 border-t border-line/80 pt-2">
+            <span className="ml-[6px] flex min-w-0 flex-1 flex-col justify-center leading-none">
+              <span className="block truncate text-[12.5px] font-semibold tracking-[-0.01em] text-fg">
+                ETB Save Manager
+              </span>
+              <span className="mt-1 block truncate text-[10.5px] font-medium text-fg-tertiary">
+                {t("sidebar.brandCaption")} · v{APP_VERSION}
+              </span>
+            </span>
+          </Link>
+        ) : (
           <button
             type="button"
-            role="switch"
-            aria-checked={pinned}
-            aria-label={pinned ? t("sidebar.unpinSidebar") : t("sidebar.pinSidebar")}
-            onClick={togglePinned}
-            className="group/pin flex h-8 w-full items-center gap-2.5 rounded-[10px] pr-2.5 pl-[14px] transition-colors duration-200 hover:bg-fg/[0.04]"
+            onClick={() => setPinned(true)}
+            title={t("titlebar.expandSidebar")}
+            aria-label={t("titlebar.expandSidebar")}
+            className="flex h-full w-full items-center justify-center rounded-[8px] transition-colors duration-150 hover:bg-fg/[0.05]"
           >
-            <span className="flex w-[18px] shrink-0 items-center justify-center">
-              <SidebarGlyph
-                name="pin"
-                className={cn(
-                  "h-[13px] w-[13px] transition-colors duration-150",
-                  pinned ? "text-primary" : "text-fg-tertiary",
-                )}
-              />
-            </span>
-            {expanded && (
-              <>
-                <span
-                  className={cn(
-                    "min-w-0 flex-1 truncate text-left text-[12px] font-medium whitespace-nowrap",
-                    pinned ? "text-fg" : "text-fg-secondary",
-                  )}
-                >
-                  {pinned ? t("sidebar.pinned") : t("sidebar.pinSidebar")}
-                </span>
-                <span
-                  aria-hidden
-                  className={cn(
-                    "relative h-4 w-[26px] shrink-0 rounded-full transition-colors duration-200",
-                    pinned ? "bg-primary" : "bg-fg/15",
-                  )}
-                >
-                  <span
-                    className={cn(
-                      "absolute top-0.5 h-3 w-3 rounded-full bg-white shadow-[0_1px_2px_rgba(0,0,0,0.25)] transition-all duration-200",
-                      pinned ? "left-3" : "left-0.5",
-                    )}
-                  />
-                </span>
-              </>
-            )}
+            <img
+              src="/app-icon.png"
+              alt=""
+              draggable={false}
+              className="h-[26px] w-[26px] rounded-[6px] object-cover shadow-[0_1px_3px_rgba(0,0,0,0.14)] ring-1 ring-fg/10"
+            />
           </button>
-        </div>
+        )}
+
+        {/* Escape hatch when the titlebar is hidden via developer settings. */}
+        {!titleBarVisible && expanded && (
+          <button
+            type="button"
+            onClick={() => setPinned(false)}
+            title={t("titlebar.collapseSidebar")}
+            aria-label={t("titlebar.collapseSidebar")}
+            className="absolute top-1/2 right-3 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-[7px] text-fg-tertiary hover:bg-fg/[0.06] hover:text-fg"
+          >
+            <SidebarGlyph name="sidebar" className="h-4 w-4" />
+          </button>
+        )}
+      </div>
+
+      {/* Workspace navigation */}
+      <nav
+        aria-label={t("sidebar.groupWorkspace")}
+        className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-2.5 pt-1 pb-4"
+      >
+        {renderSectionTitle("sidebar.groupWorkspace")}
+        <div className="flex flex-col gap-[2px]">{workspaceItems.map(renderItem)}</div>
+      </nav>
+
+      {/* System destinations stay anchored at the bottom. */}
+      <div className="shrink-0 border-t border-line px-2.5 pt-2 pb-2.5">
+        {renderSectionTitle("sidebar.groupSystem")}
+        <div className="flex flex-col gap-[2px]">{systemItems.map(renderItem)}</div>
       </div>
     </aside>
   );

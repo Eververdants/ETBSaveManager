@@ -28,6 +28,7 @@ import k_quickCreate from "./quickCreate.json";
 import k_errorBoundary from "./errorBoundary.json";
 import k_mods from "./mods.json";
 import k_trash from "./trash.json";
+import k_titlebar from "./titlebar.json";
 
 export default {
   sidebar: k_sidebar,
@@ -60,4 +61,5 @@ export default {
   errorBoundary: k_errorBoundary,
   mods: k_mods,
   trash: k_trash,
+  titlebar: k_titlebar,
 };

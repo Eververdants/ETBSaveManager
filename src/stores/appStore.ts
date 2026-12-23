@@ -25,14 +25,16 @@ interface AppState {
   setSidebarPinned: (pinned: boolean) => void;
 }
 
+const savedSidebarPinned = storage.getItem<boolean | null>("sidebarPinned", null) ?? true;
+
 export const useAppStore = create<AppState>((set, get) => ({
   language: (storage.getItem<string>("language") as string) || "zh-CN",
   performanceMonitorEnabled: Boolean(storage.getItem("performanceMonitor") ?? false),
   developerModeEnabled: Boolean(storage.getItem("developerMode", false)),
   sidebarVisible: true,
   titleBarVisible: true,
-  sidebarExpanded: Boolean(storage.getItem<boolean>("sidebarPinned", false)),
-  sidebarPinned: Boolean(storage.getItem<boolean>("sidebarPinned", false)),
+  sidebarExpanded: savedSidebarPinned,
+  sidebarPinned: savedSidebarPinned,
 
   setLanguage: async (lang) => {
     const ok = await switchLanguage(lang);
@@ -61,7 +63,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   setSidebarExpanded: (expanded) => set({ sidebarExpanded: expanded }),
   setSidebarPinned: (pinned) => {
     storage.setItem("sidebarPinned", pinned);
-    set({ sidebarPinned: pinned });
+    set({ sidebarPinned: pinned, sidebarExpanded: pinned });
   },
 }));
 

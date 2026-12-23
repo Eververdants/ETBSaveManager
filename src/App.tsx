@@ -4,7 +4,8 @@ import { useAppStore } from "@/stores/appStore";
 import { useThemeStore } from "@/styles/themeStore";
 import scheduler from "@/services/resourceScheduler";
 import TitleBar from "@/components/layout/TitleBar";
-import Sidebar, { SIDEBAR_LAYOUT } from "@/components/layout/Sidebar";
+import Sidebar from "@/components/layout/Sidebar";
+import { SIDEBAR_LAYOUT, TITLEBAR_HEIGHT } from "@/components/layout/chromeLayout";
 import FloatingActionButton from "@/components/feature/FloatingActionButton";
 import GlobalSearchPanel from "@/components/feature/GlobalSearchPanel";
 import PerformanceMonitor from "@/components/system/PerformanceMonitor";
@@ -120,10 +121,8 @@ export default function App() {
     return () => window.removeEventListener("open-global-search", openGlobalSearch);
   }, []);
 
-  // Only a pinned sidebar pushes the content — hover expansion overlays it.
-  const marginLeft = sidebarVisible
-    ? (sidebarPinned ? SIDEBAR_LAYOUT.expanded : SIDEBAR_LAYOUT.collapsed) + SIDEBAR_LAYOUT.edge
-    : 0;
+  // Sidebar and toolbar move as one unified chrome; only expansion reflows content.
+  const marginLeft = sidebarVisible ? (sidebarPinned ? SIDEBAR_LAYOUT.expanded : SIDEBAR_LAYOUT.collapsed) : 0;
 
   return (
     <div className="h-screen bg-canvas text-fg">
@@ -134,11 +133,11 @@ export default function App() {
         {sidebarVisible && <Sidebar />}
         <main
           ref={mainRef}
-          className="main-content relative h-screen flex-1 overflow-y-auto transition-[margin] duration-300"
+          className="main-content relative h-screen flex-1 overflow-y-auto transition-[margin] duration-[240ms] ease-[cubic-bezier(0.32,0.72,0,1)]"
           style={{
-            marginTop: titleBarVisible ? 38 : 0,
+            marginTop: titleBarVisible ? TITLEBAR_HEIGHT : 0,
             marginLeft,
-            height: titleBarVisible ? "calc(100vh - 38px)" : "100vh",
+            height: titleBarVisible ? `calc(100vh - ${TITLEBAR_HEIGHT}px)` : "100vh",
           }}
         >
           <ErrorBoundary key={location.pathname}>

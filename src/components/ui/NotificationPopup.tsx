@@ -2,6 +2,8 @@ import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { useNotificationStore, type ToastItem } from "@/services/notificationService";
 import { useI18n } from "@/i18n/loader";
+import { useAppStore } from "@/stores/appStore";
+import { TITLEBAR_HEIGHT } from "@/components/layout/chromeLayout";
 import { cn } from "@/lib/utils";
 import Icon from "./Icon";
 
@@ -81,9 +83,13 @@ function ToastCard({ item }: { item: ToastItem }) {
 
 export default function NotificationPopup() {
   const items = useNotificationStore((s) => s.items);
+  const titleBarVisible = useAppStore((s) => s.titleBarVisible);
   if (items.length === 0) return null;
   return createPortal(
-    <div className="pointer-events-none fixed top-12 right-5 z-[500] flex flex-col gap-2.5">
+    <div
+      className="pointer-events-none fixed right-5 z-[500] flex flex-col gap-2.5 transition-[top] duration-200"
+      style={{ top: titleBarVisible ? TITLEBAR_HEIGHT + 12 : 12 }}
+    >
       {items.map((item) => (
         <ToastCard key={item.id} item={item} />
       ))}

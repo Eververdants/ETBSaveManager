@@ -4,7 +4,8 @@
  */
 
 /** Line glyphs rendered by the sidebar's custom icon set. */
-export type SidebarGlyphName = "archives" | "create" | "mods" | "trash" | "about" | "settings" | "search" | "pin";
+export type SidebarGlyphName =
+  "archives" | "create" | "mods" | "trash" | "about" | "settings" | "search" | "pin" | "sidebar" | "back" | "forward";
 
 /** Sidebar menu item configuration */
 export interface MenuConfig {

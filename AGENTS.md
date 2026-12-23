@@ -35,7 +35,7 @@ src/
 ├── components/
 │   ├── archive/            # ArchiveCard, ArchiveSearchFilter, LevelPicker, MainsaveWarningBanner
 │   ├── feature/            # FloatingActionButton, GlobalSearchPanel, InventoryEditor
-│   ├── layout/             # Sidebar, TitleBar
+│   ├── layout/             # Unified Sidebar, TitleBar, chromeLayout geometry tokens
 │   ├── modal/              # PromptPopup (global popup host)
 │   ├── system/             # PerformanceMonitor
 │   ├── theme/              # ThemeSelector (Tailwind theme picker)

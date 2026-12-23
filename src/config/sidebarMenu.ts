@@ -54,16 +54,6 @@ export const topMenuItems: MenuConfig[] = [
 /** Sidebar menu configuration (bottom section). */
 export const bottomMenuItems: MenuConfig[] = [
   {
-    id: 5,
-    textKey: "sidebar.about",
-    icon: ["fas", "info-circle"],
-    glyph: "about",
-    action: "showAbout",
-    descriptionKey: "about.description",
-    route: "About",
-    to: "/about",
-  },
-  {
     id: 6,
     textKey: "sidebar.settings",
     icon: ["fas", "gear"],
@@ -72,6 +62,16 @@ export const bottomMenuItems: MenuConfig[] = [
     descriptionKey: "settings.description",
     route: "Settings",
     to: "/settings",
+  },
+  {
+    id: 5,
+    textKey: "sidebar.about",
+    icon: ["fas", "info-circle"],
+    glyph: "about",
+    action: "showAbout",
+    descriptionKey: "about.description",
+    route: "About",
+    to: "/about",
   },
 ];
 

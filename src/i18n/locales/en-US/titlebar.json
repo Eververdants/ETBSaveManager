@@ -1,0 +1,14 @@
+{
+  "minimize": "Minimize",
+  "maximize": "Maximize",
+  "restore": "Restore Down",
+  "close": "Close",
+  "forward": "Forward",
+  "toggleSidebar": "Toggle sidebar",
+  "expandSidebar": "Expand sidebar",
+  "collapseSidebar": "Collapse sidebar",
+  "showSidebar": "Show sidebar",
+  "searchPlaceholder": "Search archives",
+  "searchHint": "Search archives (Ctrl+F)",
+  "archiveCount": "{count} archives"
+}

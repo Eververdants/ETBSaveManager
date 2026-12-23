@@ -5,5 +5,6 @@
   "close": "關閉",
   "expandSidebar": "展開側邊欄",
   "collapseSidebar": "收合側邊欄",
-  "searchPlaceholder": "搜尋"
+  "searchPlaceholder": "搜尋存檔",
+  "clearSearch": "清除搜尋"
 }

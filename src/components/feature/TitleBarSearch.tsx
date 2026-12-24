@@ -24,10 +24,10 @@ const CLUSTER_WIDTH = 52;
 const OPEN_WIDTH_CSS = "min(540px, calc(100vw - 32px))";
 const MAX_RESULTS = 5;
 
-// Shared SwiftUI-style spring tokens with archive cards: tactile pop on morph,
-// critically damped fade for opacity only.
-const MORPH_SPRING = MOTION_SPRING.pop;
-const HEIGHT_SPRING = MOTION_SPRING.pop;
+// Shared SwiftUI-style spring tokens with archive cards: crisp direct settle on
+// morph, critically damped fade for opacity only.
+const MORPH_SPRING = MOTION_SPRING.morph;
+const HEIGHT_SPRING = MOTION_SPRING.morph;
 const FADE_SPRING = MOTION_SPRING.fade;
 
 interface MorphController {
@@ -412,7 +412,7 @@ export default function TitleBarSearch() {
             <span
               aria-hidden="true"
               className={cn(
-                "absolute -inset-1 rounded-full bg-primary/12 transition-opacity duration-[300ms] ease-[cubic-bezier(0.22,1.32,0.36,1)]",
+                "absolute -inset-1 rounded-full bg-primary/12 transition-opacity duration-[220ms] ease-[cubic-bezier(0.22,1.16,0.36,1)]",
                 open ? "opacity-100" : "opacity-0",
               )}
             />
@@ -521,9 +521,9 @@ export default function TitleBarSearch() {
                       onMouseDown={(e) => e.preventDefault()}
                       onMouseEnter={() => setActiveIndex(index)}
                       onClick={() => openArchive(archive)}
-                      style={{ animationDelay: `${index * 28}ms`, animationFillMode: "backwards" }}
+                      style={{ animationDelay: `${index * 20}ms`, animationFillMode: "backwards" }}
                       className={cn(
-                        "relative flex h-[54px] w-full animate-[searchResultIn_0.36s_cubic-bezier(0.2,1.45,0.36,1)] items-center gap-3 overflow-hidden rounded-[11px] px-1.5 text-left transition-colors duration-100",
+                        "relative flex h-[54px] w-full animate-[searchResultIn_0.26s_cubic-bezier(0.22,1.16,0.36,1)] items-center gap-3 overflow-hidden rounded-[11px] px-1.5 text-left transition-colors duration-100",
                         active ? "bg-primary/[0.1]" : "bg-transparent",
                       )}
                     >

@@ -116,11 +116,11 @@
   }
 }
 
-/* Titlebar search results: staggered spring pop (same curve as card action buttons). */
+/* Titlebar search results: crisp staggered reveal without obvious bounce. */
 @keyframes searchResultIn {
   from {
     opacity: 0;
-    transform: translate3d(0, 8px, 0) scale(0.96);
+    transform: translate3d(0, 6px, 0) scale(0.98);
   }
   to {
     opacity: 1;

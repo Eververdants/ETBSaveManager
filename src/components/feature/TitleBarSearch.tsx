@@ -102,7 +102,6 @@ export default function TitleBarSearch() {
   const loadArchives = useArchiveStore((s) => s.load);
 
   const rootRef = useRef<HTMLDivElement>(null);
-  const shadowRef = useRef<HTMLDivElement>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
   const rowRef = useRef<HTMLDivElement>(null);
   const dividerRef = useRef<HTMLDivElement>(null);
@@ -136,14 +135,13 @@ export default function TitleBarSearch() {
   // Single spring p drives the capsule outline; complex content layers only ever
   // use pure translate3d + opacity (cached 1:1 bitmaps — zero scale, blur or clip repaint).
   useLayoutEffect(() => {
-    const shadow = shadowRef.current;
     const surface = surfaceRef.current;
     const row = rowRef.current;
     const divider = dividerRef.current;
     const resultsWrap = resultsWrapRef.current;
     const cluster = clusterRef.current;
     const esc = escRef.current;
-    if (!shadow || !surface || !row || !divider || !resultsWrap || !cluster || !esc) return;
+    if (!surface || !row || !divider || !resultsWrap || !cluster || !esc) return;
 
     const progress = createSpring(0, MORPH_SPRING);
     const openHeight = createSpring(356, HEIGHT_SPRING);
@@ -165,7 +163,7 @@ export default function TitleBarSearch() {
       const x = (vw - w) / 2;
       const y = CLOSED_TOP + (OPEN_TOP - CLOSED_TOP) * p;
 
-      // Surface plate has zero children (border & radius stay exact; position is transform-only).
+      // Surface owns its own shadow, so elevation tracks the capsule geometry with no jump.
       surface.style.transform = `translate3d(${x}px, ${y}px, 0)`;
       surface.style.width = `${w}px`;
       surface.style.height = `${h}px`;
@@ -188,7 +186,6 @@ export default function TitleBarSearch() {
       divider.style.opacity = String(Math.min(1, Math.max(0, (capsuleBottom - RESULTS_TOP) / 16)));
 
       esc.style.opacity = String(Math.min(1, Math.max(0, alpha.value)));
-      shadow.style.opacity = String(Math.min(1, Math.max(0, (p - 0.25) / 0.75)));
     };
 
     const tick = (now: number) => {
@@ -238,7 +235,6 @@ export default function TitleBarSearch() {
       },
       setTargetHeight: (height) => {
         setSpringTarget(openHeight, height);
-        shadow.style.height = `${height}px`;
         start();
       },
       dispose: () => {
@@ -378,12 +374,6 @@ export default function TitleBarSearch() {
         className="pointer-events-none fixed inset-x-0 top-0 z-[280] select-none"
       >
         <div
-          ref={shadowRef}
-          style={{ width: OPEN_WIDTH_CSS, borderRadius: 16, opacity: 0, height: openCardHeight }}
-          className="fixed top-[4px] left-1/2 -translate-x-1/2 shadow-[0_24px_56px_-16px_rgba(0,0,0,0.34),0_4px_16px_rgba(0,0,0,0.08)] will-change-opacity"
-        />
-
-        <div
           id="titlebar-search-surface"
           ref={surfaceRef}
           aria-hidden="true"
@@ -391,6 +381,7 @@ export default function TitleBarSearch() {
             borderRadius: 16,
             backgroundColor: "var(--bg-elevated)",
             border: "1px solid rgba(128, 122, 112, 0.22)",
+            boxShadow: "0 16px 40px -14px rgba(0, 0, 0, 0.24), 0 2px 8px rgba(0, 0, 0, 0.04)",
             width: closedInitialWidth,
             height: CLOSED_HEIGHT,
           }}

@@ -34,3 +34,61 @@
 .page-leave-to {
   opacity: 0;
 }
+
+/* Spatial archive card: asymmetric spring capsule entrance vs crisp exit.
+ * Transition both individual transform properties (Tailwind v4 scale/translate)
+ * and transform for full compatibility. */
+.archive-action-capsule {
+  transition:
+    opacity 130ms ease-in,
+    translate 130ms ease-in,
+    scale 130ms ease-in,
+    transform 130ms ease-in;
+}
+.archive-action-capsule .archive-action-btn {
+  transition:
+    scale 150ms ease-in,
+    transform 150ms ease-in,
+    background-color 150ms ease,
+    color 150ms ease;
+  transition-delay: 0ms;
+}
+.group:hover .archive-action-capsule,
+.group:focus-within .archive-action-capsule {
+  transition:
+    opacity 180ms ease-out,
+    translate 340ms cubic-bezier(0.22, 1.32, 0.36, 1),
+    scale 340ms cubic-bezier(0.22, 1.32, 0.36, 1),
+    transform 340ms cubic-bezier(0.22, 1.32, 0.36, 1);
+}
+.group:hover .archive-action-capsule .archive-action-btn,
+.group:focus-within .archive-action-capsule .archive-action-btn {
+  transition:
+    scale 380ms cubic-bezier(0.2, 1.45, 0.36, 1),
+    transform 380ms cubic-bezier(0.2, 1.45, 0.36, 1),
+    background-color 150ms ease,
+    color 150ms ease;
+  transition-delay: calc(var(--btn-index, 0) * 28ms);
+}
+
+@keyframes iconPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.4) rotate(-14deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes sortMenuIn {
+  from {
+    opacity: 0;
+    transform: scale(0.92) translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}

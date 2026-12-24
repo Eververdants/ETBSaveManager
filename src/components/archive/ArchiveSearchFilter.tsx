@@ -101,12 +101,12 @@ export default function ArchiveSearchFilter({
 
   return (
     <div
-      className="fixed inset-0 z-[200] flex items-start justify-center bg-overlay p-6 pt-[10vh] backdrop-blur-xl animate-[fadeIn_0.15s_ease]"
+      className="fixed inset-0 z-[200] flex items-start justify-center bg-overlay p-6 pt-[10vh] backdrop-blur-xl animate-[fadeIn_0.18s_ease-out]"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-2xl overflow-hidden rounded-sheet border border-line bg-glass text-fg shadow-glass backdrop-blur-2xl animate-[popIn_0.18s_ease]">
+      <div className="w-full max-w-2xl overflow-hidden rounded-sheet border border-line bg-glass text-fg shadow-glass backdrop-blur-2xl animate-[searchPanelIn_0.34s_cubic-bezier(0.22,1.32,0.36,1)]">
         <div className="flex items-center gap-3 border-b border-line px-5 py-4">
           <Icon icon={["fas", "search"]} className="text-fg-tertiary" />
           <input

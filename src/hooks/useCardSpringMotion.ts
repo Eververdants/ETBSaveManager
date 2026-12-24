@@ -6,9 +6,9 @@ import {
   isSpringSettled,
   setSpringTarget,
   snapSpring,
-  type SpringConfig,
   type SpringValue,
 } from "@/utils/springMotion";
+import { MOTION_SPRING } from "@/utils/motion";
 
 export interface CardMotionRefs {
   rootRef: RefObject<HTMLElement | null>;
@@ -26,10 +26,7 @@ export interface CardMotionHandlers {
   onPointerCancel: () => void;
 }
 
-// SwiftUI-style spring parameters: gentle spatial overshoot for tilt, calm settle for lift.
-const HOVER_SPRING: SpringConfig = { response: 0.36, dampingFraction: 0.84 };
-const TILT_SPRING: SpringConfig = { response: 0.3, dampingFraction: 0.76 };
-const PRESS_SPRING: SpringConfig = { response: 0.22, dampingFraction: 0.68 };
+// Shared with search surfaces via MOTION_SPRING for one consistent physical feel.
 
 /**
  * Drives 3D hover lift, pointer tilt, cover parallax and glass-sheet depth via
@@ -55,10 +52,10 @@ export function useCardSpringMotion(): CardMotionRefs & { handlers: CardMotionHa
   const getState = () => {
     if (!stateRef.current) {
       stateRef.current = {
-        hover: createSpring(0, HOVER_SPRING),
-        nx: createSpring(0, TILT_SPRING),
-        ny: createSpring(0, TILT_SPRING),
-        press: createSpring(0, PRESS_SPRING),
+        hover: createSpring(0, MOTION_SPRING.spatial),
+        nx: createSpring(0, MOTION_SPRING.tilt),
+        ny: createSpring(0, MOTION_SPRING.tilt),
+        press: createSpring(0, MOTION_SPRING.press),
         rafId: null,
         lastTime: 0,
         hovering: false,

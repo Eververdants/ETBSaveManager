@@ -7,6 +7,7 @@ import type { ArchiveData } from "@/types";
 import { getLevelImage } from "@/utils/levelUtils";
 import { searchArchives, splitHighlightSegments, tokenizeSearchQuery } from "@/utils/archiveSearch";
 import { advanceSpring, createSpring, isSpringSettled, setSpringTarget, snapSpring } from "@/utils/springMotion";
+import { MOTION_SPRING } from "@/utils/motion";
 import SidebarGlyph from "@/components/layout/SidebarGlyph";
 import { TITLEBAR_HEIGHT } from "@/components/layout/chromeLayout";
 
@@ -23,10 +24,10 @@ const CLUSTER_WIDTH = 52;
 const OPEN_WIDTH_CSS = "min(540px, calc(100vw - 32px))";
 const MAX_RESULTS = 5;
 
-// Crisp Apple-like springs: snappy launch, near-critical settle without floaty overshoot.
-const MORPH_SPRING = { response: 0.25, dampingFraction: 0.92 };
-const HEIGHT_SPRING = { response: 0.22, dampingFraction: 0.94 };
-const FADE_SPRING = { response: 0.13, dampingFraction: 1 };
+// Shared SwiftUI-style spring tokens with archive cards for one unified motion feel.
+const MORPH_SPRING = MOTION_SPRING.calm;
+const HEIGHT_SPRING = MOTION_SPRING.calm;
+const FADE_SPRING = MOTION_SPRING.fade;
 
 interface MorphController {
   setOpen: (open: boolean) => void;

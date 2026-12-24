@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
+import { MOTION_SPRING } from "@/utils/motion";
 import {
   advanceSpring,
   createSpring,
   isSpringSettled,
   setSpringTarget,
   snapSpring,
-  type SpringConfig,
   type SpringValue,
 } from "@/utils/springMotion";
 
@@ -27,8 +27,6 @@ interface LayoutSprings {
   delayUntil: number;
 }
 
-const LAYOUT_SPRING: SpringConfig = { response: 0.26, dampingFraction: 0.88 };
-const OPACITY_SPRING: SpringConfig = { response: 0.24, dampingFraction: 1 };
 const ENTRY_OFFSET = 18;
 const ENTRY_SCALE = 0.95;
 const STAGGER_MS = 24;
@@ -70,11 +68,11 @@ export function useFlipLayout(containerRef: RefObject<HTMLElement | null>, deps:
     return {
       el,
       layout,
-      left: createSpring(initial.left, LAYOUT_SPRING),
-      top: createSpring(initial.top, LAYOUT_SPRING),
-      width: createSpring(initial.width, LAYOUT_SPRING),
-      height: createSpring(initial.height, LAYOUT_SPRING),
-      opacity: createSpring(reduced ? 1 : 0, OPACITY_SPRING),
+      left: createSpring(initial.left, MOTION_SPRING.calm),
+      top: createSpring(initial.top, MOTION_SPRING.calm),
+      width: createSpring(initial.width, MOTION_SPRING.calm),
+      height: createSpring(initial.height, MOTION_SPRING.calm),
+      opacity: createSpring(reduced ? 1 : 0, MOTION_SPRING.fade),
       delayUntil,
     };
   }

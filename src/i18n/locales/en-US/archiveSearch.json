@@ -1,6 +1,11 @@
 {
   "title": "Search Archives",
-  "searchPlaceholder": "Search archive name...",
+  "searchPlaceholder": "Search name, level or difficulty...",
+  "countOnly": "{count} archives",
+  "sortBy": "Sort by",
+  "sortRecent": "Last Modified",
+  "sortName": "Name",
+  "sortLevel": "Level",
   "gameMode": "Game Mode",
   "archiveDifficulty": "Archive Difficulty",
   "actualDifficulty": "Actual Difficulty",

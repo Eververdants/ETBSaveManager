@@ -17,6 +17,8 @@
   "hideLabel": "隐藏存档",
   "showLabel": "显示存档",
   "deleteLabel": "删除存档",
+  "today": "今天",
+  "yesterday": "昨天",
   "saveDirNotFound": "请先打开游戏以初始化存档目录",
   "loadFailed": "加载存档失败"
 }

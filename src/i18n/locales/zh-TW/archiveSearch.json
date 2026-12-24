@@ -1,6 +1,11 @@
 {
   "title": "搜尋存檔",
-  "searchPlaceholder": "搜尋存檔名稱……",
+  "searchPlaceholder": "搜尋名稱、層級或難度...",
+  "countOnly": "{count} 個存檔",
+  "sortBy": "排序方式",
+  "sortRecent": "最近修改",
+  "sortName": "名稱",
+  "sortLevel": "層級",
   "gameMode": "遊戲模式",
   "archiveDifficulty": "存檔難度",
   "actualDifficulty": "實際難度",

@@ -153,31 +153,6 @@ function ArchiveCardImpl({
   const menuRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([null, null, null]);
 
-  // Staggered spring entrance on mount only (keys are stable, so refreshes never replay).
-  useLayoutEffect(() => {
-    const el = rootRef.current;
-    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const siblings = el.parentElement ? Array.from(el.parentElement.children) : [];
-    const index = Math.max(0, siblings.indexOf(el));
-    const anim = el.animate(
-      [
-        { opacity: 0, transform: "translate3d(0, 22px, 0) scale(0.94)" },
-        { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" },
-      ],
-      {
-        id: "archive-enter",
-        duration: 520,
-        delay: Math.min(index, 12) * 26,
-        easing: "cubic-bezier(0.2, 1.16, 0.32, 1)",
-        fill: "backwards",
-      },
-    );
-    return () => {
-      if (anim.playState === "running") anim.cancel();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   // Spring pop anchored at the pointer for context menu.
   useLayoutEffect(() => {
     const menu = menuRef.current;

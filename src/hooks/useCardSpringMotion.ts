@@ -26,7 +26,7 @@ export interface CardMotionHandlers {
   onPointerCancel: () => void;
 }
 
-// Shared with search surfaces via MOTION_SPRING for one consistent physical feel.
+// SwiftUI-style spring tokens from the shared motion system.
 
 /**
  * Drives 3D hover lift, pointer tilt, cover parallax and glass-sheet depth via

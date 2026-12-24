@@ -6,8 +6,7 @@ import { useArchiveStore } from "@/stores/archiveStore";
 import type { ArchiveData } from "@/types";
 import { getLevelImage } from "@/utils/levelUtils";
 import { searchArchives, splitHighlightSegments, tokenizeSearchQuery } from "@/utils/archiveSearch";
-import { advanceSpring, createSpring, isSpringSettled, setSpringTarget, snapSpring } from "@/utils/springMotion";
-import { MOTION_SPRING } from "@/utils/motion";
+import { easeOut } from "@/utils/motion";
 import SidebarGlyph from "@/components/layout/SidebarGlyph";
 import { TITLEBAR_HEIGHT } from "@/components/layout/chromeLayout";
 
@@ -24,11 +23,40 @@ const CLUSTER_WIDTH = 52;
 const OPEN_WIDTH_CSS = "min(540px, calc(100vw - 32px))";
 const MAX_RESULTS = 5;
 
-// Shared SwiftUI-style spring tokens with archive cards: crisp direct settle on
-// morph, critically damped fade for opacity only.
-const MORPH_SPRING = MOTION_SPRING.morph;
-const HEIGHT_SPRING = MOTION_SPRING.morph;
-const FADE_SPRING = MOTION_SPRING.fade;
+interface Tween {
+  value: number;
+  from: number;
+  to: number;
+  start: number;
+  duration: number;
+}
+
+function createTween(initial: number): Tween {
+  return { value: initial, from: initial, to: initial, start: 0, duration: 0 };
+}
+
+/** Interruptible retarget from the current value — no jump when toggled mid-flight. */
+function retarget(tween: Tween, to: number, now: number, duration: number): void {
+  tween.from = tween.value;
+  tween.to = to;
+  tween.start = now;
+  tween.duration = Math.max(1, duration);
+}
+
+function sampleTween(tween: Tween, now: number): boolean {
+  if (tween.duration <= 0 || tween.value === tween.to) {
+    tween.value = tween.to;
+    return true;
+  }
+  const t = Math.min(1, Math.max(0, (now - tween.start) / tween.duration));
+  tween.value = tween.from + (tween.to - tween.from) * easeOut(t);
+  if (t >= 1) {
+    tween.value = tween.to;
+    tween.duration = 0;
+    return true;
+  }
+  return false;
+}
 
 interface MorphController {
   setOpen: (open: boolean) => void;
@@ -135,8 +163,9 @@ export default function TitleBarSearch() {
     inputRef.current?.blur();
   }, []);
 
-  // Single spring p drives the capsule outline; complex content layers only ever
-  // use pure translate3d + opacity (cached 1:1 bitmaps — zero scale, blur or clip repaint).
+  // Single ease-out tween p drives the capsule outline: fast launch, long
+  // deceleration, no bounce — the same easing character as archive cards.
+  // Content layers only ever use pure translate3d + opacity (cached bitmaps).
   useLayoutEffect(() => {
     const surface = surfaceRef.current;
     const row = rowRef.current;
@@ -146,13 +175,12 @@ export default function TitleBarSearch() {
     const esc = escRef.current;
     if (!surface || !row || !divider || !resultsWrap || !cluster || !esc) return;
 
-    const progress = createSpring(0, MORPH_SPRING);
-    const openHeight = createSpring(356, HEIGHT_SPRING);
-    const alpha = createSpring(0, FADE_SPRING);
-    const springs = [progress, openHeight, alpha];
+    const progress = createTween(0);
+    const openHeight = createTween(356);
+    const alpha = createTween(0);
+    const tweens = [progress, openHeight, alpha];
 
     let rafId: number | null = null;
-    let lastTime = 0;
     let vw = window.innerWidth;
     let closedW = Math.min(248, vw * 0.36);
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -192,17 +220,12 @@ export default function TitleBarSearch() {
     };
 
     const tick = (now: number) => {
-      const dt = lastTime > 0 ? (now - lastTime) / 1000 : 1 / 60;
-      lastTime = now;
-      for (const spring of springs) advanceSpring(spring, dt);
-      if (springs.every((spring) => isSpringSettled(spring))) {
-        springs.forEach((spring) => snapSpring(spring));
-        applyFrame();
+      const done = tweens.every((tween) => sampleTween(tween, now));
+      applyFrame();
+      if (done) {
         rafId = null;
-        lastTime = 0;
         return;
       }
-      applyFrame();
       rafId = requestAnimationFrame(tick);
     };
 
@@ -210,15 +233,14 @@ export default function TitleBarSearch() {
       if (reducedMotion) {
         if (rafId !== null) cancelAnimationFrame(rafId);
         rafId = null;
-        lastTime = 0;
-        springs.forEach((spring) => snapSpring(spring));
+        tweens.forEach((tween) => {
+          tween.value = tween.to;
+          tween.duration = 0;
+        });
         applyFrame();
         return;
       }
-      if (rafId === null) {
-        lastTime = 0;
-        rafId = requestAnimationFrame(tick);
-      }
+      if (rafId === null) rafId = requestAnimationFrame(tick);
     };
 
     const onResize = () => {
@@ -232,12 +254,13 @@ export default function TitleBarSearch() {
 
     const controller: MorphController = {
       setOpen: (nextOpen) => {
-        setSpringTarget(progress, nextOpen ? 1 : 0);
-        setSpringTarget(alpha, nextOpen ? 1 : 0);
+        const now = performance.now();
+        retarget(progress, nextOpen ? 1 : 0, now, nextOpen ? 380 : 220);
+        retarget(alpha, nextOpen ? 1 : 0, now, nextOpen ? 220 : 150);
         start();
       },
       setTargetHeight: (height) => {
-        setSpringTarget(openHeight, height);
+        retarget(openHeight, height, performance.now(), 300);
         start();
       },
       dispose: () => {
@@ -412,7 +435,7 @@ export default function TitleBarSearch() {
             <span
               aria-hidden="true"
               className={cn(
-                "absolute -inset-1 rounded-full bg-primary/12 transition-opacity duration-[220ms] ease-[cubic-bezier(0.22,1.16,0.36,1)]",
+                "absolute -inset-1 rounded-full bg-primary/12 transition-opacity duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)]",
                 open ? "opacity-100" : "opacity-0",
               )}
             />
@@ -521,9 +544,9 @@ export default function TitleBarSearch() {
                       onMouseDown={(e) => e.preventDefault()}
                       onMouseEnter={() => setActiveIndex(index)}
                       onClick={() => openArchive(archive)}
-                      style={{ animationDelay: `${index * 20}ms`, animationFillMode: "backwards" }}
+                      style={{ animationDelay: `${index * 24}ms`, animationFillMode: "backwards" }}
                       className={cn(
-                        "relative flex h-[54px] w-full animate-[searchResultIn_0.26s_cubic-bezier(0.22,1.16,0.36,1)] items-center gap-3 overflow-hidden rounded-[11px] px-1.5 text-left transition-colors duration-100",
+                        "relative flex h-[54px] w-full animate-[searchResultIn_0.3s_cubic-bezier(0.22,1,0.36,1)] items-center gap-3 overflow-hidden rounded-[11px] px-1.5 text-left transition-colors duration-100",
                         active ? "bg-primary/[0.1]" : "bg-transparent",
                       )}
                     >

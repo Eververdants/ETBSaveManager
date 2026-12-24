@@ -16,7 +16,8 @@ const ROW_SCREEN_TOP = (TITLEBAR_HEIGHT - ROW_HEIGHT) / 2;
 const RESULTS_TOP = ROW_SCREEN_TOP + ROW_HEIGHT;
 const CLOSED_TOP = (TITLEBAR_HEIGHT - CLOSED_HEIGHT) / 2;
 const OPEN_TOP = ROW_SCREEN_TOP;
-const RESULTS_BOTTOM_GAP = 16; // 6px list bottom padding + 10px wrap bottom padding
+const CONTENT_INSET = 12; // equal visual inset on all four sides of the capsule
+const RESULTS_BOTTOM_GAP = 6; // matches list bottom padding, so thumbnail gaps match top inset
 const EMPTY_BLOCK_HEIGHT = 200;
 const CLUSTER_WIDTH = 52;
 const OPEN_WIDTH_CSS = "min(540px, calc(100vw - 32px))";
@@ -172,7 +173,7 @@ export default function TitleBarSearch() {
       row.style.transform = `translate3d(${x}px, 0, 0)`;
 
       // Right controls ride the capsule right edge via translation only.
-      cluster.style.transform = `translate3d(${x + w - CLUSTER_WIDTH - 10}px, 0, 0)`;
+      cluster.style.transform = `translate3d(${x + w - CLUSTER_WIDTH - CONTENT_INSET}px, 0, 0)`;
 
       // Results sit at final centred position and fade in ONLY after enclosed by the outline.
       const capsuleBottom = y + h;
@@ -182,7 +183,7 @@ export default function TitleBarSearch() {
       resultsWrap.style.pointerEvents = reveal > 0.2 && openRef.current ? "auto" : "none";
       resultsWrap.style.transform = `translate3d(${(vw - fullW) / 2}px, 0, 0)`;
 
-      divider.style.transform = `translate3d(${x + 8}px, 0, 0) scaleX(${Math.max(0, w - 16)})`;
+      divider.style.transform = `translate3d(${x + CONTENT_INSET}px, 0, 0) scaleX(${Math.max(0, w - CONTENT_INSET * 2)})`;
       divider.style.opacity = String(Math.min(1, Math.max(0, (capsuleBottom - RESULTS_TOP) / 16)));
 
       esc.style.opacity = String(Math.min(1, Math.max(0, alpha.value)));
@@ -315,9 +316,9 @@ export default function TitleBarSearch() {
   const showSkeleton = loadingData && results.length === 0;
   const tokens = tokenizeSearchQuery(query);
 
-  // Exact height: row(44) + list(6 + 60n) + extra bottom pad so total bottom gap is RESULTS_BOTTOM_GAP(16).
+  // Exact height: row(44) + list top/bottom padding(6 + 6) + n*54 + (n-1)*6 = 50 + 60n.
   const itemCount = showSkeleton ? MAX_RESULTS : results.length;
-  const openCardHeight = itemCount === 0 ? ROW_HEIGHT + EMPTY_BLOCK_HEIGHT + RESULTS_BOTTOM_GAP : 60 + 60 * itemCount;
+  const openCardHeight = itemCount === 0 ? ROW_HEIGHT + EMPTY_BLOCK_HEIGHT + RESULTS_BOTTOM_GAP : 50 + 60 * itemCount;
 
   useLayoutEffect(() => {
     controllerRef.current?.setTargetHeight(openCardHeight);
@@ -398,7 +399,7 @@ export default function TitleBarSearch() {
         <div
           ref={rowRef}
           style={{ top: ROW_SCREEN_TOP, height: ROW_HEIGHT, width: OPEN_WIDTH_CSS }}
-          className="pointer-events-none fixed left-0 z-10 flex items-center gap-2.5 pr-16 pl-4 will-change-transform"
+          className="pointer-events-none fixed left-0 z-10 flex items-center gap-2.5 pr-16 pl-3 will-change-transform"
         >
           <span
             onClick={() => {
@@ -452,7 +453,7 @@ export default function TitleBarSearch() {
             autoComplete="off"
             className={cn(
               "pointer-events-auto cursor-text bg-transparent text-[13px] font-normal text-fg outline-none placeholder:text-fg-tertiary",
-              open ? "min-w-0 flex-1" : "w-[186px] shrink-0",
+              open ? "min-w-0 flex-1" : "w-[194px] shrink-0",
             )}
           />
         </div>
@@ -460,13 +461,13 @@ export default function TitleBarSearch() {
         <div
           ref={resultsWrapRef}
           style={{ top: RESULTS_TOP, width: OPEN_WIDTH_CSS, opacity: 0 }}
-          className="fixed left-0 pb-2.5 will-change-opacity"
+          className="fixed left-0 will-change-opacity"
         >
           <div aria-hidden={!open}>
             {showSkeleton ? (
               <div className="space-y-1.5 p-1.5" aria-busy="true">
                 {[0, 1, 2, 3, 4].map((row) => (
-                  <div key={row} className="flex h-[54px] items-center gap-3 rounded-[11px] px-2">
+                  <div key={row} className="flex h-[54px] items-center gap-3 rounded-[11px] px-1.5">
                     <div className="h-10 w-[62px] shrink-0 animate-pulse rounded-[8px] bg-fg/[0.06]" />
                     <div className="flex-1 space-y-2">
                       <div className="h-3 w-2/5 animate-pulse rounded-full bg-fg/[0.07]" />
@@ -514,7 +515,7 @@ export default function TitleBarSearch() {
                       onMouseEnter={() => setActiveIndex(index)}
                       onClick={() => openArchive(archive)}
                       className={cn(
-                        "relative flex h-[54px] w-full items-center gap-3 overflow-hidden rounded-[11px] px-2.5 text-left transition-colors duration-100",
+                        "relative flex h-[54px] w-full items-center gap-3 overflow-hidden rounded-[11px] px-1.5 text-left transition-colors duration-100",
                         active ? "bg-primary/[0.1]" : "bg-transparent",
                       )}
                     >

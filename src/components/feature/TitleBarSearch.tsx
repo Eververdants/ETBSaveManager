@@ -24,9 +24,10 @@ const CLUSTER_WIDTH = 52;
 const OPEN_WIDTH_CSS = "min(540px, calc(100vw - 32px))";
 const MAX_RESULTS = 5;
 
-// Shared SwiftUI-style spring tokens with archive cards for one unified motion feel.
-const MORPH_SPRING = MOTION_SPRING.calm;
-const HEIGHT_SPRING = MOTION_SPRING.calm;
+// Shared SwiftUI-style spring tokens with archive cards: tactile pop on morph,
+// critically damped fade for opacity only.
+const MORPH_SPRING = MOTION_SPRING.pop;
+const HEIGHT_SPRING = MOTION_SPRING.pop;
 const FADE_SPRING = MOTION_SPRING.fade;
 
 interface MorphController {
@@ -411,7 +412,7 @@ export default function TitleBarSearch() {
             <span
               aria-hidden="true"
               className={cn(
-                "absolute -inset-1 rounded-full bg-primary/12 transition-opacity duration-200",
+                "absolute -inset-1 rounded-full bg-primary/12 transition-opacity duration-[300ms] ease-[cubic-bezier(0.22,1.32,0.36,1)]",
                 open ? "opacity-100" : "opacity-0",
               )}
             />
@@ -489,7 +490,12 @@ export default function TitleBarSearch() {
                 <p className="text-[12px] text-fg-secondary">{t("archiveSearch.noResults")}</p>
               </div>
             ) : (
-              <div id="titlebar-search-listbox" role="listbox" className="space-y-1.5 p-1.5">
+              <div
+                key={open ? "open" : "closed"}
+                id="titlebar-search-listbox"
+                role="listbox"
+                className="space-y-1.5 p-1.5"
+              >
                 {results.map((archive, index) => {
                   const active = index === selectedIndex;
                   const title = archive.displayName || archive.name;
@@ -515,8 +521,9 @@ export default function TitleBarSearch() {
                       onMouseDown={(e) => e.preventDefault()}
                       onMouseEnter={() => setActiveIndex(index)}
                       onClick={() => openArchive(archive)}
+                      style={{ animationDelay: `${index * 28}ms`, animationFillMode: "backwards" }}
                       className={cn(
-                        "relative flex h-[54px] w-full items-center gap-3 overflow-hidden rounded-[11px] px-1.5 text-left transition-colors duration-100",
+                        "relative flex h-[54px] w-full animate-[searchResultIn_0.36s_cubic-bezier(0.2,1.45,0.36,1)] items-center gap-3 overflow-hidden rounded-[11px] px-1.5 text-left transition-colors duration-100",
                         active ? "bg-primary/[0.1]" : "bg-transparent",
                       )}
                     >

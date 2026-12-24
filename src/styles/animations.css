@@ -115,3 +115,15 @@
     transform: translate3d(0, 0, 0) scale(1);
   }
 }
+
+/* Titlebar search results: staggered spring pop (same curve as card action buttons). */
+@keyframes searchResultIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}

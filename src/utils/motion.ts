@@ -5,8 +5,10 @@ import type { SpringConfig } from "@/utils/springMotion";
  * all settle with the same physical character (gentle overshoot, never floaty).
  */
 export const MOTION_SPRING = {
-  /** Layout / capsule morph: tracks chrome transitions with a restrained spring settle (~0.5% overshoot). */
+  /** Layout: tracks chrome transitions with a restrained spring settle (~0.5% overshoot). */
   calm: { response: 0.26, dampingFraction: 0.82 } satisfies SpringConfig,
+  /** Search capsule morph: card-press-like spring pop (~3.6% overshoot, 0.53s settle). */
+  pop: { response: 0.26, dampingFraction: 0.7 } satisfies SpringConfig,
   /** Pointer-driven 3D tilt and lift: slightly livelier than layout. */
   spatial: { response: 0.36, dampingFraction: 0.84 } satisfies SpringConfig,
   /** Pointer tilt axes: continuous velocity-preserving retarget. */

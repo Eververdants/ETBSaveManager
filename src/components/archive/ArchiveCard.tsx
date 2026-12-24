@@ -411,7 +411,7 @@ function ArchiveCardImpl({
           {!archive.isVisible && !multiSelectMode && (
             <span
               title={t("archiveCard.hidden")}
-              className="pointer-events-none absolute top-2.5 right-2.5 flex h-[26px] w-[26px] items-center justify-center rounded-[8px] bg-black/42 text-white/92 ring-1 ring-white/15 backdrop-blur-xl transition-all duration-200 group-hover:scale-90 group-hover:opacity-0 group-focus-within:scale-90 group-focus-within:opacity-0"
+              className="archive-hidden-indicator pointer-events-none absolute top-2.5 right-2.5 flex h-[26px] w-[26px] items-center justify-center rounded-[8px] bg-black/42 text-white/92 ring-1 ring-white/15 backdrop-blur-xl transition-all duration-200 group-hover:scale-90 group-hover:opacity-0"
             >
               <Glyph kind="eye-off" className="h-3.5 w-3.5" />
             </span>
@@ -421,19 +421,23 @@ function ArchiveCardImpl({
             <div
               className={cn(
                 "archive-action-capsule pointer-events-none absolute top-2.5 right-2.5 flex translate-y-[-6px] scale-90 items-center gap-0.5 rounded-[10px] bg-glass/90 p-1 opacity-0 shadow-[0_10px_28px_-6px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.4)] ring-1 ring-fg/10 backdrop-blur-2xl saturate-150 dark:ring-white/10",
-                "group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:scale-100 group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:translate-y-0 group-focus-within:scale-100 group-focus-within:opacity-100",
+                "group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:scale-100 group-hover:opacity-100",
               )}
             >
               {actionButtons.map((btn, index) => (
                 <button
                   key={btn.key}
                   type="button"
-                  onClick={btn.onClick}
+                  onClick={(e) => {
+                    // Pointer clicks should not leave focus inside the card (would keep the capsule pinned).
+                    if (e.detail > 0) e.currentTarget.blur();
+                    btn.onClick(e);
+                  }}
                   title={btn.label}
                   aria-label={btn.label}
                   style={{ "--btn-index": index } as CSSProperties}
                   className={cn(
-                    "archive-action-btn flex h-8 w-8 scale-50 items-center justify-center rounded-[8px] text-fg-secondary group-hover:scale-100 group-focus-within:scale-100",
+                    "archive-action-btn flex h-8 w-8 scale-50 items-center justify-center rounded-[8px] text-fg-secondary group-hover:scale-100",
                     btn.key === "delete"
                       ? "hover:bg-danger-soft hover:text-danger"
                       : "hover:bg-fg/[0.08] hover:text-fg",

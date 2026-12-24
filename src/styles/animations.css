@@ -53,8 +53,14 @@
     color 150ms ease;
   transition-delay: 0ms;
 }
+/* Only keyboard navigation (focus-visible) pins the capsule open; a mouse click
+ * leaves DOM focus on the button but must not keep it visible after pointer leaves. */
 .group:hover .archive-action-capsule,
-.group:focus-within .archive-action-capsule {
+.group:has(:focus-visible) .archive-action-capsule {
+  pointer-events: auto;
+  opacity: 1;
+  translate: 0;
+  scale: 1;
   transition:
     opacity 180ms ease-out,
     translate 340ms cubic-bezier(0.22, 1.32, 0.36, 1),
@@ -62,13 +68,18 @@
     transform 340ms cubic-bezier(0.22, 1.32, 0.36, 1);
 }
 .group:hover .archive-action-capsule .archive-action-btn,
-.group:focus-within .archive-action-capsule .archive-action-btn {
+.group:has(:focus-visible) .archive-action-capsule .archive-action-btn {
+  scale: 1;
   transition:
     scale 380ms cubic-bezier(0.2, 1.45, 0.36, 1),
     transform 380ms cubic-bezier(0.2, 1.45, 0.36, 1),
     background-color 150ms ease,
     color 150ms ease;
   transition-delay: calc(var(--btn-index, 0) * 28ms);
+}
+.group:has(:focus-visible) .archive-hidden-indicator {
+  opacity: 0;
+  scale: 0.9;
 }
 
 @keyframes iconPop {

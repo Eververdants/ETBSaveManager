@@ -65,7 +65,7 @@ export function useFlipLayout(containerRef: RefObject<HTMLElement | null>, deps:
           width: layout.width * ENTRY_SCALE,
           height: layout.height * ENTRY_SCALE,
         };
-    return {
+    const state: LayoutSprings = {
       el,
       layout,
       left: createSpring(initial.left, MOTION_SPRING.calm),
@@ -75,6 +75,14 @@ export function useFlipLayout(containerRef: RefObject<HTMLElement | null>, deps:
       opacity: createSpring(reduced ? 1 : 0, MOTION_SPRING.fade),
       delayUntil,
     };
+    // createSpring() initializes target = initial; explicitly retarget to the
+    // final layout so newly mounted cards always animate to opacity 1.
+    setSpringTarget(state.left, layout.left);
+    setSpringTarget(state.top, layout.top);
+    setSpringTarget(state.width, layout.width);
+    setSpringTarget(state.height, layout.height);
+    setSpringTarget(state.opacity, 1);
+    return state;
   }
 
   function applyFrame(): void {
@@ -202,6 +210,8 @@ export function useFlipLayout(containerRef: RefObject<HTMLElement | null>, deps:
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
 
+  // Re-run on deps so the observer attaches once the grid actually mounts
+  // (on first launch the store loads archives asynchronously).
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
@@ -211,9 +221,15 @@ export function useFlipLayout(containerRef: RefObject<HTMLElement | null>, deps:
     return () => {
       ro?.disconnect();
       window.removeEventListener("resize", sync);
-      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
-      rafRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [containerRef]);
+  }, [containerRef, ...deps]);
+
+  useEffect(
+    () => () => {
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    },
+    [],
+  );
 }

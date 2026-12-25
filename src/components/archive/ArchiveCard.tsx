@@ -117,8 +117,8 @@ function compactDate(value: string, locale: string, todayLabel: string, yesterda
   );
 }
 
-const MENU_WIDTH = 204;
-const MENU_HEIGHT = 152;
+const MENU_WIDTH = 208;
+const MENU_HEIGHT = 160;
 
 function ArchiveCardImpl({
   archive,
@@ -356,7 +356,7 @@ function ArchiveCardImpl({
           {/* Difficulty tag: architectural rounded-square frosted chip */}
           <div
             title={t(`archiveCard.${archive.archiveDifficulty}`, archive.archiveDifficulty)}
-            className="pointer-events-none absolute top-2.5 left-2.5 flex items-center gap-1.5 rounded-[7px] bg-black/42 px-2 py-1 text-[10.5px] leading-none font-medium text-white/92 ring-1 ring-white/15 backdrop-blur-xl"
+            className="pointer-events-none absolute top-3 left-3 flex items-center gap-1 rounded-[7px] bg-black/42 px-2 py-1 text-[10.5px] leading-none font-medium text-white/92 ring-1 ring-white/15 backdrop-blur-xl"
           >
             <span
               className={cn("h-1.5 w-1.5 rounded-full", DIFFICULTY_DOT[archive.archiveDifficulty] ?? "bg-white/60")}
@@ -386,7 +386,7 @@ function ArchiveCardImpl({
           {!archive.isVisible && !multiSelectMode && (
             <span
               title={t("archiveCard.hidden")}
-              className="archive-hidden-indicator pointer-events-none absolute top-2.5 right-2.5 flex h-[26px] w-[26px] items-center justify-center rounded-[8px] bg-black/42 text-white/92 ring-1 ring-white/15 backdrop-blur-xl transition-all duration-200 group-hover:scale-90 group-hover:opacity-0"
+              className="archive-hidden-indicator pointer-events-none absolute top-3 right-3 flex h-6 w-6 items-center justify-center rounded-[8px] bg-black/42 text-white/92 ring-1 ring-white/15 backdrop-blur-xl transition-all duration-200 group-hover:scale-90 group-hover:opacity-0"
             >
               <Glyph kind="eye-off" className="h-3.5 w-3.5" />
             </span>
@@ -395,7 +395,7 @@ function ArchiveCardImpl({
           {!multiSelectMode && (
             <div
               className={cn(
-                "archive-action-capsule pointer-events-none absolute top-2.5 right-2.5 flex translate-y-[-6px] scale-90 items-center gap-0.5 rounded-[10px] bg-glass/90 p-1 opacity-0 shadow-[0_10px_28px_-6px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.4)] ring-1 ring-fg/10 backdrop-blur-2xl saturate-150 dark:ring-white/10",
+                "archive-action-capsule pointer-events-none absolute top-3 right-3 flex translate-y-[-6px] scale-90 items-center gap-1 rounded-[10px] bg-glass/90 p-1 opacity-0 shadow-[0_10px_28px_-6px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.4)] ring-1 ring-fg/10 backdrop-blur-2xl saturate-150 dark:ring-white/10",
                 "group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:scale-100 group-hover:opacity-100",
               )}
             >
@@ -433,8 +433,8 @@ function ArchiveCardImpl({
           )}
 
           {/* Typography set directly on the image scrim */}
-          <div className="absolute inset-x-0 bottom-0 z-10 px-3.5 pt-10 pb-3">
-            <div className="flex items-baseline justify-between gap-2.5">
+          <div className="absolute inset-x-0 bottom-0 z-10 px-4 pt-10 pb-4">
+            <div className="flex items-baseline justify-between gap-2">
               <h3 className="min-w-0 flex-1 truncate text-[15px] leading-5 font-semibold tracking-[-0.015em] text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.4)]">
                 <Highlighted text={title} query={searchQuery} onDark />
               </h3>
@@ -449,7 +449,7 @@ function ArchiveCardImpl({
               </p>
             ) : null}
 
-            <p className="mt-0.5 truncate text-[12px] leading-4 text-white/78">
+            <p className="mt-1 truncate text-[12px] leading-4 text-white/78">
               <Highlighted text={levelName} query={searchQuery} onDark />
             </p>
           </div>
@@ -476,7 +476,7 @@ function ArchiveCardImpl({
                 itemRefs.current[next]?.focus({ preventScroll: true });
               }
             }}
-            className="fixed z-[500] rounded-[16px] bg-glass/95 p-1.5 text-[12.5px] text-fg shadow-[0_24px_64px_-12px_rgba(0,0,0,0.34),0_4px_16px_-4px_rgba(0,0,0,0.12),inset_0_1px_0_rgba(255,255,255,0.3)] ring-1 ring-fg/10 backdrop-blur-2xl saturate-150"
+            className="fixed z-[500] rounded-[16px] bg-glass/95 p-2 text-[12.5px] text-fg shadow-[0_24px_64px_-12px_rgba(0,0,0,0.34),0_4px_16px_-4px_rgba(0,0,0,0.12),inset_0_1px_0_rgba(255,255,255,0.3)] ring-1 ring-fg/10 backdrop-blur-2xl saturate-150"
           >
             {actionButtons.map((btn, index) => (
               <div key={btn.key}>
@@ -490,7 +490,7 @@ function ArchiveCardImpl({
                   onClick={btn.onClick}
                   onMouseEnter={() => setMenuIndex(index)}
                   className={cn(
-                    "flex w-full items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left text-fg outline-none transition-colors duration-100",
+                    "flex w-full items-center gap-2 rounded-[10px] px-3 py-2 text-left text-fg outline-none transition-colors duration-100",
                     "hover:bg-primary/12 focus-visible:bg-primary/12",
                     btn.key === "delete" ? "hover:bg-danger-soft focus-visible:bg-danger-soft" : "",
                     menuIndex === index && (btn.key === "delete" ? "bg-danger-soft" : "bg-primary/12"),

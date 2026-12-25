@@ -94,17 +94,6 @@
 }
 
 /* Archive Dock chrome: share TitleBarSearch's single-direction Apple ease-out. */
-@keyframes archivePopoverAboveIn {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 6px, 0) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-}
-
 @keyframes archiveDockIn {
   from {
     opacity: 0;

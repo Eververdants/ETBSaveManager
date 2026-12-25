@@ -1,6 +1,7 @@
-import type { CSSProperties } from "react";
 import { useI18n } from "@/i18n/loader";
 import { cn } from "@/lib/utils";
+
+export const FILTER_PANEL_HEIGHT = 164;
 
 const DIFFICULTIES = ["", "easy", "normal", "hard", "nightmare"] as const;
 const VISIBILITIES = [
@@ -9,14 +10,7 @@ const VISIBILITIES = [
   { value: "hidden", key: "archiveSearch.hidden" },
 ] as const;
 
-const POPOVER_SURFACE: CSSProperties = {
-  backgroundColor: "var(--bg-elevated)",
-  border: "1px solid rgba(128, 122, 112, 0.22)",
-  boxShadow: "0 16px 40px -14px rgba(0, 0, 0, 0.24), 0 2px 8px rgba(0, 0, 0, 0.04)",
-};
-
 export interface ArchiveSearchFilterProps {
-  open: boolean;
   archiveDifficulty: string;
   onArchiveDifficultyChange: (value: string) => void;
   visibility: string;
@@ -27,11 +21,10 @@ export interface ArchiveSearchFilterProps {
 }
 
 /**
- * Facet popover anchored above the archive Dock.
- * Selection applies immediately; outside click / Escape dismisses it.
+ * Filter content hosted inside the Dock's single morphing surface.
+ * Uses the same segmented-control grammar as the Dock's density switch.
  */
 export default function ArchiveSearchFilter({
-  open,
   archiveDifficulty,
   onArchiveDifficultyChange,
   visibility,
@@ -42,23 +35,16 @@ export default function ArchiveSearchFilter({
 }: ArchiveSearchFilterProps) {
   const { t } = useI18n();
 
-  if (!open) return null;
-
   return (
-    <div
-      role="dialog"
-      aria-label={t("archiveSearch.filter")}
-      style={POPOVER_SURFACE}
-      className="absolute bottom-[calc(100%+12px)] left-0 z-[160] w-[288px] origin-bottom animate-[archivePopoverAboveIn_0.2s_cubic-bezier(0.32,0.72,0,1)] rounded-[16px] p-3 text-fg"
-    >
-      <div className="mb-3 flex h-6 items-center justify-between pl-0.5">
-        <span className="text-[12.5px] font-semibold tracking-[-0.01em] text-fg">{t("archiveSearch.filter")}</span>
-        <div className="flex items-center gap-1.5">
+    <div style={{ height: FILTER_PANEL_HEIGHT }} className="px-3 pt-3 pb-3 text-fg">
+      <div className="flex h-6 items-center justify-between px-0.5">
+        <span className="text-[11px] font-medium text-fg-tertiary">{t("archiveSearch.difficulty")}</span>
+        <div className="flex items-center gap-1">
           {activeFilterCount > 0 && (
             <button
               type="button"
               onClick={onClearFilters}
-              className="rounded-[10px] px-2 py-1 text-[11.5px] font-medium text-primary transition-colors duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-primary/[0.08]"
+              className="h-6 rounded-[8px] px-1.5 text-[11px] font-medium text-primary transition-colors duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-primary/[0.08]"
             >
               {t("archiveSearch.clearFilters")}
             </button>
@@ -85,11 +71,13 @@ export default function ArchiveSearchFilter({
         </div>
       </div>
 
-      <div className="mb-2 px-0.5 text-[11px] font-medium text-fg-tertiary">{t("archiveSearch.difficulty")}</div>
-      <div className="flex flex-wrap gap-1.5">
+      <div
+        className="mt-2 grid h-9 grid-cols-5 gap-0.5 rounded-[10px] bg-fg/[0.05] p-[2px]"
+        role="group"
+        aria-label={t("archiveSearch.difficulty")}
+      >
         {DIFFICULTIES.map((value) => {
           const selected = archiveDifficulty === value;
-          const label = value ? t(`createArchive.difficultyLevels.${value}`) : t("archiveSearch.all");
           return (
             <button
               key={value || "all"}
@@ -97,20 +85,26 @@ export default function ArchiveSearchFilter({
               aria-pressed={selected}
               onClick={() => onArchiveDifficultyChange(value)}
               className={cn(
-                "h-8 rounded-[10px] px-2.5 text-[12px] font-medium transition-[background-color,color,box-shadow] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)]",
+                "h-8 rounded-[8px] px-0.5 text-[12px] font-medium whitespace-nowrap transition-[background-color,color,box-shadow] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)]",
                 selected
-                  ? "bg-primary/[0.12] text-primary ring-1 ring-primary/20"
-                  : "bg-fg/[0.045] text-fg-secondary hover:bg-fg/[0.08] hover:text-fg",
+                  ? "bg-elevated text-fg shadow-[0_1px_3px_rgba(0,0,0,0.12)]"
+                  : "text-fg-secondary hover:text-fg",
               )}
             >
-              {label}
+              {value ? t(`createArchive.difficultyLevels.${value}`) : t("archiveSearch.all")}
             </button>
           );
         })}
       </div>
 
-      <div className="mt-4 mb-2 px-0.5 text-[11px] font-medium text-fg-tertiary">{t("archiveSearch.status")}</div>
-      <div className="grid grid-cols-3 rounded-[10px] bg-fg/[0.05] p-0.5">
+      <div className="mt-3 flex h-4 items-center px-0.5 text-[11px] leading-4 font-medium text-fg-tertiary">
+        {t("archiveSearch.status")}
+      </div>
+      <div
+        className="mt-2 grid h-9 grid-cols-3 gap-0.5 rounded-[10px] bg-fg/[0.05] p-[2px]"
+        role="group"
+        aria-label={t("archiveSearch.status")}
+      >
         {VISIBILITIES.map((item) => {
           const selected = visibility === item.value;
           return (
@@ -120,7 +114,7 @@ export default function ArchiveSearchFilter({
               aria-pressed={selected}
               onClick={() => onVisibilityChange(item.value)}
               className={cn(
-                "h-7 rounded-[8px] text-[12px] font-medium transition-[background-color,color,box-shadow] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)]",
+                "h-8 rounded-[8px] text-[12px] font-medium transition-[background-color,color,box-shadow] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)]",
                 selected
                   ? "bg-elevated text-fg shadow-[0_1px_3px_rgba(0,0,0,0.12)]"
                   : "text-fg-secondary hover:text-fg",

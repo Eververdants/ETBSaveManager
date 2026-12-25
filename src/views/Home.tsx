@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useArchiveStore } from "@/stores/archiveStore";
+import { useAppStore } from "@/stores/appStore";
 import { useUndoStore } from "@/stores/undoStore";
 import { tauriArchiveAdapter } from "@/adapters/tauri/archiveAdapter";
 import { useI18n } from "@/i18n/loader";
@@ -13,6 +14,7 @@ import FloatingActionButton, {
   type ArchiveSortMode,
 } from "@/components/feature/FloatingActionButton";
 import SidebarGlyph from "@/components/layout/SidebarGlyph";
+import { SIDEBAR_LAYOUT } from "@/components/layout/chromeLayout";
 import { ConfirmModal } from "@/components/ui/EmptyState";
 import BaseModal from "@/components/ui/BaseModal";
 import Icon from "@/components/ui/Icon";
@@ -95,6 +97,7 @@ export default function Home() {
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [showBatchConfirm, setShowBatchConfirm] = useState(false);
   const [isBatchDeleting, setIsBatchDeleting] = useState(false);
+  const [isBatchVisibility, setIsBatchVisibility] = useState(false);
   const [batchProgress, setBatchProgress] = useState({ current: 0, total: 0, name: "" });
   const togglingRef = useRef<Set<string>>(new Set());
 
@@ -151,6 +154,10 @@ export default function Home() {
   }, [archives, archiveDifficulty, visibility, sortBy, t]);
 
   const isAllSelected = filtered.length > 0 && filtered.every((a) => selected.has(a.id));
+  const batchTargetVisible = useMemo(() => {
+    const picked = archives.filter((a) => selected.has(a.id));
+    return picked.length > 0 && picked.every((a) => !a.isVisible);
+  }, [archives, selected]);
 
   const gridRef = useRef<HTMLDivElement>(null);
   useFlipLayout(gridRef, [filtered]);
@@ -338,15 +345,40 @@ export default function Home() {
     }
   }, [archives, selected, removeLocal, toast, t, exitMultiSelect]);
 
+  const handleBatchVisibility = useCallback(async () => {
+    if (selected.size === 0 || isBatchVisibility) return;
+    const target = batchTargetVisible;
+    const targets = archives.filter((a) => selected.has(a.id));
+    setIsBatchVisibility(true);
+    let failed = 0;
+    for (const archive of targets) {
+      if (!archive.path) {
+        failed++;
+        continue;
+      }
+      try {
+        const result = await tauriArchiveAdapter.toggleArchiveVisibility(archive.path, archive.name, target);
+        const verified = result.success ? result.data?.isVisible : undefined;
+        if (verified === target) updateVisibility(archive.id, target, archive.path);
+        else failed++;
+      } catch {
+        failed++;
+      }
+    }
+    setIsBatchVisibility(false);
+    exitMultiSelect();
+    if (failed > 0) toast.showError(t("archive.actions.toggleVisibilityFailed"));
+  }, [selected, isBatchVisibility, batchTargetVisible, archives, updateVisibility, exitMultiSelect, toast, t]);
+
   // Escape exits selection mode when no confirmation sheet is open.
   useEffect(() => {
-    if (!multiSelect || showBatchConfirm || archiveToDelete || isBatchDeleting) return;
+    if (!multiSelect || showBatchConfirm || archiveToDelete || isBatchDeleting || isBatchVisibility) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") exitMultiSelect();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [multiSelect, showBatchConfirm, archiveToDelete, isBatchDeleting, exitMultiSelect]);
+  }, [multiSelect, showBatchConfirm, archiveToDelete, isBatchDeleting, isBatchVisibility, exitMultiSelect]);
 
   // Undo/redo shortcuts while on Home
   useEffect(() => {
@@ -371,13 +403,31 @@ export default function Home() {
 
   const progressPercent = batchProgress.total ? Math.round((batchProgress.current / batchProgress.total) * 100) : 0;
 
+  const sidebarVisible = useAppStore((s) => s.sidebarVisible);
+  const sidebarPinned = useAppStore((s) => s.sidebarPinned);
+  const sidebarOffset = sidebarVisible ? (sidebarPinned ? SIDEBAR_LAYOUT.expanded : SIDEBAR_LAYOUT.collapsed) : 0;
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [scrollable, setScrollable] = useState(false);
+
+  useEffect(() => {
+    const el = rootRef.current;
+    const scroller = el?.closest("main");
+    if (!scroller) return;
+    const check = () => setScrollable(scroller.scrollHeight - scroller.clientHeight > 8);
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(scroller);
+    if (el) ro.observe(el);
+    return () => ro.disconnect();
+  }, [filtered.length, gridDensity]);
+
   const gridClassName =
     gridDensity === "compact"
       ? "relative grid grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-3"
       : "relative grid grid-cols-[repeat(auto-fill,minmax(248px,1fr))] gap-4 sm:gap-5";
 
   return (
-    <div className="flex min-h-full flex-col px-5 pt-5 pb-32 sm:px-6 lg:px-7">
+    <div ref={rootRef} className="flex min-h-full flex-col px-5 pt-5 pb-24 sm:px-6 lg:px-7">
       {/* Active facet context appears only when needed; otherwise the canvas belongs to the cards. */}
       {hasActiveFilters && (
         <div className="mb-4 flex flex-wrap items-center gap-2 px-0.5">
@@ -476,6 +526,20 @@ export default function Home() {
         </div>
       )}
 
+      {/* Soft bottom scroll-edge fade — only shown when content actually scrolls. */}
+      <div
+        aria-hidden="true"
+        style={{
+          left: sidebarOffset,
+          background:
+            "linear-gradient(to top, var(--bg) 12%, color-mix(in srgb, var(--bg) 70%, transparent) 46%, transparent 100%)",
+        }}
+        className={cn(
+          "pointer-events-none fixed right-0 bottom-0 z-[60] h-[76px] transition-[opacity,left] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]",
+          scrollable ? "opacity-100" : "opacity-0",
+        )}
+      />
+
       <FloatingActionButton
         sortBy={sortBy}
         onSortChange={setSortBy}
@@ -489,12 +553,15 @@ export default function Home() {
         multiSelect={multiSelect}
         isAllSelected={isAllSelected}
         selectedCount={selected.size}
+        batchTargetVisible={batchTargetVisible}
         onToggleMultiSelect={multiSelect ? exitMultiSelect : enterMultiSelect}
         onExitMultiSelect={exitMultiSelect}
         onToggleSelectAll={toggleSelectAll}
+        onBatchVisibility={() => void handleBatchVisibility()}
         onBatchDelete={() => setShowBatchConfirm(true)}
         onRefresh={() => void refreshList()}
         refreshing={refreshing}
+        batchOperating={isBatchDeleting || isBatchVisibility}
         onOpenFolder={() => void openFolder()}
       />
 

@@ -86,19 +86,19 @@ export default function Sidebar() {
       >
         <span
           className={cn(
-            "pointer-events-none absolute top-1/2 left-[13px] flex h-[18px] w-[18px] -translate-y-1/2 items-center justify-center transition-colors duration-150",
+            "pointer-events-none absolute top-1/2 left-3 flex h-4 w-4 -translate-y-1/2 items-center justify-center transition-colors duration-150",
             accent ? "text-white" : active ? "text-primary" : "text-fg-tertiary group-hover/item:text-fg-secondary",
           )}
         >
-          <SidebarGlyph name={item.glyph ?? "archives"} strokeWidth={active ? 2 : 1.75} className="h-[16px] w-[16px]" />
+          <SidebarGlyph name={item.glyph ?? "archives"} strokeWidth={active ? 2 : 1.75} className="h-4 w-4" />
         </span>
 
         <span
           aria-hidden={!expanded}
           className={cn(
-            "pointer-events-none absolute inset-y-0 left-[41px] flex items-center overflow-hidden whitespace-nowrap transition-opacity duration-150",
+            "pointer-events-none absolute inset-y-0 left-9 flex items-center overflow-hidden whitespace-nowrap transition-opacity duration-150",
             expanded ? "opacity-100" : "opacity-0",
-            badge !== null ? "right-9" : "right-2.5",
+            badge !== null ? "right-10" : "right-3",
           )}
         >
           <span className="truncate">{label}</span>
@@ -107,7 +107,7 @@ export default function Sidebar() {
           <span
             aria-hidden={!expanded}
             className={cn(
-              "pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full px-1.5 py-px text-center text-[10px] leading-4 font-semibold tabular-nums transition-opacity duration-150",
+              "pointer-events-none absolute top-1/2 right-3 flex h-4 min-w-4 -translate-y-1/2 items-center justify-center rounded-full px-1 text-center text-[10px] leading-none font-semibold tabular-nums transition-opacity duration-150",
               expanded ? "opacity-100" : "opacity-0",
               active ? "bg-primary/15 text-primary" : "bg-fg/[0.07] text-fg-tertiary",
             )}
@@ -148,12 +148,12 @@ export default function Sidebar() {
             src="/app-icon.png"
             alt=""
             draggable={false}
-            className="absolute top-1/2 left-[19px] h-[26px] w-[26px] -translate-y-1/2 rounded-[6px] object-cover shadow-[0_1px_3px_rgba(0,0,0,0.14)] ring-1 ring-fg/10"
+            className="absolute top-1/2 left-5 h-6 w-6 -translate-y-1/2 rounded-[6px] object-cover shadow-[0_1px_3px_rgba(0,0,0,0.14)] ring-1 ring-fg/10"
           />
           <span
             aria-hidden={!expanded}
             className={cn(
-              "pointer-events-none absolute top-1/2 left-[51px] right-3 -translate-y-1/2 truncate text-[12.5px] font-semibold tracking-[-0.01em] text-fg transition-opacity duration-150",
+              "pointer-events-none absolute top-1/2 left-[52px] right-3 -translate-y-1/2 truncate text-[12.5px] font-semibold tracking-[-0.01em] text-fg transition-opacity duration-150",
               expanded ? "opacity-100" : "opacity-0",
             )}
           >
@@ -167,20 +167,20 @@ export default function Sidebar() {
             onClick={() => setPinned(false)}
             title={t("titlebar.collapseSidebar")}
             aria-label={t("titlebar.collapseSidebar")}
-            className="absolute top-1/2 right-3 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-[7px] text-fg-tertiary hover:bg-fg/[0.06] hover:text-fg"
+            className="absolute top-1/2 right-3 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-[7px] text-fg-tertiary hover:bg-fg/[0.06] hover:text-fg"
           >
             <SidebarGlyph name="sidebar" className="h-4 w-4" />
           </button>
         )}
       </div>
 
-      <nav aria-label={t("sidebar.navigation")} className="min-h-0 flex-1 overflow-y-auto px-2.5 pt-2 pb-3">
-        {accentItem && <div className="mb-2">{renderItem(accentItem, true)}</div>}
-        <div className="flex flex-col gap-[2px]">{navItems.map((item) => renderItem(item))}</div>
+      <nav aria-label={t("sidebar.navigation")} className="min-h-0 flex-1 overflow-y-auto px-3 pt-3 pb-3">
+        {accentItem && <div className="mb-3">{renderItem(accentItem, true)}</div>}
+        <div className="flex flex-col gap-1">{navItems.map((item) => renderItem(item))}</div>
       </nav>
 
-      <div className="shrink-0 border-t border-line px-2.5 pt-2 pb-2.5">
-        <div className="flex flex-col gap-[2px]">{systemItems.map((item) => renderItem(item))}</div>
+      <div className="shrink-0 border-t border-line px-3 pt-3 pb-3">
+        <div className="flex flex-col gap-1">{systemItems.map((item) => renderItem(item))}</div>
       </div>
     </aside>
   );

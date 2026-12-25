@@ -132,7 +132,7 @@ export default function TitleBar() {
           CHROME_TRANSITION,
         )}
       >
-        <div data-tauri-drag-region="false" className="flex h-full shrink-0 items-center pl-2.5">
+        <div data-tauri-drag-region="false" className="flex h-full shrink-0 items-center pl-3">
           <button
             type="button"
             onClick={handleToggleSidebar}
@@ -146,16 +146,16 @@ export default function TitleBar() {
           <span aria-hidden className="mx-2 h-4 w-px bg-line" />
         </div>
 
-        <div className="hidden min-w-0 max-w-[190px] shrink truncate text-[13px] font-semibold tracking-[-0.01em] text-fg min-[1120px]:block">
+        <div className="hidden min-w-0 max-w-48 shrink truncate text-[13px] font-semibold tracking-[-0.01em] text-fg min-[1120px]:block">
           {t(resolveTitle(location.pathname))}
         </div>
 
-        <div className="h-full min-w-[12px] flex-1" />
+        <div className="h-full min-w-3 flex-1" />
 
         <div data-tauri-drag-region="false" className="flex h-full shrink-0 items-stretch">
           <button
             type="button"
-            className="titlebar-button flex w-[46px] items-center justify-center rounded-none text-fg-secondary transition-colors duration-150 hover:bg-fg/[0.06] hover:text-fg"
+            className="titlebar-button flex w-12 items-center justify-center rounded-none text-fg-secondary transition-colors duration-150 hover:bg-fg/[0.06] hover:text-fg"
             onClick={() => void appWindow?.minimize().catch(() => {})}
             aria-label={t("titlebar.minimize")}
             title={t("titlebar.minimize")}
@@ -164,7 +164,7 @@ export default function TitleBar() {
           </button>
           <button
             type="button"
-            className="titlebar-button flex w-[46px] items-center justify-center rounded-none text-fg-secondary transition-colors duration-150 hover:bg-fg/[0.06] hover:text-fg"
+            className="titlebar-button flex w-12 items-center justify-center rounded-none text-fg-secondary transition-colors duration-150 hover:bg-fg/[0.06] hover:text-fg"
             onClick={handleToggleMaximize}
             aria-label={isMaximized ? t("titlebar.restore") : t("titlebar.maximize")}
             title={isMaximized ? t("titlebar.restore") : t("titlebar.maximize")}
@@ -173,7 +173,7 @@ export default function TitleBar() {
           </button>
           <button
             type="button"
-            className="titlebar-button flex w-[46px] items-center justify-center rounded-none text-fg-secondary transition-colors duration-150 hover:bg-[#e5484d] hover:text-white"
+            className="titlebar-button flex w-12 items-center justify-center rounded-none text-fg-secondary transition-colors duration-150 hover:bg-[#e5484d] hover:text-white"
             onClick={() => void appWindow?.close().catch(() => {})}
             aria-label={t("titlebar.close")}
             title={t("titlebar.close")}

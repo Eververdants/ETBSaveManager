@@ -1,7 +1,15 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent as ReactMouseEvent,
+  type ReactNode,
+} from "react";
 import { useI18n } from "@/i18n/loader";
 import { useAppStore } from "@/stores/appStore";
-import { CHROME_TRANSITION, SIDEBAR_LAYOUT } from "@/components/layout/chromeLayout";
+import { CHROME_TRANSITION, DOCK_LAYOUT, SIDEBAR_LAYOUT } from "@/components/layout/chromeLayout";
 import ArchiveSearchFilter, { FILTER_PANEL_HEIGHT } from "@/components/archive/ArchiveSearchFilter";
 import { easeChrome } from "@/utils/motion";
 import { cn } from "@/lib/utils";
@@ -155,9 +163,8 @@ function DockIconButton({
 }
 
 const EASE_CHROME_CSS = "cubic-bezier(0.32,0.72,0,1)";
-const DOCK_WIDTH = 388;
-const ROW_HEIGHT = 44;
-const SORT_PANEL_HEIGHT = 124;
+const ROW_HEIGHT = DOCK_LAYOUT.rowHeight;
+const SORT_PANEL_HEIGHT = 120;
 const MORPH_OPEN_MS = 280;
 const MORPH_CLOSE_MS = 200;
 
@@ -166,8 +173,7 @@ const DOCK_SURFACE: CSSProperties = {
   backgroundColor: "var(--bg-elevated)",
   border: "1px solid rgba(128, 122, 112, 0.22)",
   boxShadow: "0 16px 40px -14px rgba(0, 0, 0, 0.24), 0 2px 8px rgba(0, 0, 0, 0.04)",
-  borderRadius: 16,
-  width: DOCK_WIDTH,
+  borderRadius: DOCK_LAYOUT.radius,
 };
 
 interface HeightTween {
@@ -347,11 +353,37 @@ export default function FloatingActionButton({
     sortItemRefs.current[normalized]?.focus({ preventScroll: true });
   };
 
+  /**
+   * The toolbar deliberately shows 4–8px gaps between controls. A click on one
+   * of those gaps (or the row's 8px padding) would otherwise hit a non-button
+   * and do nothing, so route it to the control whose edge is closest.
+   */
+  const handleToolbarGapClick = (event: ReactMouseEvent<HTMLDivElement>) => {
+    if ((event.target as HTMLElement).closest("button")) return;
+    const buttons = Array.from(
+      event.currentTarget.querySelectorAll<HTMLButtonElement>("button"),
+    ).filter((button) => !button.disabled);
+    if (buttons.length === 0) return;
+    const pointerX = event.clientX;
+    let nearest = buttons[0];
+    let nearestDistance = Number.POSITIVE_INFINITY;
+    for (const button of buttons) {
+      const rect = button.getBoundingClientRect();
+      const distance = Math.max(rect.left - pointerX, pointerX - rect.right, 0);
+      if (distance < nearestDistance) {
+        nearestDistance = distance;
+        nearest = button;
+      }
+    }
+    nearest.focus({ preventScroll: true });
+    nearest.click();
+  };
+
   return (
     <div
       style={{ left: sidebarOffset, right: 0 }}
       className={cn(
-        "pointer-events-none fixed bottom-5 z-[85] flex justify-center transition-[left]",
+        "pointer-events-none fixed bottom-4 z-[85] flex justify-center transition-[left]",
         CHROME_TRANSITION,
       )}
     >
@@ -359,20 +391,19 @@ export default function FloatingActionButton({
         ref={dockRef}
         role="toolbar"
         aria-label={t("sidebar.archiveList")}
-        className="pointer-events-auto relative h-[44px] animate-[archiveDockIn_0.3s_cubic-bezier(0.32,0.72,0,1)] shrink-0"
-        style={{ width: DOCK_WIDTH }}
+        className="pointer-events-auto relative h-12 w-max animate-[archiveDockIn_0.3s_cubic-bezier(0.32,0.72,0,1)] shrink-0"
       >
         <div
           ref={surfaceRef}
           style={{ ...DOCK_SURFACE, height: ROW_HEIGHT }}
-          className="absolute bottom-0 left-0 overflow-hidden text-fg"
+          className="absolute inset-x-0 bottom-0 overflow-hidden text-fg"
         >
-          {/* Divider inside the single surface — same inset as TitleBarSearch. */}
+          {/* Divider inside the single surface, aligned with the row's 8px inset. */}
           <div
             aria-hidden="true"
             style={{ bottom: ROW_HEIGHT, transitionTimingFunction: EASE_CHROME_CSS }}
             className={cn(
-              "absolute right-3 left-3 h-px bg-line transition-opacity duration-200",
+              "absolute right-2 left-2 h-px bg-line transition-opacity duration-200",
               openPanel ? "opacity-100" : "opacity-0",
             )}
           />
@@ -423,7 +454,7 @@ export default function FloatingActionButton({
               }
             }}
             className={cn(
-              "absolute right-0 left-0 px-1.5 py-1.5 transition-opacity ease-[cubic-bezier(0.32,0.72,0,1)]",
+              "absolute right-0 left-0 flex flex-col gap-1 p-2 transition-opacity ease-[cubic-bezier(0.32,0.72,0,1)]",
               openPanel === "sort"
                 ? "opacity-100 delay-[50ms] duration-200"
                 : "pointer-events-none opacity-0 delay-0 duration-150",
@@ -453,7 +484,7 @@ export default function FloatingActionButton({
                     sortTriggerRef.current?.focus({ preventScroll: true });
                   }}
                   className={cn(
-                    "mb-0.5 flex h-9 w-full items-center gap-2.5 rounded-[10px] px-2.5 text-left text-[12.5px] transition-colors duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] last:mb-0",
+                    "flex h-8 w-full items-center gap-2 rounded-[10px] px-2 text-left text-[12.5px] transition-colors duration-150 ease-[cubic-bezier(0.32,0.72,0,1)]",
                     selected ? "bg-primary/[0.09] text-fg" : "text-fg-secondary hover:bg-fg/[0.05] hover:text-fg",
                   )}
                 >
@@ -480,19 +511,19 @@ export default function FloatingActionButton({
               );
             })}
           </div>
+        </div>
 
-          {/* Persistent bottom toolbar row — fixed geometry while the surface expands above it. */}
-          <div style={{ height: ROW_HEIGHT }} className="absolute right-0 bottom-0 left-0">
-            {/* Normal mode */}
-            <div
-              aria-hidden={multiSelect}
-              inert={multiSelect}
-              style={{ transitionTimingFunction: EASE_CHROME_CSS }}
-              className={cn(
-                "absolute inset-y-0 right-1.5 left-1.5 flex items-center justify-center gap-3 transition-[opacity,translate] duration-200",
-                multiSelect ? "pointer-events-none -translate-y-1 opacity-0" : "translate-y-0 opacity-100",
-              )}
-            >
+        {/* Persistent bottom toolbar row — in flow so the dock hugs its content. */}
+        <div
+          aria-hidden={multiSelect}
+          inert={multiSelect}
+          onClickCapture={handleToolbarGapClick}
+          style={{ transitionTimingFunction: EASE_CHROME_CSS }}
+          className={cn(
+            "relative flex h-12 w-max cursor-pointer items-center justify-center gap-1 px-2 transition-[opacity,translate] duration-200",
+            multiSelect ? "pointer-events-none -translate-y-1 opacity-0" : "translate-y-0 opacity-100",
+          )}
+        >
               <div className="flex shrink-0 items-center gap-1">
                 <button
                   ref={filterTriggerRef}
@@ -503,7 +534,7 @@ export default function FloatingActionButton({
                   title={t("archiveSearch.filter")}
                   onClick={() => setOpenPanel((panel) => (panel === "filter" ? null : "filter"))}
                   className={cn(
-                    "relative flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-[10px] px-2.5 text-[12px] font-medium whitespace-nowrap transition-[background-color,color,scale] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.97]",
+                    "relative flex h-8 shrink-0 items-center justify-center gap-2 rounded-[10px] px-3 text-[12px] font-medium whitespace-nowrap transition-[background-color,color,scale] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.97]",
                     openPanel === "filter" || activeFilterCount > 0
                       ? "bg-primary/[0.12] text-primary"
                       : "text-fg-secondary hover:bg-fg/[0.06] hover:text-fg",
@@ -533,7 +564,7 @@ export default function FloatingActionButton({
                     }
                   }}
                   className={cn(
-                    "flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-[10px] px-2.5 text-[12px] font-medium whitespace-nowrap transition-[background-color,color] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)]",
+                    "flex h-8 shrink-0 items-center justify-center gap-2 rounded-[10px] px-3 text-[12px] font-medium whitespace-nowrap transition-[background-color,color] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)]",
                     openPanel === "sort"
                       ? "bg-primary/[0.12] text-primary"
                       : sortBy !== "recent"
@@ -546,9 +577,7 @@ export default function FloatingActionButton({
                 </button>
               </div>
 
-              <span aria-hidden="true" className="h-4 w-px shrink-0 bg-line" />
-
-              <div className="flex h-8 shrink-0 items-center rounded-[10px] bg-fg/[0.05] p-[2px]">
+              <div className="flex h-8 shrink-0 items-center gap-1 rounded-[10px] bg-fg/[0.05] p-1">
                 {(
                   [
                     ["comfortable", "archiveSearch.comfortableGrid"],
@@ -563,7 +592,7 @@ export default function FloatingActionButton({
                     aria-pressed={gridDensity === density}
                     onClick={() => onGridDensityChange(density)}
                     className={cn(
-                      "flex h-7 w-8 items-center justify-center rounded-[8px] transition-[background-color,color,box-shadow] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)]",
+                      "flex h-6 w-8 items-center justify-center rounded-[8px] transition-[background-color,color,box-shadow] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)]",
                       gridDensity === density
                         ? "bg-elevated text-fg shadow-[0_1px_3px_rgba(0,0,0,0.12)]"
                         : "text-fg-tertiary hover:text-fg",
@@ -577,9 +606,7 @@ export default function FloatingActionButton({
                 ))}
               </div>
 
-              <span aria-hidden="true" className="h-4 w-px shrink-0 bg-line" />
-
-              <div className="flex shrink-0 items-center gap-0.5">
+              <div className="ml-1 flex shrink-0 items-center gap-1">
                 <DockIconButton
                   glyph="refresh"
                   label={t("floatingButton.refreshList")}
@@ -614,7 +641,7 @@ export default function FloatingActionButton({
               inert={!multiSelect}
               style={{ transitionTimingFunction: EASE_CHROME_CSS }}
               className={cn(
-                "absolute inset-y-0 right-1.5 left-1.5 flex items-center justify-center gap-3 transition-[opacity,translate] duration-200",
+                "absolute inset-y-0 right-2 left-2 flex items-center justify-between gap-2 transition-[opacity,translate] duration-200",
                 multiSelect ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-1 opacity-0",
               )}
             >
@@ -631,27 +658,27 @@ export default function FloatingActionButton({
                 <button
                   type="button"
                   onClick={onToggleSelectAll}
-                  className="h-8 rounded-[10px] px-2.5 text-[12px] font-medium whitespace-nowrap text-fg transition-colors duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-fg/[0.06]"
+                  className="h-8 rounded-[10px] px-2 text-[12px] font-medium whitespace-nowrap text-fg transition-colors duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-fg/[0.06]"
                 >
                   {isAllSelected
                     ? t("archiveSearch.multiSelect.deselectAll")
                     : t("archiveSearch.multiSelect.selectAll")}
                 </button>
-                <span className="px-1 text-[11.5px] whitespace-nowrap tabular-nums text-fg-tertiary">
+                <span className="px-2 text-[11.5px] whitespace-nowrap tabular-nums text-fg-tertiary">
                   {t("archiveSearch.selectedCompact", { count: selectedCount })}
                 </span>
               </div>
 
               <span aria-hidden="true" className="h-4 w-px shrink-0 bg-line" />
 
-              <div className="flex shrink-0 items-center gap-1.5">
+              <div className="flex shrink-0 items-center gap-1">
                 <button
                   type="button"
                   disabled={selectedCount === 0 || batchOperating}
                   aria-label={t(batchTargetVisible ? "archiveSearch.show" : "archiveSearch.hide")}
                   title={t(batchTargetVisible ? "archiveSearch.show" : "archiveSearch.hide")}
                   onClick={onBatchVisibility}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-[10px] bg-fg/[0.07] px-2.5 text-[12px] font-medium text-fg transition-[background-color,scale] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-fg/[0.12] active:scale-[0.98] disabled:opacity-40"
+                  className="inline-flex h-8 items-center gap-2 rounded-[10px] bg-fg/[0.07] px-2 text-[12px] font-medium text-fg transition-[background-color,scale] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-fg/[0.12] active:scale-[0.98] disabled:opacity-40"
                 >
                   <DockGlyph kind={batchTargetVisible ? "eye" : "eye-off"} className="h-4 w-4 text-fg-secondary" />
                   {t(batchTargetVisible ? "archiveSearch.show" : "archiveSearch.hide")}
@@ -663,15 +690,13 @@ export default function FloatingActionButton({
                     setOpenPanel(null);
                     onBatchDelete();
                   }}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-[10px] bg-danger px-3 text-[12px] font-medium text-white transition-[filter,scale] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] hover:brightness-95 active:scale-[0.98] disabled:opacity-35"
+                  className="inline-flex h-8 items-center gap-2 rounded-[10px] bg-danger px-2 text-[12px] font-medium text-white transition-[filter,scale] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] hover:brightness-95 active:scale-[0.98] disabled:opacity-35"
                 >
                   <DockGlyph kind="trash" className="h-3.5 w-3.5" />
                   {t("common.delete")}
                 </button>
               </div>
             </div>
-          </div>
-        </div>
       </div>
     </div>
   );

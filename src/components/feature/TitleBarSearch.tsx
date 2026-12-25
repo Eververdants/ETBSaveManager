@@ -8,20 +8,22 @@ import { getLevelImage } from "@/utils/levelUtils";
 import { searchArchives, splitHighlightSegments, tokenizeSearchQuery } from "@/utils/archiveSearch";
 import { easeChrome } from "@/utils/motion";
 import SidebarGlyph from "@/components/layout/SidebarGlyph";
-import { TITLEBAR_HEIGHT } from "@/components/layout/chromeLayout";
+import { SEARCH_LAYOUT, TITLEBAR_HEIGHT } from "@/components/layout/chromeLayout";
 
-const CLOSED_HEIGHT = 32;
-const ROW_HEIGHT = 44;
+const CLOSED_HEIGHT = SEARCH_LAYOUT.closedHeight;
+const ROW_HEIGHT = SEARCH_LAYOUT.rowHeight;
 const ROW_SCREEN_TOP = (TITLEBAR_HEIGHT - ROW_HEIGHT) / 2;
 const RESULTS_TOP = ROW_SCREEN_TOP + ROW_HEIGHT;
 const CLOSED_TOP = (TITLEBAR_HEIGHT - CLOSED_HEIGHT) / 2;
 const OPEN_TOP = ROW_SCREEN_TOP;
-const CONTENT_INSET = 12; // equal visual inset on all four sides of the capsule
-const RESULTS_BOTTOM_GAP = 6; // matches list bottom padding, so thumbnail gaps match top inset
-const EMPTY_BLOCK_HEIGHT = 200;
-const CLUSTER_WIDTH = 52;
-const OPEN_WIDTH_CSS = "min(540px, calc(100vw - 32px))";
-const MAX_RESULTS = 5;
+const CONTENT_INSET = SEARCH_LAYOUT.contentInset; // equal visual inset on all four sides of the capsule
+const RESULT_ROW_HEIGHT = SEARCH_LAYOUT.resultRowHeight;
+const RESULT_LIST_PADDING = SEARCH_LAYOUT.resultListPadding;
+const RESULT_GAP = SEARCH_LAYOUT.resultGap;
+const EMPTY_INNER_HEIGHT = SEARCH_LAYOUT.emptyInnerHeight;
+const CLUSTER_WIDTH = SEARCH_LAYOUT.clusterWidth;
+const OPEN_WIDTH_CSS = `min(${SEARCH_LAYOUT.maxWidth}px, calc(100vw - 32px))`;
+const MAX_RESULTS = SEARCH_LAYOUT.maxResults;
 const MORPH_OPEN_MS = 320;
 const MORPH_CLOSE_MS = 200;
 
@@ -195,13 +197,13 @@ export default function TitleBarSearch() {
 
     let rafId: number | null = null;
     let vw = window.innerWidth;
-    let closedW = Math.min(248, vw * 0.36);
+    let closedW = Math.min(SEARCH_LAYOUT.closedWidth, vw * 0.36);
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     const applyFrame = () => {
       const p = progress.value;
       const targetH = openHeight.value;
-      const fullW = Math.min(540, vw - 32);
+      const fullW = Math.min(SEARCH_LAYOUT.maxWidth, vw - 32);
       const w = Math.max(32, closedW + (fullW - closedW) * p);
       const h = Math.max(16, CLOSED_HEIGHT + (targetH - CLOSED_HEIGHT) * p);
       const x = (vw - w) / 2;
@@ -220,8 +222,8 @@ export default function TitleBarSearch() {
 
       // Results sit at final centred position and fade in ONLY after enclosed by the outline.
       const capsuleBottom = y + h;
-      const targetLastRowBottom = OPEN_TOP + targetH - RESULTS_BOTTOM_GAP;
-      const reveal = Math.min(1, Math.max(0, (capsuleBottom - targetLastRowBottom) / RESULTS_BOTTOM_GAP));
+      const targetLastRowBottom = OPEN_TOP + targetH - RESULT_LIST_PADDING;
+      const reveal = Math.min(1, Math.max(0, (capsuleBottom - targetLastRowBottom) / RESULT_GAP));
       resultsWrap.style.opacity = String(reveal);
       resultsWrap.style.pointerEvents = reveal > 0.2 && openRef.current ? "auto" : "none";
       resultsWrap.style.transform = `translate3d(${(vw - fullW) / 2}px, 0, 0)`;
@@ -258,7 +260,7 @@ export default function TitleBarSearch() {
 
     const onResize = () => {
       vw = window.innerWidth;
-      closedW = Math.min(248, vw * 0.36);
+      closedW = Math.min(SEARCH_LAYOUT.closedWidth, vw * 0.36);
       applyFrame();
     };
 
@@ -358,9 +360,15 @@ export default function TitleBarSearch() {
   const showSkeleton = loadingData && results.length === 0;
   const tokens = tokenizeSearchQuery(query);
 
-  // Exact height: row(44) + list top/bottom padding(6 + 6) + n*54 + (n-1)*6 = 50 + 60n.
+  // Exact height: row(40) + list padding(8 + 8) + n*56 + (n-1)*8.
   const itemCount = showSkeleton ? MAX_RESULTS : results.length;
-  const openCardHeight = itemCount === 0 ? ROW_HEIGHT + EMPTY_BLOCK_HEIGHT + RESULTS_BOTTOM_GAP : 50 + 60 * itemCount;
+  const openCardHeight =
+    itemCount === 0
+      ? ROW_HEIGHT + EMPTY_INNER_HEIGHT + RESULT_LIST_PADDING * 2
+      : ROW_HEIGHT +
+        RESULT_LIST_PADDING * 2 +
+        RESULT_ROW_HEIGHT * itemCount +
+        RESULT_GAP * (itemCount - 1);
 
   useLayoutEffect(() => {
     controllerRef.current?.setTargetHeight(openCardHeight);
@@ -397,7 +405,8 @@ export default function TitleBarSearch() {
     }
   };
 
-  const closedInitialWidth = typeof window !== "undefined" ? Math.min(248, window.innerWidth * 0.36) : 248;
+  const closedInitialWidth =
+    typeof window !== "undefined" ? Math.min(SEARCH_LAYOUT.closedWidth, window.innerWidth * 0.36) : SEARCH_LAYOUT.closedWidth;
 
   return (
     <>
@@ -421,7 +430,7 @@ export default function TitleBarSearch() {
           ref={surfaceRef}
           aria-hidden="true"
           style={{
-            borderRadius: 16,
+            borderRadius: SEARCH_LAYOUT.radius,
             backgroundColor: "var(--bg-elevated)",
             border: "1px solid rgba(128, 122, 112, 0.22)",
             boxShadow: "0 16px 40px -14px rgba(0, 0, 0, 0.24), 0 2px 8px rgba(0, 0, 0, 0.04)",
@@ -441,7 +450,7 @@ export default function TitleBarSearch() {
         <div
           ref={rowRef}
           style={{ top: ROW_SCREEN_TOP, height: ROW_HEIGHT, width: OPEN_WIDTH_CSS }}
-          className="pointer-events-none fixed left-0 z-10 flex items-center gap-2.5 pr-16 pl-3 will-change-transform"
+          className="pointer-events-none fixed left-0 z-10 flex items-center gap-2 pr-[76px] pl-3 will-change-transform"
         >
           <span
             onClick={() => {
@@ -495,7 +504,7 @@ export default function TitleBarSearch() {
             autoComplete="off"
             className={cn(
               "pointer-events-auto cursor-text bg-transparent text-[13px] font-normal text-fg outline-none placeholder:text-fg-tertiary",
-              open ? "min-w-0 flex-1" : "w-[194px] shrink-0",
+              open ? "min-w-0 flex-1" : "w-[196px] shrink-0",
             )}
           />
         </div>
@@ -507,10 +516,10 @@ export default function TitleBarSearch() {
         >
           <div aria-hidden={!open}>
             {showSkeleton ? (
-              <div className="space-y-1.5 p-1.5" aria-busy="true">
+              <div className="space-y-2 p-2" aria-busy="true">
                 {[0, 1, 2, 3, 4].map((row) => (
-                  <div key={row} className="flex h-[54px] items-center gap-3 rounded-[11px] px-1.5">
-                    <div className="h-10 w-[62px] shrink-0 animate-pulse rounded-[8px] bg-fg/[0.06]" />
+                  <div key={row} className="flex h-14 items-center gap-3 rounded-[11px] px-2">
+                    <div className="h-10 w-16 shrink-0 animate-pulse rounded-[8px] bg-fg/[0.06]" />
                     <div className="flex-1 space-y-2">
                       <div className="h-3 w-2/5 animate-pulse rounded-full bg-fg/[0.07]" />
                       <div className="h-2.5 w-1/4 animate-pulse rounded-full bg-fg/[0.05]" />
@@ -519,22 +528,24 @@ export default function TitleBarSearch() {
                 ))}
               </div>
             ) : results.length === 0 ? (
-              <div
-                style={{ height: EMPTY_BLOCK_HEIGHT }}
-                className="mx-1.5 flex flex-col items-center justify-center gap-2.5 text-fg-tertiary"
-              >
-                <span className="relative flex h-10 w-10 items-center justify-center rounded-full bg-fg/[0.045]">
-                  <SidebarGlyph name="search" strokeWidth={1.6} className="h-5 w-5 opacity-70" />
-                  <span className="absolute h-[1.5px] w-5 rotate-45 rounded-full bg-fg-tertiary" />
-                </span>
-                <p className="text-[12px] text-fg-secondary">{t("archiveSearch.noResults")}</p>
+              <div className="p-2">
+                <div
+                  style={{ height: EMPTY_INNER_HEIGHT }}
+                  className="flex flex-col items-center justify-center gap-3 text-fg-tertiary"
+                >
+                  <span className="relative flex h-10 w-10 items-center justify-center rounded-full bg-fg/[0.045]">
+                    <SidebarGlyph name="search" strokeWidth={1.6} className="h-5 w-5 opacity-70" />
+                    <span className="absolute h-[1.5px] w-5 rotate-45 rounded-full bg-fg-tertiary" />
+                  </span>
+                  <p className="text-[12px] text-fg-secondary">{t("archiveSearch.noResults")}</p>
+                </div>
               </div>
             ) : (
               <div
                 key={open ? "open" : "closed"}
                 id="titlebar-search-listbox"
                 role="listbox"
-                className="space-y-1.5 p-1.5"
+                className="space-y-2 p-2"
               >
                 {results.map((archive, index) => {
                   const active = index === selectedIndex;
@@ -563,13 +574,13 @@ export default function TitleBarSearch() {
                       onClick={() => openArchive(archive)}
                       style={{ animationDelay: `${index * 20}ms`, animationFillMode: "backwards" }}
                       className={cn(
-                        "relative flex h-[54px] w-full animate-[searchResultIn_0.28s_cubic-bezier(0.32,0.72,0,1)] items-center gap-3 overflow-hidden rounded-[11px] px-1.5 text-left transition-colors duration-100",
+                        "relative flex h-14 w-full animate-[searchResultIn_0.28s_cubic-bezier(0.32,0.72,0,1)] items-center gap-3 overflow-hidden rounded-[11px] px-2 text-left transition-colors duration-100",
                         active ? "bg-primary/[0.1]" : "bg-transparent",
                       )}
                     >
-                      {active && <span className="absolute top-3 bottom-3 left-0 w-[3px] rounded-r-full bg-primary" />}
+                      {active && <span className="absolute top-2 bottom-2 left-0 w-[3px] rounded-r-full bg-primary" />}
 
-                      <span className="relative h-10 w-[62px] shrink-0 overflow-hidden rounded-[8px] bg-surface-2 ring-1 ring-fg/[0.07]">
+                      <span className="relative h-10 w-16 shrink-0 overflow-hidden rounded-[8px] bg-surface-2 ring-1 ring-fg/[0.07]">
                         <span className="absolute inset-0 flex items-center justify-center text-fg-tertiary/70">
                           <InlineIcon kind="layers" className="h-4 w-4" />
                         </span>
@@ -587,7 +598,7 @@ export default function TitleBarSearch() {
                       </span>
 
                       <span className="min-w-0 flex-1">
-                        <span className="flex items-center gap-1.5">
+                        <span className="flex items-center gap-1">
                           <span className="truncate text-[13px] font-medium text-fg">
                             <HighlightedText text={title} query={query} />
                           </span>
@@ -597,7 +608,7 @@ export default function TitleBarSearch() {
                             </span>
                           )}
                         </span>
-                        <span className="mt-0.5 flex items-center gap-1.5 text-[11px] text-fg-tertiary">
+                        <span className="mt-1 flex items-center gap-1 text-[11px] text-fg-tertiary">
                           <span className="truncate">
                             <HighlightedText text={levelName} query={query} />
                           </span>
@@ -647,8 +658,8 @@ export default function TitleBarSearch() {
 
         <div
           ref={clusterRef}
-          style={{ top: ROW_SCREEN_TOP + 12, width: CLUSTER_WIDTH }}
-          className="pointer-events-auto fixed left-0 z-20 flex h-5 items-center justify-end gap-1"
+          style={{ top: ROW_SCREEN_TOP, height: ROW_HEIGHT, width: CLUSTER_WIDTH }}
+          className="pointer-events-auto fixed left-0 z-20 flex items-center justify-end gap-1"
         >
           {open && query ? (
             <button
@@ -671,7 +682,7 @@ export default function TitleBarSearch() {
             ref={escRef}
             aria-hidden="true"
             style={{ opacity: 0 }}
-            className="pointer-events-none shrink-0 rounded-[4px] border border-fg/[0.09] bg-fg/[0.035] px-1.5 py-px font-sans text-[9px] leading-tight font-medium text-fg-tertiary"
+            className="pointer-events-none flex h-4 shrink-0 items-center rounded-[4px] border border-fg/[0.09] bg-fg/[0.035] px-1 font-sans text-[9px] leading-none font-medium text-fg-tertiary"
           >
             ESC
           </kbd>

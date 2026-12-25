@@ -4,7 +4,7 @@ import Icon from "@/components/ui/Icon";
 export function MainsaveWarningBanner({ error }: { error?: string | null }) {
   const { t } = useI18n();
   return (
-    <div className="mx-auto mb-4 flex max-w-4xl items-start gap-3 rounded-panel border border-warn/40 bg-warn-soft px-4 py-3 text-sm text-fg">
+    <div className="mb-4 flex w-full items-start gap-3 rounded-[16px] border border-warn/35 bg-warn-soft px-4 py-3 text-sm text-fg">
       <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-pill bg-warn/20 text-warn">
         <Icon icon={["fas", "exclamation-triangle"]} className="h-3.5 w-3.5" />
       </div>

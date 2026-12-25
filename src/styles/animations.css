@@ -93,22 +93,22 @@
   }
 }
 
-@keyframes sortMenuIn {
+/* Archive Dock chrome: share TitleBarSearch's single-direction Apple ease-out. */
+@keyframes archivePopoverAboveIn {
   from {
     opacity: 0;
-    transform: scale(0.92) translateY(-6px);
+    transform: translate3d(0, 6px, 0) scale(0.98);
   }
   to {
     opacity: 1;
-    transform: scale(1) translateY(0);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
-/* Search panel entrance: same spring-like overshoot curve as archive cards. */
-@keyframes searchPanelIn {
+@keyframes archiveDockIn {
   from {
     opacity: 0;
-    transform: translate3d(0, -10px, 0) scale(0.96);
+    transform: translate3d(0, 8px, 0) scale(0.98);
   }
   to {
     opacity: 1;

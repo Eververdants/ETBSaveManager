@@ -7,24 +7,44 @@ import { useI18n } from "@/i18n/loader";
 import { useToast } from "@/hooks/useToast";
 import type { ArchiveData } from "@/types";
 import ArchiveCard from "@/components/archive/ArchiveCard";
-import ArchiveSearchFilter from "@/components/archive/ArchiveSearchFilter";
 import MainsaveWarningBanner from "@/components/archive/MainsaveWarningBanner";
-import EmptyState, { ConfirmModal } from "@/components/ui/EmptyState";
+import FloatingActionButton, {
+  type ArchiveGridDensity,
+  type ArchiveSortMode,
+} from "@/components/feature/FloatingActionButton";
+import SidebarGlyph from "@/components/layout/SidebarGlyph";
+import { ConfirmModal } from "@/components/ui/EmptyState";
 import BaseModal from "@/components/ui/BaseModal";
 import Icon from "@/components/ui/Icon";
-import { scoreArchiveMatch } from "@/utils/archiveSearch";
 import { useFlipLayout } from "@/hooks/useFlipLayout";
 import { cn } from "@/lib/utils";
 
 const FILTER_STORAGE_KEY = "archive-list-filters";
 
-type SortMode = "recent" | "name" | "level";
+type SortMode = ArchiveSortMode;
+type GridDensity = ArchiveGridDensity;
 
 interface StoredFilters {
-  searchQuery?: string;
   selectedArchiveDifficulty?: string;
   selectedVisibility?: string;
   sortBy?: SortMode;
+  gridDensity?: GridDensity;
+}
+
+function ChipCloseIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      className="h-3 w-3"
+      aria-hidden="true"
+    >
+      <path d="m7 7 10 10M17 7 7 17" />
+    </svg>
+  );
 }
 
 function timestampOf(value: string): number {
@@ -56,15 +76,15 @@ export default function Home() {
   const updateVisibility = useArchiveStore((s) => s.updateVisibility);
 
   const saved = useMemo(() => loadFilters(), []);
-  const [searchQuery, setSearchQuery] = useState(saved.searchQuery ?? "");
   const [archiveDifficulty, setArchiveDifficulty] = useState(saved.selectedArchiveDifficulty ?? "");
   const [visibility, setVisibility] = useState(saved.selectedVisibility ?? "");
   const [sortBy, setSortBy] = useState<SortMode>(
     saved.sortBy === "name" || saved.sortBy === "level" ? saved.sortBy : "recent",
   );
-  const [showSearch, setShowSearch] = useState(false);
-  const [showSortMenu, setShowSortMenu] = useState(false);
-  const sortMenuRef = useRef<HTMLDivElement>(null);
+  const [gridDensity, setGridDensity] = useState<GridDensity>(
+    saved.gridDensity === "compact" ? "compact" : "comfortable",
+  );
+  const [refreshing, setRefreshing] = useState(false);
 
   // Delete state
   const [archiveToDelete, setArchiveToDelete] = useState<ArchiveData | null>(null);
@@ -78,41 +98,23 @@ export default function Home() {
   const [batchProgress, setBatchProgress] = useState({ current: 0, total: 0, name: "" });
   const togglingRef = useRef<Set<string>>(new Set());
 
-  const hasActiveFilters = Boolean(searchQuery || archiveDifficulty || visibility);
+  const hasActiveFilters = Boolean(archiveDifficulty || visibility);
 
-  // Persist filters
   useEffect(() => {
     try {
       sessionStorage.setItem(
         FILTER_STORAGE_KEY,
         JSON.stringify({
-          searchQuery,
           selectedArchiveDifficulty: archiveDifficulty,
           selectedVisibility: visibility,
           sortBy,
+          gridDensity,
         }),
       );
     } catch {
       /* ignore */
     }
-  }, [searchQuery, archiveDifficulty, visibility, sortBy]);
-
-  // Close sort popover on outside click / Escape
-  useEffect(() => {
-    if (!showSortMenu) return;
-    const onPointerDown = (e: PointerEvent) => {
-      if (sortMenuRef.current && !sortMenuRef.current.contains(e.target as Node)) setShowSortMenu(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setShowSortMenu(false);
-    };
-    document.addEventListener("pointerdown", onPointerDown, true);
-    document.addEventListener("keydown", onKey, true);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown, true);
-      document.removeEventListener("keydown", onKey, true);
-    };
-  }, [showSortMenu]);
+  }, [archiveDifficulty, visibility, sortBy, gridDensity]);
 
   // Load archives: if the store already has data, refresh silently so the
   // list stays interactive (replaces the old keep-alive fast path).
@@ -126,19 +128,7 @@ export default function Home() {
   }, [loadArchives]);
 
   const filtered = useMemo(() => {
-    const q = searchQuery.trim();
-    const scores = new Map<number, number>();
     const matched = archives.filter((a) => {
-      if (q) {
-        const score = scoreArchiveMatch(a, q.toLowerCase().split(/\s+/).filter(Boolean), {
-          levelName: t(`LevelName_Display.${a.currentLevel}`, a.currentLevel),
-          difficulty: t(`createArchive.difficultyLevels.${a.archiveDifficulty}`, a.archiveDifficulty),
-          difficultyLong: t(`archiveCard.${a.archiveDifficulty}`, a.archiveDifficulty),
-          visibility: t(a.isVisible ? "archiveSearch.visible" : "archiveSearch.hidden"),
-        });
-        if (score === null) return false;
-        scores.set(a.id, score);
-      }
       if (archiveDifficulty && a.archiveDifficulty !== archiveDifficulty) return false;
       if (visibility === "visible" && !a.isVisible) return false;
       if (visibility === "hidden" && a.isVisible) return false;
@@ -149,10 +139,6 @@ export default function Home() {
       (a.displayName || a.name).localeCompare(b.displayName || b.name) || a.name.localeCompare(b.name);
 
     matched.sort((a, b) => {
-      if (q) {
-        const diff = (scores.get(a.id) ?? 0) - (scores.get(b.id) ?? 0);
-        if (diff !== 0) return diff;
-      }
       if (sortBy === "name") return byName(a, b);
       if (sortBy === "level") {
         const la = t(`LevelName_Display.${a.currentLevel}`, a.currentLevel);
@@ -162,7 +148,7 @@ export default function Home() {
       return timestampOf(b.date) - timestampOf(a.date) || byName(a, b);
     });
     return matched;
-  }, [archives, searchQuery, archiveDifficulty, visibility, sortBy, t]);
+  }, [archives, archiveDifficulty, visibility, sortBy, t]);
 
   const isAllSelected = filtered.length > 0 && filtered.every((a) => selected.has(a.id));
 
@@ -170,15 +156,20 @@ export default function Home() {
   useFlipLayout(gridRef, [filtered]);
 
   const clearFilters = useCallback(() => {
-    setSearchQuery("");
     setArchiveDifficulty("");
     setVisibility("");
   }, []);
 
   const refreshList = useCallback(async () => {
-    await loadArchives({ silent: true });
-    toast.showSuccess(t("archiveSearch.refreshed"));
-  }, [loadArchives, toast, t]);
+    if (refreshing) return;
+    setRefreshing(true);
+    try {
+      await loadArchives({ silent: true });
+      toast.showSuccess(t("archiveSearch.refreshed"));
+    } finally {
+      setRefreshing(false);
+    }
+  }, [loadArchives, refreshing, toast, t]);
 
   const openFolder = useCallback(async () => {
     const result = await tauriArchiveAdapter.openSaveGamesFolder();
@@ -347,29 +338,15 @@ export default function Home() {
     }
   }, [archives, selected, removeLocal, toast, t, exitMultiSelect]);
 
-  // FAB + search panel events
+  // Escape exits selection mode when no confirmation sheet is open.
   useEffect(() => {
-    const onFab = (e: Event) => {
-      const action = (e as CustomEvent<{ action: string }>).detail?.action;
-      if (action === "search") setShowSearch((v) => !v);
-      else if (action === "refresh") void refreshList();
-      else if (action === "folder") void openFolder();
-      else if (action === "multi-select") enterMultiSelect();
+    if (!multiSelect || showBatchConfirm || archiveToDelete || isBatchDeleting) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") exitMultiSelect();
     };
-    const onSearchEvent = (e: Event) => {
-      const detail = (e as CustomEvent<{ mode?: string }>).detail;
-      const mode = detail?.mode || "open";
-      if (mode === "toggle") setShowSearch((v) => !v);
-      else if (mode === "close") setShowSearch(false);
-      else setShowSearch(true);
-    };
-    window.addEventListener("fab-action", onFab);
-    window.addEventListener("open-archive-search", onSearchEvent);
-    return () => {
-      window.removeEventListener("fab-action", onFab);
-      window.removeEventListener("open-archive-search", onSearchEvent);
-    };
-  }, [refreshList, openFolder, enterMultiSelect]);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [multiSelect, showBatchConfirm, archiveToDelete, isBatchDeleting, exitMultiSelect]);
 
   // Undo/redo shortcuts while on Home
   useEffect(() => {
@@ -394,160 +371,46 @@ export default function Home() {
 
   const progressPercent = batchProgress.total ? Math.round((batchProgress.current / batchProgress.total) * 100) : 0;
 
+  const gridClassName =
+    gridDensity === "compact"
+      ? "relative grid grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-3"
+      : "relative grid grid-cols-[repeat(auto-fill,minmax(248px,1fr))] gap-4 sm:gap-5";
+
   return (
-    <div className="flex min-h-full flex-col px-6 pt-6 pb-24 lg:px-8">
-      {/* Top bar */}
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-fg">{t("sidebar.archiveList")}</h1>
-          <p className="mt-0.5 text-xs text-fg-secondary">
-            {hasActiveFilters
-              ? t("archiveSearch.found", { count: filtered.length, total: archives.length })
-              : t("archiveSearch.countOnly", { count: archives.length })}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          {/* Sort */}
-          <div ref={sortMenuRef} className="relative">
-            <button
-              type="button"
-              aria-expanded={showSortMenu}
-              aria-haspopup="menu"
-              title={t("archiveSearch.sortBy")}
-              onClick={() => setShowSortMenu((v) => !v)}
-              className="inline-flex h-8 items-center gap-1.5 rounded-pill border border-line bg-surface/70 px-3 text-xs text-fg-secondary transition hover:bg-surface-hover hover:text-fg"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={1.8}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-                className="h-3.5 w-3.5"
-              >
-                <path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4" />
-              </svg>
-              <span>
-                {sortBy === "recent"
-                  ? t("archiveSearch.sortRecent")
-                  : sortBy === "name"
-                    ? t("archiveSearch.sortName")
-                    : t("archiveSearch.sortLevel")}
-              </span>
-            </button>
-            {showSortMenu && (
-              <div
-                role="menu"
-                className="absolute right-0 z-[120] mt-1.5 w-40 origin-top-right animate-[sortMenuIn_0.26s_cubic-bezier(0.2,1.2,0.36,1)] rounded-[16px] bg-glass/95 p-1.5 text-xs text-fg shadow-[0_20px_48px_-12px_rgba(0,0,0,0.26),inset_0_1px_0_rgba(255,255,255,0.25)] ring-1 ring-fg/10 backdrop-blur-2xl saturate-150"
-              >
-                {(
-                  [
-                    ["recent", t("archiveSearch.sortRecent")],
-                    ["name", t("archiveSearch.sortName")],
-                    ["level", t("archiveSearch.sortLevel")],
-                  ] as const
-                ).map(([value, label]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    role="menuitemradio"
-                    aria-checked={sortBy === value}
-                    onClick={() => {
-                      setSortBy(value);
-                      setShowSortMenu(false);
-                    }}
-                    className="flex w-full items-center justify-between rounded-[10px] px-2.5 py-2 text-left transition-colors hover:bg-primary/10"
-                  >
-                    <span>{label}</span>
-                    {sortBy === value && <Icon icon={["fas", "check"]} className="text-[10px] text-primary" />}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Search & filters */}
-          <div
-            className={cn(
-              "inline-flex items-center rounded-pill border transition",
-              hasActiveFilters
-                ? "border-primary/35 bg-primary/[0.08] text-primary"
-                : "border-line bg-surface/70 text-fg-secondary",
-            )}
+    <div className="flex min-h-full flex-col px-5 pt-5 pb-32 sm:px-6 lg:px-7">
+      {/* Active facet context appears only when needed; otherwise the canvas belongs to the cards. */}
+      {hasActiveFilters && (
+        <div className="mb-4 flex flex-wrap items-center gap-2 px-0.5">
+          <span
+            title={t("archiveSearch.found", { count: filtered.length, total: archives.length })}
+            className="mr-1 text-[11.5px] font-medium tabular-nums text-fg-tertiary"
           >
+            <span className="font-semibold text-fg-secondary">{filtered.length}</span>
+            <span className="mx-1 text-fg-disabled">/</span>
+            {archives.length}
+          </span>
+          {archiveDifficulty && (
             <button
               type="button"
-              onClick={() => setShowSearch(true)}
-              title={t("archiveSearch.searchPlaceholder")}
-              className="inline-flex h-8 items-center gap-1.5 rounded-pill pr-3 pl-3 text-xs transition hover:text-fg"
+              onClick={() => setArchiveDifficulty("")}
+              title={t("archiveSearch.clearFilters")}
+              className="inline-flex h-7 items-center gap-2 rounded-[10px] bg-elevated pr-2.5 pl-3 text-[11.5px] font-medium text-fg-secondary shadow-[0_1px_4px_rgba(0,0,0,0.05)] ring-1 ring-fg/[0.08] transition-colors duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] hover:text-fg"
             >
-              <Icon icon={["fas", "search"]} className="text-[10px]" />
-              {t("common.search")}
-            </button>
-            {hasActiveFilters && (
-              <button
-                type="button"
-                onClick={clearFilters}
-                title={t("archiveSearch.clearFilters")}
-                aria-label={t("archiveSearch.clearFilters")}
-                className="flex h-8 w-7 items-center justify-center rounded-pill text-primary/80 transition hover:text-primary"
-              >
-                <Icon icon={["fas", "times"]} className="text-[10px]" />
-              </button>
-            )}
-          </div>
-
-          {!multiSelect && archives.length > 0 && (
-            <button
-              type="button"
-              onClick={enterMultiSelect}
-              title={t("archiveSearch.multiSelect.batchDelete")}
-              className="inline-flex h-8 items-center gap-1.5 rounded-pill border border-line bg-surface/70 px-3 text-xs text-fg-secondary transition hover:bg-surface-hover hover:text-fg"
-            >
-              <Icon icon={["fas", "list"]} className="text-[10px]" />
-              {t("archiveSearch.multiSelect.batchDelete")}
+              <span>{t(`createArchive.difficultyLevels.${archiveDifficulty}`)}</span>
+              <ChipCloseIcon />
             </button>
           )}
-        </div>
-      </div>
-
-      {/* Multi-select toolbar */}
-      {multiSelect && (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-panel border border-line bg-glass px-4 py-3 backdrop-blur-2xl">
-          <div className="flex items-center gap-2">
+          {visibility && (
             <button
               type="button"
-              onClick={exitMultiSelect}
-              className="inline-flex items-center gap-1.5 rounded-pill bg-surface-2 px-3.5 py-1.5 text-xs text-fg transition hover:bg-surface-hover"
+              onClick={() => setVisibility("")}
+              title={t("archiveSearch.clearFilters")}
+              className="inline-flex h-7 items-center gap-2 rounded-[10px] bg-elevated pr-2.5 pl-3 text-[11.5px] font-medium text-fg-secondary shadow-[0_1px_4px_rgba(0,0,0,0.05)] ring-1 ring-fg/[0.08] transition-colors duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] hover:text-fg"
             >
-              <Icon icon={["fas", "arrow-left"]} className="text-[10px]" />
-              {t("archiveSearch.multiSelect.exit")}
+              <span>{t(visibility === "visible" ? "archiveSearch.visible" : "archiveSearch.hidden")}</span>
+              <ChipCloseIcon />
             </button>
-            <button
-              type="button"
-              onClick={toggleSelectAll}
-              className="inline-flex items-center gap-1.5 rounded-pill bg-surface-2 px-3.5 py-1.5 text-xs text-fg transition hover:bg-surface-hover"
-            >
-              <Icon icon={["fas", isAllSelected ? "times" : "check-double"]} className="text-[10px]" />
-              {isAllSelected ? t("archiveSearch.multiSelect.deselectAll") : t("archiveSearch.multiSelect.selectAll")}
-            </button>
-          </div>
-          <div className="flex items-center gap-3">
-            <span className="text-xs text-fg-secondary">
-              {t("archiveSearch.multiSelect.selected", { count: selected.size, total: archives.length })}
-            </span>
-            <button
-              type="button"
-              disabled={selected.size === 0}
-              onClick={() => setShowBatchConfirm(true)}
-              className="inline-flex items-center gap-1.5 rounded-pill bg-danger px-4 py-1.5 text-xs font-medium text-white transition hover:brightness-95 disabled:opacity-40"
-            >
-              <Icon icon={["fas", "trash-alt"]} className="text-[10px]" />
-              {t("archiveSearch.multiSelect.batchDelete")}
-            </button>
-          </div>
+          )}
         </div>
       )}
 
@@ -556,43 +419,54 @@ export default function Home() {
       )}
 
       {loading && !dataLoadComplete ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-3 py-24 text-fg-secondary">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-line border-t-primary" />
-          <span className="text-sm">{t("common.loading")}</span>
+        <div className={gridClassName} aria-busy="true" aria-label={t("common.loading")}>
+          {Array.from({ length: 8 }).map((_, index) => (
+            <div key={index} className="aspect-[16/10] rounded-[16px] bg-fg/[0.045] ring-1 ring-fg/[0.05]" />
+          ))}
         </div>
       ) : filtered.length === 0 ? (
-        <div className="flex flex-1 items-center justify-center py-16">
-          {archives.length === 0 ? (
-            <EmptyState
-              variant="welcome"
-              icon={["fas", "plus"]}
-              title={t("archiveSearch.noArchives")}
-              description={t("archiveSearch.createNewArchive")}
-              actionIcon={["fas", "plus"]}
-              actionText={t("archiveSearch.createArchive")}
-              onAction={() => navigate("/select-create-mode")}
-            />
-          ) : (
-            <EmptyState
-              icon={["fas", "search"]}
-              title={t("archiveSearch.noResults")}
-              description={t("archiveSearch.noMatchingArchives")}
-              hint={t("archiveSearch.adjustSearchOrClearFilters")}
-              actionIcon={["fas", "xmark"]}
-              actionText={t("archiveSearch.clearFilters")}
-              onAction={clearFilters}
-            />
-          )}
+        <div className="flex flex-1 items-center justify-center py-20">
+          <div className="flex flex-col items-center text-center">
+            <span className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-fg/[0.05] text-fg-tertiary ring-1 ring-fg/[0.05]">
+              <SidebarGlyph name="archives" strokeWidth={1.6} className="h-5 w-5" />
+            </span>
+            <p className="text-[14px] font-semibold text-fg">
+              {t(archives.length === 0 ? "archiveSearch.emptyTitle" : "archiveSearch.noResults")}
+            </p>
+            <button
+              type="button"
+              onClick={archives.length === 0 ? () => navigate("/select-create-mode") : clearFilters}
+              className={cn(
+                "mt-4 inline-flex h-9 items-center gap-2 rounded-[10px] px-3.5 text-[12.5px] font-medium transition-[background-color,color,scale] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98]",
+                archives.length === 0
+                  ? "bg-primary text-white shadow-[0_1px_2px_rgba(0,0,0,0.12)] hover:bg-primary-hover"
+                  : "bg-fg/[0.06] text-fg hover:bg-fg/[0.1]",
+              )}
+            >
+              {archives.length === 0 && (
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                  className="h-3.5 w-3.5"
+                  aria-hidden="true"
+                >
+                  <path d="M12 5v14M5 12h14" strokeLinecap="round" />
+                </svg>
+              )}
+              {t(archives.length === 0 ? "archiveSearch.createArchive" : "archiveSearch.clearFilters")}
+            </button>
+          </div>
         </div>
       ) : (
-        <div ref={gridRef} className="relative grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-4">
+        <div ref={gridRef} className={gridClassName}>
           {filtered.map((archive) => (
             <ArchiveCard
               key={`${archive.id}-${archive.path}`}
               archive={archive}
               selected={selected.has(archive.id)}
               multiSelectMode={multiSelect}
-              searchQuery={searchQuery}
               onToggleVisibility={handleToggleVisibility}
               onEdit={handleEdit}
               onDelete={setArchiveToDelete}
@@ -602,19 +476,26 @@ export default function Home() {
         </div>
       )}
 
-      <ArchiveSearchFilter
-        open={showSearch && !loading}
-        searchQuery={searchQuery}
-        onSearchQueryChange={setSearchQuery}
+      <FloatingActionButton
+        sortBy={sortBy}
+        onSortChange={setSortBy}
+        gridDensity={gridDensity}
+        onGridDensityChange={setGridDensity}
         archiveDifficulty={archiveDifficulty}
         onArchiveDifficultyChange={setArchiveDifficulty}
         visibility={visibility}
         onVisibilityChange={setVisibility}
-        hasActiveFilters={hasActiveFilters}
-        resultCount={filtered.length}
-        totalCount={archives.length}
         onClearFilters={clearFilters}
-        onClose={() => setShowSearch(false)}
+        multiSelect={multiSelect}
+        isAllSelected={isAllSelected}
+        selectedCount={selected.size}
+        onToggleMultiSelect={multiSelect ? exitMultiSelect : enterMultiSelect}
+        onExitMultiSelect={exitMultiSelect}
+        onToggleSelectAll={toggleSelectAll}
+        onBatchDelete={() => setShowBatchConfirm(true)}
+        onRefresh={() => void refreshList()}
+        refreshing={refreshing}
+        onOpenFolder={() => void openFolder()}
       />
 
       <ConfirmModal

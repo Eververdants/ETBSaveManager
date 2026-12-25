@@ -6,7 +6,6 @@ import scheduler from "@/services/resourceScheduler";
 import TitleBar from "@/components/layout/TitleBar";
 import Sidebar from "@/components/layout/Sidebar";
 import { SIDEBAR_LAYOUT, TITLEBAR_HEIGHT } from "@/components/layout/chromeLayout";
-import FloatingActionButton from "@/components/feature/FloatingActionButton";
 import PerformanceMonitor from "@/components/system/PerformanceMonitor";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import NotificationPopup from "@/components/ui/NotificationPopup";
@@ -76,7 +75,7 @@ export default function App() {
     if (mainRef.current) mainRef.current.scrollTop = 0;
   }, [location.pathname]);
 
-  // One global search palette on every route; page filters remain in the Home FAB.
+  // One global search palette on every route; list filtering lives in Home's floating dock.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const key = e.key.toLowerCase();
@@ -127,7 +126,6 @@ export default function App() {
           </ErrorBoundary>
         </main>
       </div>
-      <FloatingActionButton />
       <NotificationPopup />
       <PromptPopup />
     </div>

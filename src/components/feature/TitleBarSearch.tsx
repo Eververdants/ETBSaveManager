@@ -6,7 +6,7 @@ import { useArchiveStore } from "@/stores/archiveStore";
 import type { ArchiveData } from "@/types";
 import { getLevelImage } from "@/utils/levelUtils";
 import { searchArchives, splitHighlightSegments, tokenizeSearchQuery } from "@/utils/archiveSearch";
-import { easeInOut } from "@/utils/motion";
+import { easeChrome } from "@/utils/motion";
 import SidebarGlyph from "@/components/layout/SidebarGlyph";
 import { TITLEBAR_HEIGHT } from "@/components/layout/chromeLayout";
 
@@ -22,6 +22,8 @@ const EMPTY_BLOCK_HEIGHT = 200;
 const CLUSTER_WIDTH = 52;
 const OPEN_WIDTH_CSS = "min(540px, calc(100vw - 32px))";
 const MAX_RESULTS = 5;
+const MORPH_OPEN_MS = 320;
+const MORPH_CLOSE_MS = 200;
 
 interface Tween {
   value: number;
@@ -43,13 +45,24 @@ function retarget(tween: Tween, to: number, now: number, duration: number): void
   tween.duration = Math.max(1, duration);
 }
 
+/** Adjusts the destination mid-flight without restarting the easing clock. */
+function updateTarget(tween: Tween, to: number): void {
+  if (tween.duration > 0) {
+    tween.to = to;
+  } else {
+    tween.value = to;
+    tween.from = to;
+    tween.to = to;
+  }
+}
+
 function sampleTween(tween: Tween, now: number): boolean {
   if (tween.duration <= 0 || tween.value === tween.to) {
     tween.value = tween.to;
     return true;
   }
   const t = Math.min(1, Math.max(0, (now - tween.start) / tween.duration));
-  tween.value = tween.from + (tween.to - tween.from) * easeInOut(t);
+  tween.value = tween.from + (tween.to - tween.from) * easeChrome(t);
   if (t >= 1) {
     tween.value = tween.to;
     tween.duration = 0;
@@ -163,8 +176,8 @@ export default function TitleBarSearch() {
     inputRef.current?.blur();
   }, []);
 
-  // Single Apple ease-in-out tween p drives the capsule outline: slow start,
-  // fast middle, slow settle — no bounce, interruptible mid-flight.
+  // Single Apple chrome ease-out (CHROME_TRANSITION) drives the capsule outline:
+  // one-direction deceleration, no S-loop or bounce, interruptible mid-flight.
   // Content layers only ever use pure translate3d + opacity (cached bitmaps).
   useLayoutEffect(() => {
     const surface = surfaceRef.current;
@@ -255,12 +268,16 @@ export default function TitleBarSearch() {
     const controller: MorphController = {
       setOpen: (nextOpen) => {
         const now = performance.now();
-        retarget(progress, nextOpen ? 1 : 0, now, nextOpen ? 380 : 220);
+        const duration = nextOpen ? MORPH_OPEN_MS : MORPH_CLOSE_MS;
+        retarget(progress, nextOpen ? 1 : 0, now, duration);
         retarget(alpha, nextOpen ? 1 : 0, now, nextOpen ? 220 : 150);
         start();
       },
       setTargetHeight: (height) => {
-        retarget(openHeight, height, performance.now(), 300);
+        // Keep the existing easing clock when height changes mid-flight so
+        // width/height never develop a secondary acceleration wave.
+        if (openHeight.duration > 0) updateTarget(openHeight, height);
+        else retarget(openHeight, height, performance.now(), MORPH_OPEN_MS);
         start();
       },
       dispose: () => {
@@ -435,7 +452,7 @@ export default function TitleBarSearch() {
             <span
               aria-hidden="true"
               className={cn(
-                "absolute -inset-1 rounded-full bg-primary/12 transition-opacity duration-[220ms] ease-[cubic-bezier(0.42,0,0.58,1)]",
+                "absolute -inset-1 rounded-full bg-primary/12 transition-opacity duration-[220ms] ease-[cubic-bezier(0.32,0.72,0,1)]",
                 open ? "opacity-100" : "opacity-0",
               )}
             />
@@ -544,9 +561,9 @@ export default function TitleBarSearch() {
                       onMouseDown={(e) => e.preventDefault()}
                       onMouseEnter={() => setActiveIndex(index)}
                       onClick={() => openArchive(archive)}
-                      style={{ animationDelay: `${index * 24}ms`, animationFillMode: "backwards" }}
+                      style={{ animationDelay: `${index * 20}ms`, animationFillMode: "backwards" }}
                       className={cn(
-                        "relative flex h-[54px] w-full animate-[searchResultIn_0.34s_cubic-bezier(0.42,0,0.58,1)] items-center gap-3 overflow-hidden rounded-[11px] px-1.5 text-left transition-colors duration-100",
+                        "relative flex h-[54px] w-full animate-[searchResultIn_0.28s_cubic-bezier(0.32,0.72,0,1)] items-center gap-3 overflow-hidden rounded-[11px] px-1.5 text-left transition-colors duration-100",
                         active ? "bg-primary/[0.1]" : "bg-transparent",
                       )}
                     >

@@ -116,11 +116,11 @@
   }
 }
 
-/* Titlebar search results: staggered Apple ease-in-out reveal (slow-fast-slow, no bounce). */
+/* Titlebar search results: same single-direction chrome ease-out as the capsule. */
 @keyframes searchResultIn {
   from {
     opacity: 0;
-    transform: translate3d(0, 8px, 0) scale(0.98);
+    transform: translate3d(0, 6px, 0) scale(0.985);
   }
   to {
     opacity: 1;

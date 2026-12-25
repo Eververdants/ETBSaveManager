@@ -489,11 +489,11 @@ export default function FloatingActionButton({
               inert={multiSelect}
               style={{ transitionTimingFunction: EASE_CHROME_CSS }}
               className={cn(
-                "absolute inset-y-0 right-1.5 left-1.5 flex items-center justify-between gap-2 transition-[opacity,translate] duration-200",
+                "absolute inset-y-0 right-1.5 left-1.5 flex items-center justify-center gap-4 transition-[opacity,translate] duration-200",
                 multiSelect ? "pointer-events-none -translate-y-1 opacity-0" : "translate-y-0 opacity-100",
               )}
             >
-              <div className="flex min-w-0 items-center gap-1">
+              <div className="flex shrink-0 items-center gap-1.5">
                 <button
                   ref={filterTriggerRef}
                   type="button"
@@ -503,7 +503,7 @@ export default function FloatingActionButton({
                   title={t("archiveSearch.filter")}
                   onClick={() => setOpenPanel((panel) => (panel === "filter" ? null : "filter"))}
                   className={cn(
-                    "flex h-8 shrink-0 items-center gap-1.5 rounded-[10px] px-2 text-[12px] font-medium transition-[background-color,color,scale] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.97]",
+                    "relative flex h-8 w-16 shrink-0 items-center justify-center gap-1.5 rounded-[10px] px-2 text-[12px] font-medium transition-[background-color,color,scale] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.97]",
                     openPanel === "filter" || activeFilterCount > 0
                       ? "bg-primary/[0.12] text-primary"
                       : "text-fg-secondary hover:bg-fg/[0.06] hover:text-fg",
@@ -512,7 +512,7 @@ export default function FloatingActionButton({
                   <DockGlyph kind="filter" className="h-4 w-4 shrink-0" />
                   <span className="whitespace-nowrap">{t("archiveSearch.filter")}</span>
                   {activeFilterCount > 0 && (
-                    <span className="ml-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] leading-none font-semibold text-white">
+                    <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] leading-none font-semibold text-white ring-2 ring-elevated">
                       {activeFilterCount}
                     </span>
                   )}
@@ -533,7 +533,7 @@ export default function FloatingActionButton({
                     }
                   }}
                   className={cn(
-                    "flex h-8 shrink-0 items-center gap-1.5 rounded-[10px] px-2 text-[12px] font-medium transition-[background-color,color] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)]",
+                    "flex h-8 w-[76px] shrink-0 items-center justify-center gap-1.5 rounded-[10px] px-2 text-[12px] font-medium transition-[background-color,color] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)]",
                     openPanel === "sort"
                       ? "bg-primary/[0.12] text-primary"
                       : sortBy !== "recent"
@@ -542,11 +542,11 @@ export default function FloatingActionButton({
                   )}
                 >
                   <DockGlyph kind="sort" className="h-4 w-4 shrink-0" />
-                  <span className="whitespace-nowrap">{sortLabel}</span>
+                  <span className="w-[38px] text-center whitespace-nowrap">{sortLabel}</span>
                 </button>
               </div>
 
-              <div className="flex shrink-0 items-center gap-2">
+              <div className="flex shrink-0 items-center">
                 <div className="flex h-8 items-center rounded-[10px] bg-fg/[0.05] p-[2px]">
                   {(
                     [
@@ -576,7 +576,7 @@ export default function FloatingActionButton({
                   ))}
                 </div>
 
-                <div className="flex items-center gap-0.5 border-l border-line pl-2">
+                <div className="flex items-center gap-0.5">
                   <DockIconButton
                     glyph="refresh"
                     label={t("floatingButton.refreshList")}
@@ -612,7 +612,7 @@ export default function FloatingActionButton({
               inert={!multiSelect}
               style={{ transitionTimingFunction: EASE_CHROME_CSS }}
               className={cn(
-                "absolute inset-y-0 right-1.5 left-1.5 flex items-center justify-between gap-2 transition-[opacity,translate] duration-200",
+                "absolute inset-y-0 right-1.5 left-1.5 flex items-center justify-center gap-4 transition-[opacity,translate] duration-200",
                 multiSelect ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-1 opacity-0",
               )}
             >

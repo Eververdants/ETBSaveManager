@@ -424,13 +424,13 @@ export default function Home() {
   const gridClassName =
     gridDensity === "compact"
       ? "relative grid grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-3"
-      : "relative grid grid-cols-[repeat(auto-fill,minmax(248px,1fr))] gap-4 sm:gap-5";
+      : "relative grid grid-cols-[repeat(auto-fill,minmax(248px,1fr))] gap-4";
 
   return (
-    <div ref={rootRef} className="flex min-h-full flex-col px-5 pt-5 pb-24 sm:px-6 lg:px-7">
+    <div ref={rootRef} className="flex min-h-full flex-col px-6 pt-6 pb-24">
       {/* Active facet context appears only when needed; otherwise the canvas belongs to the cards. */}
       {hasActiveFilters && (
-        <div className="mb-4 flex flex-wrap items-center gap-2 px-0.5">
+        <div className="mb-4 flex flex-wrap items-center gap-2">
           <span
             title={t("archiveSearch.found", { count: filtered.length, total: archives.length })}
             className="mr-1 text-[11.5px] font-medium tabular-nums text-fg-tertiary"
@@ -444,7 +444,7 @@ export default function Home() {
               type="button"
               onClick={() => setArchiveDifficulty("")}
               title={t("archiveSearch.clearFilters")}
-              className="inline-flex h-7 items-center gap-2 rounded-[10px] bg-elevated pr-2.5 pl-3 text-[11.5px] font-medium text-fg-secondary shadow-[0_1px_4px_rgba(0,0,0,0.05)] ring-1 ring-fg/[0.08] transition-colors duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] hover:text-fg"
+              className="inline-flex h-7 items-center gap-2 rounded-[10px] bg-elevated pr-2 pl-3 text-[11.5px] font-medium text-fg-secondary shadow-[0_1px_4px_rgba(0,0,0,0.05)] ring-1 ring-fg/[0.08] transition-colors duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] hover:text-fg"
             >
               <span>{t(`createArchive.difficultyLevels.${archiveDifficulty}`)}</span>
               <ChipCloseIcon />
@@ -455,7 +455,7 @@ export default function Home() {
               type="button"
               onClick={() => setVisibility("")}
               title={t("archiveSearch.clearFilters")}
-              className="inline-flex h-7 items-center gap-2 rounded-[10px] bg-elevated pr-2.5 pl-3 text-[11.5px] font-medium text-fg-secondary shadow-[0_1px_4px_rgba(0,0,0,0.05)] ring-1 ring-fg/[0.08] transition-colors duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] hover:text-fg"
+              className="inline-flex h-7 items-center gap-2 rounded-[10px] bg-elevated pr-2 pl-3 text-[11.5px] font-medium text-fg-secondary shadow-[0_1px_4px_rgba(0,0,0,0.05)] ring-1 ring-fg/[0.08] transition-colors duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] hover:text-fg"
             >
               <span>{t(visibility === "visible" ? "archiveSearch.visible" : "archiveSearch.hidden")}</span>
               <ChipCloseIcon />
@@ -475,7 +475,7 @@ export default function Home() {
           ))}
         </div>
       ) : filtered.length === 0 ? (
-        <div className="flex flex-1 items-center justify-center py-20">
+        <div className="flex flex-1 items-center justify-center py-24">
           <div className="flex flex-col items-center text-center">
             <span className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-fg/[0.05] text-fg-tertiary ring-1 ring-fg/[0.05]">
               <SidebarGlyph name="archives" strokeWidth={1.6} className="h-5 w-5" />
@@ -487,7 +487,7 @@ export default function Home() {
               type="button"
               onClick={archives.length === 0 ? () => navigate("/select-create-mode") : clearFilters}
               className={cn(
-                "mt-4 inline-flex h-9 items-center gap-2 rounded-[10px] px-3.5 text-[12.5px] font-medium transition-[background-color,color,scale] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98]",
+                "mt-4 inline-flex h-9 items-center gap-2 rounded-[10px] px-4 text-[12.5px] font-medium transition-[background-color,color,scale] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98]",
                 archives.length === 0
                   ? "bg-primary text-white shadow-[0_1px_2px_rgba(0,0,0,0.12)] hover:bg-primary-hover"
                   : "bg-fg/[0.06] text-fg hover:bg-fg/[0.1]",
@@ -535,7 +535,7 @@ export default function Home() {
             "linear-gradient(to top, var(--bg) 12%, color-mix(in srgb, var(--bg) 70%, transparent) 46%, transparent 100%)",
         }}
         className={cn(
-          "pointer-events-none fixed right-0 bottom-0 z-[60] h-[76px] transition-[opacity,left] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]",
+          "pointer-events-none fixed right-0 bottom-0 z-[60] h-24 transition-[opacity,left] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]",
           scrollable ? "opacity-100" : "opacity-0",
         )}
       />

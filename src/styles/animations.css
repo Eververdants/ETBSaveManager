@@ -116,7 +116,7 @@
   }
 }
 
-/* Titlebar search results: staggered ease-out reveal (fast launch, long glide, no bounce). */
+/* Titlebar search results: staggered Apple ease-in-out reveal (slow-fast-slow, no bounce). */
 @keyframes searchResultIn {
   from {
     opacity: 0;

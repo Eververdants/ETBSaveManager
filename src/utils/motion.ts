@@ -19,6 +19,8 @@ export const MOTION_SPRING = {
 
 /** Spring-like cubic-bezier curves for compositor-driven CSS entrances. */
 export const MOTION_EASE = {
+  /** Apple UIKit/SwiftUI ease-in-out: slow start, fast middle, slow settle. */
+  inOut: "cubic-bezier(0.42, 0, 0.58, 1)",
   /** Apple ease-out: fast launch, long deceleration, zero overshoot. */
   out: "cubic-bezier(0.22, 1, 0.36, 1)",
   enter: "cubic-bezier(0.22, 1.32, 0.36, 1)",
@@ -71,3 +73,6 @@ export function cubicBezier(x1: number, y1: number, x2: number, y2: number): (t:
 
 /** Same curve as MOTION_EASE.out: pronounced deceleration, no bounce. */
 export const easeOut = cubicBezier(0.22, 1, 0.36, 1);
+
+/** Same curve as MOTION_EASE.inOut: classic Apple slow-fast-slow S-curve. */
+export const easeInOut = cubicBezier(0.42, 0, 0.58, 1);

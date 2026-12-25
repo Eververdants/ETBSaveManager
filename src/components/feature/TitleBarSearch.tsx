@@ -6,7 +6,7 @@ import { useArchiveStore } from "@/stores/archiveStore";
 import type { ArchiveData } from "@/types";
 import { getLevelImage } from "@/utils/levelUtils";
 import { searchArchives, splitHighlightSegments, tokenizeSearchQuery } from "@/utils/archiveSearch";
-import { easeOut } from "@/utils/motion";
+import { easeInOut } from "@/utils/motion";
 import SidebarGlyph from "@/components/layout/SidebarGlyph";
 import { TITLEBAR_HEIGHT } from "@/components/layout/chromeLayout";
 
@@ -49,7 +49,7 @@ function sampleTween(tween: Tween, now: number): boolean {
     return true;
   }
   const t = Math.min(1, Math.max(0, (now - tween.start) / tween.duration));
-  tween.value = tween.from + (tween.to - tween.from) * easeOut(t);
+  tween.value = tween.from + (tween.to - tween.from) * easeInOut(t);
   if (t >= 1) {
     tween.value = tween.to;
     tween.duration = 0;
@@ -163,8 +163,8 @@ export default function TitleBarSearch() {
     inputRef.current?.blur();
   }, []);
 
-  // Single ease-out tween p drives the capsule outline: fast launch, long
-  // deceleration, no bounce — the same easing character as archive cards.
+  // Single Apple ease-in-out tween p drives the capsule outline: slow start,
+  // fast middle, slow settle — no bounce, interruptible mid-flight.
   // Content layers only ever use pure translate3d + opacity (cached bitmaps).
   useLayoutEffect(() => {
     const surface = surfaceRef.current;
@@ -435,7 +435,7 @@ export default function TitleBarSearch() {
             <span
               aria-hidden="true"
               className={cn(
-                "absolute -inset-1 rounded-full bg-primary/12 transition-opacity duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)]",
+                "absolute -inset-1 rounded-full bg-primary/12 transition-opacity duration-[220ms] ease-[cubic-bezier(0.42,0,0.58,1)]",
                 open ? "opacity-100" : "opacity-0",
               )}
             />
@@ -546,7 +546,7 @@ export default function TitleBarSearch() {
                       onClick={() => openArchive(archive)}
                       style={{ animationDelay: `${index * 24}ms`, animationFillMode: "backwards" }}
                       className={cn(
-                        "relative flex h-[54px] w-full animate-[searchResultIn_0.3s_cubic-bezier(0.22,1,0.36,1)] items-center gap-3 overflow-hidden rounded-[11px] px-1.5 text-left transition-colors duration-100",
+                        "relative flex h-[54px] w-full animate-[searchResultIn_0.34s_cubic-bezier(0.42,0,0.58,1)] items-center gap-3 overflow-hidden rounded-[11px] px-1.5 text-left transition-colors duration-100",
                         active ? "bg-primary/[0.1]" : "bg-transparent",
                       )}
                     >

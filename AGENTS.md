@@ -70,6 +70,9 @@ src/
   `bg-canvas`, `bg-surface`, `bg-card`, `text-fg`, `text-fg-secondary`, `text-fg-tertiary`,
   `border-line`, `bg-primary`, `bg-ok-soft` / `text-ok`, `bg-danger-soft` / `text-danger`,
   `rounded-tile` / `rounded-panel` / `rounded-card` / `rounded-sheet` / `rounded-modal` / `rounded-pill`.
+- **Spacing**: everything sits on a 4px grid. Tiers live in `src/components/layout/chromeLayout.ts`
+  (`SPACE`), with semantic roles: page gutter 24, surface padding 16, group gap 12, control padding 8,
+  icon↔label 4–8. Same-level elements share one tier; nested surfaces step down; audit by visible edges.
 - Theme-dependent tokens are declared with `@theme inline` as references to CSS variables defined in
   `src/styles/themes/*.css`. Switching `document.documentElement[data-theme]` updates every utility.
 - Extra themes are lazy loaded via `loadTheme()` in `src/styles/themes/loadTheme.ts`.

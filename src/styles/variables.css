@@ -38,31 +38,46 @@
 
 /* ==========================================
  * 间距系统 (Spacing System)
- * 基于 8px 网格
+ * 4px 基准网格 —— 档位：4 / 8 / 12 / 16 / 20 / 24 / 32 / 40 / 48 / 64
+ *
+ * 1. 同级同档：同一层级、同一类型共用一个档位
+ *    导航行 32 / 行距 4 / 导航内缩 12；内容面板内边距 16；卡片内边距 16；文本行距 4
+ * 2. 由外向内递减：页面 24 → 面板 16 → 组间 12 → 控件 8 → 图标与文字 4
+ * 3. 亲密性：先分组再给间距，组内 8，组间 12–16，页面分区 24–32
+ * 4. 可见留白：只按看得见的边缘核算四边总留白，边框与基线不额外占档
+ *
+ * Tailwind 的 p-1 … p-16 与此表一一对应（1 步 = 4px）。
  * ========================================== */
 :root {
-  /* 基础间距单位 */
-  --space-1: 4px; /* 极小间距 */
-  --space-2: 8px; /* 小间距 */
-  --space-3: 12px; /* 中小间距 */
-  --space-4: 16px; /* 中等间距 */
-  --space-5: 20px; /* 中大间距 */
-  --space-6: 24px; /* 大间距 */
-  --space-8: 32px; /* 特大间距 */
-  --space-10: 40px; /* 超大间距 */
-  --space-12: 48px; /* 极大间距 */
-  --space-16: 64px; /* 最大间距 */
+  /* 基础档位 */
+  --space-1: 4px; /* 图标与文字、徽章内缩 */
+  --space-2: 8px; /* 组内间隙、列表行距 */
+  --space-3: 12px; /* 控件内边距、胶囊内缩 */
+  --space-4: 16px; /* 面板与卡片内边距、组间 */
+  --space-5: 20px;
+  --space-6: 24px; /* 页面边距、分区起手 */
+  --space-8: 32px; /* 页面分区之间 */
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* 语义档位 */
+  --spacing-inline: var(--space-2); /* 8  同组元素之间 */
+  --spacing-control: var(--space-3); /* 12 控件内边距 */
+  --spacing-surface: var(--space-4); /* 16 面板/卡片内边距 */
+  --spacing-group: var(--space-3); /* 12 分组之间（紧凑） */
+  --spacing-section: var(--space-8); /* 32 页面分区之间 */
 
   /* 组件特定间距 */
-  --spacing-component-padding: var(--space-4);
-  --spacing-component-margin: var(--space-4);
-  --spacing-section-gap: var(--space-6);
-  --spacing-list-gap: var(--space-3);
-  --spacing-form-gap: var(--space-4);
-  --spacing-button-padding: var(--space-3) var(--space-4);
-  --spacing-input-padding: var(--space-3);
-  --spacing-card-padding: var(--space-5);
-  --spacing-modal-padding: var(--space-6);
+  --spacing-component-padding: var(--spacing-surface);
+  --spacing-component-margin: var(--spacing-group);
+  --spacing-section-gap: var(--spacing-section);
+  --spacing-list-gap: var(--space-1);
+  --spacing-form-gap: var(--spacing-group);
+  --spacing-button-padding: var(--spacing-control) var(--space-4);
+  --spacing-input-padding: var(--spacing-control);
+  --spacing-card-padding: var(--spacing-surface);
+  --spacing-modal-padding: var(--spacing-surface);
 }
 
 /* ==========================================

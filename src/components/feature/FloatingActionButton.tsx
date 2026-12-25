@@ -489,11 +489,11 @@ export default function FloatingActionButton({
               inert={multiSelect}
               style={{ transitionTimingFunction: EASE_CHROME_CSS }}
               className={cn(
-                "absolute inset-y-0 right-1.5 left-1.5 flex items-center justify-center gap-4 transition-[opacity,translate] duration-200",
+                "absolute inset-y-0 right-1.5 left-1.5 flex items-center justify-center gap-3 transition-[opacity,translate] duration-200",
                 multiSelect ? "pointer-events-none -translate-y-1 opacity-0" : "translate-y-0 opacity-100",
               )}
             >
-              <div className="flex shrink-0 items-center gap-1.5">
+              <div className="flex shrink-0 items-center gap-1">
                 <button
                   ref={filterTriggerRef}
                   type="button"
@@ -503,14 +503,14 @@ export default function FloatingActionButton({
                   title={t("archiveSearch.filter")}
                   onClick={() => setOpenPanel((panel) => (panel === "filter" ? null : "filter"))}
                   className={cn(
-                    "relative flex h-8 w-16 shrink-0 items-center justify-center gap-1.5 rounded-[10px] px-2 text-[12px] font-medium transition-[background-color,color,scale] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.97]",
+                    "relative flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-[10px] px-2.5 text-[12px] font-medium whitespace-nowrap transition-[background-color,color,scale] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.97]",
                     openPanel === "filter" || activeFilterCount > 0
                       ? "bg-primary/[0.12] text-primary"
                       : "text-fg-secondary hover:bg-fg/[0.06] hover:text-fg",
                   )}
                 >
                   <DockGlyph kind="filter" className="h-4 w-4 shrink-0" />
-                  <span className="whitespace-nowrap">{t("archiveSearch.filter")}</span>
+                  <span>{t("archiveSearch.filter")}</span>
                   {activeFilterCount > 0 && (
                     <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] leading-none font-semibold text-white ring-2 ring-elevated">
                       {activeFilterCount}
@@ -533,7 +533,7 @@ export default function FloatingActionButton({
                     }
                   }}
                   className={cn(
-                    "flex h-8 w-[76px] shrink-0 items-center justify-center gap-1.5 rounded-[10px] px-2 text-[12px] font-medium transition-[background-color,color] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)]",
+                    "flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-[10px] px-2.5 text-[12px] font-medium whitespace-nowrap transition-[background-color,color] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)]",
                     openPanel === "sort"
                       ? "bg-primary/[0.12] text-primary"
                       : sortBy !== "recent"
@@ -542,67 +542,69 @@ export default function FloatingActionButton({
                   )}
                 >
                   <DockGlyph kind="sort" className="h-4 w-4 shrink-0" />
-                  <span className="w-[38px] text-center whitespace-nowrap">{sortLabel}</span>
+                  <span>{sortLabel}</span>
                 </button>
               </div>
 
-              <div className="flex shrink-0 items-center">
-                <div className="flex h-8 items-center rounded-[10px] bg-fg/[0.05] p-[2px]">
-                  {(
-                    [
-                      ["comfortable", "archiveSearch.comfortableGrid"],
-                      ["compact", "archiveSearch.compactGrid"],
-                    ] as const
-                  ).map(([density, labelKey]) => (
-                    <button
-                      key={density}
-                      type="button"
-                      aria-label={t(labelKey)}
-                      title={t(labelKey)}
-                      aria-pressed={gridDensity === density}
-                      onClick={() => onGridDensityChange(density)}
-                      className={cn(
-                        "flex h-7 w-8 items-center justify-center rounded-[8px] transition-[background-color,color,box-shadow] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)]",
-                        gridDensity === density
-                          ? "bg-elevated text-fg shadow-[0_1px_3px_rgba(0,0,0,0.12)]"
-                          : "text-fg-tertiary hover:text-fg",
-                      )}
-                    >
-                      <DockGlyph
-                        kind={density === "comfortable" ? "grid-comfortable" : "grid-compact"}
-                        className="h-4 w-4"
-                      />
-                    </button>
-                  ))}
-                </div>
+              <span aria-hidden="true" className="h-4 w-px shrink-0 bg-line" />
 
-                <div className="flex items-center gap-0.5">
-                  <DockIconButton
-                    glyph="refresh"
-                    label={t("floatingButton.refreshList")}
-                    spinning={refreshing}
-                    onClick={() => {
-                      setOpenPanel(null);
-                      onRefresh();
-                    }}
-                  />
-                  <DockIconButton
-                    glyph="folder"
-                    label={t("floatingButton.openFolder")}
-                    onClick={() => {
-                      setOpenPanel(null);
-                      onOpenFolder();
-                    }}
-                  />
-                  <DockIconButton
-                    glyph="select"
-                    label={t("archiveSearch.multiSelect.select")}
-                    onClick={() => {
-                      setOpenPanel(null);
-                      onToggleMultiSelect();
-                    }}
-                  />
-                </div>
+              <div className="flex h-8 shrink-0 items-center rounded-[10px] bg-fg/[0.05] p-[2px]">
+                {(
+                  [
+                    ["comfortable", "archiveSearch.comfortableGrid"],
+                    ["compact", "archiveSearch.compactGrid"],
+                  ] as const
+                ).map(([density, labelKey]) => (
+                  <button
+                    key={density}
+                    type="button"
+                    aria-label={t(labelKey)}
+                    title={t(labelKey)}
+                    aria-pressed={gridDensity === density}
+                    onClick={() => onGridDensityChange(density)}
+                    className={cn(
+                      "flex h-7 w-8 items-center justify-center rounded-[8px] transition-[background-color,color,box-shadow] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)]",
+                      gridDensity === density
+                        ? "bg-elevated text-fg shadow-[0_1px_3px_rgba(0,0,0,0.12)]"
+                        : "text-fg-tertiary hover:text-fg",
+                    )}
+                  >
+                    <DockGlyph
+                      kind={density === "comfortable" ? "grid-comfortable" : "grid-compact"}
+                      className="h-4 w-4"
+                    />
+                  </button>
+                ))}
+              </div>
+
+              <span aria-hidden="true" className="h-4 w-px shrink-0 bg-line" />
+
+              <div className="flex shrink-0 items-center gap-0.5">
+                <DockIconButton
+                  glyph="refresh"
+                  label={t("floatingButton.refreshList")}
+                  spinning={refreshing}
+                  onClick={() => {
+                    setOpenPanel(null);
+                    onRefresh();
+                  }}
+                />
+                <DockIconButton
+                  glyph="folder"
+                  label={t("floatingButton.openFolder")}
+                  onClick={() => {
+                    setOpenPanel(null);
+                    onOpenFolder();
+                  }}
+                />
+                <DockIconButton
+                  glyph="select"
+                  label={t("archiveSearch.multiSelect.select")}
+                  onClick={() => {
+                    setOpenPanel(null);
+                    onToggleMultiSelect();
+                  }}
+                />
               </div>
             </div>
 
@@ -612,11 +614,11 @@ export default function FloatingActionButton({
               inert={!multiSelect}
               style={{ transitionTimingFunction: EASE_CHROME_CSS }}
               className={cn(
-                "absolute inset-y-0 right-1.5 left-1.5 flex items-center justify-center gap-4 transition-[opacity,translate] duration-200",
+                "absolute inset-y-0 right-1.5 left-1.5 flex items-center justify-center gap-3 transition-[opacity,translate] duration-200",
                 multiSelect ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-1 opacity-0",
               )}
             >
-              <div className="flex shrink-0 items-center gap-0.5">
+              <div className="flex shrink-0 items-center gap-1">
                 <button
                   type="button"
                   onClick={onExitMultiSelect}
@@ -629,17 +631,18 @@ export default function FloatingActionButton({
                 <button
                   type="button"
                   onClick={onToggleSelectAll}
-                  className="h-8 rounded-[10px] px-2 text-[12px] font-medium text-fg transition-colors duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-fg/[0.06]"
+                  className="h-8 rounded-[10px] px-2.5 text-[12px] font-medium whitespace-nowrap text-fg transition-colors duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-fg/[0.06]"
                 >
                   {isAllSelected
                     ? t("archiveSearch.multiSelect.deselectAll")
                     : t("archiveSearch.multiSelect.selectAll")}
                 </button>
+                <span className="px-1 text-[11.5px] whitespace-nowrap tabular-nums text-fg-tertiary">
+                  {t("archiveSearch.selectedCompact", { count: selectedCount })}
+                </span>
               </div>
 
-              <span className="shrink-0 text-[11.5px] tabular-nums text-fg-tertiary">
-                {t("archiveSearch.selectedCompact", { count: selectedCount })}
-              </span>
+              <span aria-hidden="true" className="h-4 w-px shrink-0 bg-line" />
 
               <div className="flex shrink-0 items-center gap-1.5">
                 <button

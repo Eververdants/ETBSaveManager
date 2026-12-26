@@ -33,7 +33,7 @@ Vue-free React + Tauri 2.0 (Rust) desktop application. Save manager for "Escape 
 src/
 ├── adapters/tauri/         # Tauri IPC adapters (archiveAdapter, playerAdapter)
 ├── components/
-│   ├── archive/            # ArchiveCard, ArchiveSearchFilter, LevelPicker, MainsaveWarningBanner
+│   ├── archive/            # ArchiveCard, LevelPicker, MainsaveWarningBanner
 │   ├── feature/            # FloatingActionButton, TitleBarSearch, InventoryEditor
 │   ├── layout/             # Unified Sidebar, TitleBar, chromeLayout geometry tokens
 │   ├── modal/              # PromptPopup (global popup host)

@@ -76,10 +76,12 @@ export default function Home() {
   const removeLocal = useArchiveStore((s) => s.removeLocal);
   const restoreLocal = useArchiveStore((s) => s.restoreLocal);
   const updateVisibility = useArchiveStore((s) => s.updateVisibility);
+  const archiveDifficulty = useArchiveStore((s) => s.archiveDifficulty);
+  const visibility = useArchiveStore((s) => s.visibility);
+  const setArchiveDifficulty = useArchiveStore((s) => s.setArchiveDifficulty);
+  const setVisibility = useArchiveStore((s) => s.setVisibility);
 
   const saved = useMemo(() => loadFilters(), []);
-  const [archiveDifficulty, setArchiveDifficulty] = useState(saved.selectedArchiveDifficulty ?? "");
-  const [visibility, setVisibility] = useState(saved.selectedVisibility ?? "");
   const [sortBy, setSortBy] = useState<SortMode>(
     saved.sortBy === "name" || saved.sortBy === "level" ? saved.sortBy : "recent",
   );
@@ -165,7 +167,7 @@ export default function Home() {
   const clearFilters = useCallback(() => {
     setArchiveDifficulty("");
     setVisibility("");
-  }, []);
+  }, [setArchiveDifficulty, setVisibility]);
 
   const refreshList = useCallback(async () => {
     if (refreshing) return;
@@ -545,11 +547,6 @@ export default function Home() {
         onSortChange={setSortBy}
         gridDensity={gridDensity}
         onGridDensityChange={setGridDensity}
-        archiveDifficulty={archiveDifficulty}
-        onArchiveDifficultyChange={setArchiveDifficulty}
-        visibility={visibility}
-        onVisibilityChange={setVisibility}
-        onClearFilters={clearFilters}
         multiSelect={multiSelect}
         isAllSelected={isAllSelected}
         selectedCount={selected.size}

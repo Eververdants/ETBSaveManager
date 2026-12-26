@@ -71,3 +71,52 @@ export function cubicBezier(x1: number, y1: number, x2: number, y2: number): (t:
 
 /** Same curve as MOTION_EASE.chrome / CHROME_TRANSITION. */
 export const easeChrome = cubicBezier(0.32, 0.72, 0, 1);
+
+export type EaseFn = (t: number) => number;
+
+/** Symmetric S-curve for interruptible in-place transitions (zero velocity at both ends). */
+export const easeInOutCubic: EaseFn = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+export interface Tween {
+  value: number;
+  from: number;
+  to: number;
+  start: number;
+  duration: number;
+  ease: EaseFn;
+}
+
+export function createTween(initial: number, ease: EaseFn = easeChrome): Tween {
+  return { value: initial, from: initial, to: initial, start: 0, duration: 0, ease };
+}
+
+/** Interruptible retarget from the current value — no jump when toggled mid-flight. */
+export function retargetTween(tween: Tween, to: number, now: number, duration: number): void {
+  tween.from = tween.value;
+  tween.to = to;
+  tween.start = now;
+  tween.duration = Math.max(1, duration);
+}
+
+/**
+ * Advances EVERY tween on every frame (never short-circuits on the first running tween).
+ * Returns true once all tweens have settled.
+ */
+export function sampleTweensFrame(tweens: readonly Tween[], now: number): boolean {
+  let done = true;
+  for (const tween of tweens) {
+    if (tween.duration <= 0 || tween.value === tween.to) {
+      tween.value = tween.to;
+      continue;
+    }
+    const t = Math.min(1, Math.max(0, (now - tween.start) / tween.duration));
+    tween.value = tween.from + (tween.to - tween.from) * tween.ease(t);
+    if (t >= 1) {
+      tween.value = tween.to;
+      tween.duration = 0;
+    } else {
+      done = false;
+    }
+  }
+  return done;
+}

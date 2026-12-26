@@ -68,6 +68,11 @@ interface ArchiveState {
   loading: boolean;
   dataLoadComplete: boolean;
   mainsaveStatus: MainsaveStatus | null;
+  /** Shared facet filters used by both the titlebar search capsule and Home's card grid. */
+  archiveDifficulty: string;
+  visibility: string;
+  setArchiveDifficulty: (value: string) => void;
+  setVisibility: (value: string) => void;
   load: (opts?: { silent?: boolean }) => Promise<void>;
   refresh: (opts?: { silent?: boolean }) => Promise<void>;
   removeLocal: (archive: ArchiveData) => ArchiveData | null;
@@ -86,11 +91,30 @@ function findIndexByArchive(archives: ArchiveData[], archive: Pick<ArchiveData, 
 
 let loadGeneration = 0;
 
+function loadStoredFacets(): { archiveDifficulty: string; visibility: string } {
+  try {
+    const raw = sessionStorage.getItem("archive-list-filters");
+    if (raw) {
+      const parsed = JSON.parse(raw) as { selectedArchiveDifficulty?: unknown; selectedVisibility?: unknown };
+      return {
+        archiveDifficulty: typeof parsed.selectedArchiveDifficulty === "string" ? parsed.selectedArchiveDifficulty : "",
+        visibility: typeof parsed.selectedVisibility === "string" ? parsed.selectedVisibility : "",
+      };
+    }
+  } catch {
+    /* ignore storage errors */
+  }
+  return { archiveDifficulty: "", visibility: "" };
+}
+
 export const useArchiveStore = create<ArchiveState>((set, get) => ({
   archives: [],
   loading: false,
   dataLoadComplete: false,
   mainsaveStatus: null,
+  ...loadStoredFacets(),
+  setArchiveDifficulty: (value) => set({ archiveDifficulty: value }),
+  setVisibility: (value) => set({ visibility: value }),
 
   load: async (opts = {}) => {
     const { silent = false } = opts;

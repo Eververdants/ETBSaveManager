@@ -10,16 +10,14 @@ import {
 import { useI18n } from "@/i18n/loader";
 import { useAppStore } from "@/stores/appStore";
 import { CHROME_TRANSITION, DOCK_LAYOUT, SIDEBAR_LAYOUT } from "@/components/layout/chromeLayout";
-import ArchiveSearchFilter, { FILTER_PANEL_HEIGHT } from "@/components/archive/ArchiveSearchFilter";
 import { easeChrome } from "@/utils/motion";
 import { cn } from "@/lib/utils";
 
 export type ArchiveSortMode = "recent" | "name" | "level";
 export type ArchiveGridDensity = "comfortable" | "compact";
 
-type PanelKind = "filter" | "sort";
+type PanelKind = "sort";
 type DockGlyphKind =
-  | "filter"
   | "sort"
   | "refresh"
   | "folder"
@@ -36,9 +34,7 @@ type DockGlyphKind =
 
 function DockGlyph({ kind, className }: { kind: DockGlyphKind; className?: string }) {
   let content: ReactNode;
-  if (kind === "filter") {
-    content = <path d="M4 6.5h16M7 12h10M10 17.5h4" />;
-  } else if (kind === "sort") {
+  if (kind === "sort") {
     content = <path d="M7 5v14m0 0-3-3m3 3 3-3M17 19V5m0 0-3 3m3-3 3 3" />;
   } else if (kind === "refresh") {
     content = (
@@ -186,7 +182,6 @@ interface HeightTween {
 
 function targetHeightFor(panel: PanelKind | null): number {
   // +2 accounts for top/bottom 1px borders (absolute children lay out in the padding box).
-  if (panel === "filter") return ROW_HEIGHT + 3 + FILTER_PANEL_HEIGHT;
   if (panel === "sort") return ROW_HEIGHT + 3 + SORT_PANEL_HEIGHT;
   return ROW_HEIGHT;
 }
@@ -196,11 +191,6 @@ export interface FloatingActionButtonProps {
   onSortChange: (value: ArchiveSortMode) => void;
   gridDensity: ArchiveGridDensity;
   onGridDensityChange: (value: ArchiveGridDensity) => void;
-  archiveDifficulty: string;
-  onArchiveDifficultyChange: (value: string) => void;
-  visibility: string;
-  onVisibilityChange: (value: string) => void;
-  onClearFilters: () => void;
   multiSelect: boolean;
   isAllSelected: boolean;
   selectedCount: number;
@@ -220,18 +210,14 @@ export interface FloatingActionButtonProps {
  * Single contextual floating surface for the archive list.
  * Uses TitleBarSearch's material and upward surface-morph model: one outline,
  * one border, one shadow — panels grow out of the surface instead of floating
- * as separate popovers. Never duplicates global search or sidebar creation.
+ * as separate popovers. Difficulty/visibility filtering lives in TitleBarSearch
+ * so list search/filter is not duplicated in two places.
  */
 export default function FloatingActionButton({
   sortBy,
   onSortChange,
   gridDensity,
   onGridDensityChange,
-  archiveDifficulty,
-  onArchiveDifficultyChange,
-  visibility,
-  onVisibilityChange,
-  onClearFilters,
   multiSelect,
   isAllSelected,
   selectedCount,
@@ -250,7 +236,6 @@ export default function FloatingActionButton({
   const dockRef = useRef<HTMLDivElement>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
   const tweenApiRef = useRef<{ retarget: (height: number, duration: number) => void } | null>(null);
-  const filterTriggerRef = useRef<HTMLButtonElement>(null);
   const sortTriggerRef = useRef<HTMLButtonElement>(null);
   const sortItemRefs = useRef<Array<HTMLButtonElement | null>>([null, null, null]);
   const [openPanel, setOpenPanel] = useState<PanelKind | null>(null);
@@ -259,7 +244,6 @@ export default function FloatingActionButton({
   const sidebarPinned = useAppStore((s) => s.sidebarPinned);
   const sidebarOffset = sidebarVisible ? (sidebarPinned ? SIDEBAR_LAYOUT.expanded : SIDEBAR_LAYOUT.collapsed) : 0;
 
-  const activeFilterCount = Number(Boolean(archiveDifficulty)) + Number(Boolean(visibility));
   const sortFullLabel =
     sortBy === "name"
       ? t("archiveSearch.sortName")
@@ -336,9 +320,8 @@ export default function FloatingActionButton({
       if (event.key !== "Escape") return;
       event.preventDefault();
       event.stopPropagation();
-      const trigger = openPanel === "filter" ? filterTriggerRef.current : sortTriggerRef.current;
       setOpenPanel(null);
-      trigger?.focus({ preventScroll: true });
+      sortTriggerRef.current?.focus({ preventScroll: true });
     };
     document.addEventListener("pointerdown", onPointerDown, true);
     document.addEventListener("keydown", onKey, true);
@@ -360,9 +343,9 @@ export default function FloatingActionButton({
    */
   const handleToolbarGapClick = (event: ReactMouseEvent<HTMLDivElement>) => {
     if ((event.target as HTMLElement).closest("button")) return;
-    const buttons = Array.from(
-      event.currentTarget.querySelectorAll<HTMLButtonElement>("button"),
-    ).filter((button) => !button.disabled);
+    const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>("button")).filter(
+      (button) => !button.disabled,
+    );
     if (buttons.length === 0) return;
     const pointerX = event.clientX;
     let nearest = buttons[0];
@@ -407,33 +390,6 @@ export default function FloatingActionButton({
               openPanel ? "opacity-100" : "opacity-0",
             )}
           />
-
-          {/* Filter layer lives inside the surface outline and reveals after it expands. */}
-          <div
-            id="archive-dock-filter-panel"
-            aria-hidden={openPanel !== "filter"}
-            inert={openPanel !== "filter"}
-            style={{ bottom: ROW_HEIGHT + 1, height: FILTER_PANEL_HEIGHT }}
-            className={cn(
-              "absolute right-0 left-0 transition-opacity ease-[cubic-bezier(0.32,0.72,0,1)]",
-              openPanel === "filter"
-                ? "opacity-100 delay-[50ms] duration-200"
-                : "pointer-events-none opacity-0 delay-0 duration-150",
-            )}
-          >
-            <ArchiveSearchFilter
-              archiveDifficulty={archiveDifficulty}
-              onArchiveDifficultyChange={onArchiveDifficultyChange}
-              visibility={visibility}
-              onVisibilityChange={onVisibilityChange}
-              activeFilterCount={activeFilterCount}
-              onClearFilters={onClearFilters}
-              onClose={() => {
-                setOpenPanel(null);
-                filterTriggerRef.current?.focus({ preventScroll: true });
-              }}
-            />
-          </div>
 
           {/* Sort layer shares the exact same surface, crossfading in place. */}
           <div
@@ -524,179 +480,150 @@ export default function FloatingActionButton({
             multiSelect ? "pointer-events-none -translate-y-1 opacity-0" : "translate-y-0 opacity-100",
           )}
         >
-              <div className="flex shrink-0 items-center gap-1">
-                <button
-                  ref={filterTriggerRef}
-                  type="button"
-                  aria-label={t("archiveSearch.filter")}
-                  aria-expanded={openPanel === "filter"}
-                  aria-controls="archive-dock-filter-panel"
-                  title={t("archiveSearch.filter")}
-                  onClick={() => setOpenPanel((panel) => (panel === "filter" ? null : "filter"))}
-                  className={cn(
-                    "relative flex h-8 shrink-0 items-center justify-center gap-2 rounded-[10px] px-3 text-[12px] font-medium whitespace-nowrap transition-[background-color,color,scale] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.97]",
-                    openPanel === "filter" || activeFilterCount > 0
-                      ? "bg-primary/[0.12] text-primary"
-                      : "text-fg-secondary hover:bg-fg/[0.06] hover:text-fg",
-                  )}
-                >
-                  <DockGlyph kind="filter" className="h-4 w-4 shrink-0" />
-                  <span>{t("archiveSearch.filter")}</span>
-                  {activeFilterCount > 0 && (
-                    <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] leading-none font-semibold text-white ring-2 ring-elevated">
-                      {activeFilterCount}
-                    </span>
-                  )}
-                </button>
-
-                <button
-                  ref={sortTriggerRef}
-                  type="button"
-                  aria-label={t("archiveSearch.sortBy")}
-                  aria-expanded={openPanel === "sort"}
-                  aria-controls="archive-dock-sort-panel"
-                  title={`${t("archiveSearch.sortBy")}: ${sortFullLabel}`}
-                  onClick={() => setOpenPanel((panel) => (panel === "sort" ? null : "sort"))}
-                  onKeyDown={(event) => {
-                    if (openPanel === "sort" && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
-                      event.preventDefault();
-                      focusSortItem(event.key === "ArrowDown" ? 0 : 2);
-                    }
-                  }}
-                  className={cn(
-                    "flex h-8 shrink-0 items-center justify-center gap-2 rounded-[10px] px-3 text-[12px] font-medium whitespace-nowrap transition-[background-color,color] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)]",
-                    openPanel === "sort"
-                      ? "bg-primary/[0.12] text-primary"
-                      : sortBy !== "recent"
-                        ? "text-primary hover:bg-primary/[0.08]"
-                        : "text-fg-secondary hover:bg-fg/[0.06] hover:text-fg",
-                  )}
-                >
-                  <DockGlyph kind="sort" className="h-4 w-4 shrink-0" />
-                  <span>{sortLabel}</span>
-                </button>
-              </div>
-
-              <div className="flex h-8 shrink-0 items-center gap-1 rounded-[10px] bg-fg/[0.05] p-1">
-                {(
-                  [
-                    ["comfortable", "archiveSearch.comfortableGrid"],
-                    ["compact", "archiveSearch.compactGrid"],
-                  ] as const
-                ).map(([density, labelKey]) => (
-                  <button
-                    key={density}
-                    type="button"
-                    aria-label={t(labelKey)}
-                    title={t(labelKey)}
-                    aria-pressed={gridDensity === density}
-                    onClick={() => onGridDensityChange(density)}
-                    className={cn(
-                      "flex h-6 w-8 items-center justify-center rounded-[8px] transition-[background-color,color,box-shadow] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)]",
-                      gridDensity === density
-                        ? "bg-elevated text-fg shadow-[0_1px_3px_rgba(0,0,0,0.12)]"
-                        : "text-fg-tertiary hover:text-fg",
-                    )}
-                  >
-                    <DockGlyph
-                      kind={density === "comfortable" ? "grid-comfortable" : "grid-compact"}
-                      className="h-4 w-4"
-                    />
-                  </button>
-                ))}
-              </div>
-
-              <div className="ml-1 flex shrink-0 items-center gap-1">
-                <DockIconButton
-                  glyph="refresh"
-                  label={t("floatingButton.refreshList")}
-                  spinning={refreshing}
-                  onClick={() => {
-                    setOpenPanel(null);
-                    onRefresh();
-                  }}
-                />
-                <DockIconButton
-                  glyph="folder"
-                  label={t("floatingButton.openFolder")}
-                  onClick={() => {
-                    setOpenPanel(null);
-                    onOpenFolder();
-                  }}
-                />
-                <DockIconButton
-                  glyph="select"
-                  label={t("archiveSearch.multiSelect.select")}
-                  onClick={() => {
-                    setOpenPanel(null);
-                    onToggleMultiSelect();
-                  }}
-                />
-              </div>
-            </div>
-
-            {/* Multi-select mode — morphs in place, supports batch visibility and delete. */}
-            <div
-              aria-hidden={!multiSelect}
-              inert={!multiSelect}
-              style={{ transitionTimingFunction: EASE_CHROME_CSS }}
+          <div className="flex shrink-0 items-center gap-1">
+            <button
+              ref={sortTriggerRef}
+              type="button"
+              aria-label={t("archiveSearch.sortBy")}
+              aria-expanded={openPanel === "sort"}
+              aria-controls="archive-dock-sort-panel"
+              title={`${t("archiveSearch.sortBy")}: ${sortFullLabel}`}
+              onClick={() => setOpenPanel((panel) => (panel === "sort" ? null : "sort"))}
+              onKeyDown={(event) => {
+                if (openPanel === "sort" && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+                  event.preventDefault();
+                  focusSortItem(event.key === "ArrowDown" ? 0 : 2);
+                }
+              }}
               className={cn(
-                "absolute inset-y-0 right-2 left-2 flex items-center justify-between gap-2 transition-[opacity,translate] duration-200",
-                multiSelect ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-1 opacity-0",
+                "flex h-8 shrink-0 items-center justify-center gap-2 rounded-[10px] px-3 text-[12px] font-medium whitespace-nowrap transition-[background-color,color] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)]",
+                openPanel === "sort"
+                  ? "bg-primary/[0.12] text-primary"
+                  : sortBy !== "recent"
+                    ? "text-primary hover:bg-primary/[0.08]"
+                    : "text-fg-secondary hover:bg-fg/[0.06] hover:text-fg",
               )}
             >
-              <div className="flex shrink-0 items-center gap-1">
-                <button
-                  type="button"
-                  onClick={onExitMultiSelect}
-                  title={t("common.cancel")}
-                  aria-label={t("common.cancel")}
-                  className="flex h-8 w-8 items-center justify-center rounded-[10px] text-fg-secondary transition-colors duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-fg/[0.06] hover:text-fg"
-                >
-                  <DockGlyph kind="close" className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={onToggleSelectAll}
-                  className="h-8 rounded-[10px] px-2 text-[12px] font-medium whitespace-nowrap text-fg transition-colors duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-fg/[0.06]"
-                >
-                  {isAllSelected
-                    ? t("archiveSearch.multiSelect.deselectAll")
-                    : t("archiveSearch.multiSelect.selectAll")}
-                </button>
-                <span className="px-2 text-[11.5px] whitespace-nowrap tabular-nums text-fg-tertiary">
-                  {t("archiveSearch.selectedCompact", { count: selectedCount })}
-                </span>
-              </div>
+              <DockGlyph kind="sort" className="h-4 w-4 shrink-0" />
+              <span>{sortLabel}</span>
+            </button>
+          </div>
 
-              <span aria-hidden="true" className="h-4 w-px shrink-0 bg-line" />
+          <div className="flex h-8 shrink-0 items-center gap-1 rounded-[10px] bg-fg/[0.05] p-1">
+            {(
+              [
+                ["comfortable", "archiveSearch.comfortableGrid"],
+                ["compact", "archiveSearch.compactGrid"],
+              ] as const
+            ).map(([density, labelKey]) => (
+              <button
+                key={density}
+                type="button"
+                aria-label={t(labelKey)}
+                title={t(labelKey)}
+                aria-pressed={gridDensity === density}
+                onClick={() => onGridDensityChange(density)}
+                className={cn(
+                  "flex h-6 w-8 items-center justify-center rounded-[8px] transition-[background-color,color,box-shadow] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)]",
+                  gridDensity === density
+                    ? "bg-elevated text-fg shadow-[0_1px_3px_rgba(0,0,0,0.12)]"
+                    : "text-fg-tertiary hover:text-fg",
+                )}
+              >
+                <DockGlyph kind={density === "comfortable" ? "grid-comfortable" : "grid-compact"} className="h-4 w-4" />
+              </button>
+            ))}
+          </div>
 
-              <div className="flex shrink-0 items-center gap-1">
-                <button
-                  type="button"
-                  disabled={selectedCount === 0 || batchOperating}
-                  aria-label={t(batchTargetVisible ? "archiveSearch.show" : "archiveSearch.hide")}
-                  title={t(batchTargetVisible ? "archiveSearch.show" : "archiveSearch.hide")}
-                  onClick={onBatchVisibility}
-                  className="inline-flex h-8 items-center gap-2 rounded-[10px] bg-fg/[0.07] px-2 text-[12px] font-medium text-fg transition-[background-color,scale] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-fg/[0.12] active:scale-[0.98] disabled:opacity-40"
-                >
-                  <DockGlyph kind={batchTargetVisible ? "eye" : "eye-off"} className="h-4 w-4 text-fg-secondary" />
-                  {t(batchTargetVisible ? "archiveSearch.show" : "archiveSearch.hide")}
-                </button>
-                <button
-                  type="button"
-                  disabled={selectedCount === 0 || batchOperating}
-                  onClick={() => {
-                    setOpenPanel(null);
-                    onBatchDelete();
-                  }}
-                  className="inline-flex h-8 items-center gap-2 rounded-[10px] bg-danger px-2 text-[12px] font-medium text-white transition-[filter,scale] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] hover:brightness-95 active:scale-[0.98] disabled:opacity-35"
-                >
-                  <DockGlyph kind="trash" className="h-3.5 w-3.5" />
-                  {t("common.delete")}
-                </button>
-              </div>
-            </div>
+          <div className="ml-1 flex shrink-0 items-center gap-1">
+            <DockIconButton
+              glyph="refresh"
+              label={t("floatingButton.refreshList")}
+              spinning={refreshing}
+              onClick={() => {
+                setOpenPanel(null);
+                onRefresh();
+              }}
+            />
+            <DockIconButton
+              glyph="folder"
+              label={t("floatingButton.openFolder")}
+              onClick={() => {
+                setOpenPanel(null);
+                onOpenFolder();
+              }}
+            />
+            <DockIconButton
+              glyph="select"
+              label={t("archiveSearch.multiSelect.select")}
+              onClick={() => {
+                setOpenPanel(null);
+                onToggleMultiSelect();
+              }}
+            />
+          </div>
+        </div>
+
+        {/* Multi-select mode — morphs in place, supports batch visibility and delete. */}
+        <div
+          aria-hidden={!multiSelect}
+          inert={!multiSelect}
+          style={{ transitionTimingFunction: EASE_CHROME_CSS }}
+          className={cn(
+            "absolute inset-y-0 right-2 left-2 flex items-center justify-between gap-2 transition-[opacity,translate] duration-200",
+            multiSelect ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-1 opacity-0",
+          )}
+        >
+          <div className="flex shrink-0 items-center gap-1">
+            <button
+              type="button"
+              onClick={onExitMultiSelect}
+              title={t("common.cancel")}
+              aria-label={t("common.cancel")}
+              className="flex h-8 w-8 items-center justify-center rounded-[10px] text-fg-secondary transition-colors duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-fg/[0.06] hover:text-fg"
+            >
+              <DockGlyph kind="close" className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={onToggleSelectAll}
+              className="h-8 rounded-[10px] px-2 text-[12px] font-medium whitespace-nowrap text-fg transition-colors duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-fg/[0.06]"
+            >
+              {isAllSelected ? t("archiveSearch.multiSelect.deselectAll") : t("archiveSearch.multiSelect.selectAll")}
+            </button>
+            <span className="px-2 text-[11.5px] whitespace-nowrap tabular-nums text-fg-tertiary">
+              {t("archiveSearch.selectedCompact", { count: selectedCount })}
+            </span>
+          </div>
+
+          <span aria-hidden="true" className="h-4 w-px shrink-0 bg-line" />
+
+          <div className="flex shrink-0 items-center gap-1">
+            <button
+              type="button"
+              disabled={selectedCount === 0 || batchOperating}
+              aria-label={t(batchTargetVisible ? "archiveSearch.show" : "archiveSearch.hide")}
+              title={t(batchTargetVisible ? "archiveSearch.show" : "archiveSearch.hide")}
+              onClick={onBatchVisibility}
+              className="inline-flex h-8 items-center gap-2 rounded-[10px] bg-fg/[0.07] px-2 text-[12px] font-medium text-fg transition-[background-color,scale] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-fg/[0.12] active:scale-[0.98] disabled:opacity-40"
+            >
+              <DockGlyph kind={batchTargetVisible ? "eye" : "eye-off"} className="h-4 w-4 text-fg-secondary" />
+              {t(batchTargetVisible ? "archiveSearch.show" : "archiveSearch.hide")}
+            </button>
+            <button
+              type="button"
+              disabled={selectedCount === 0 || batchOperating}
+              onClick={() => {
+                setOpenPanel(null);
+                onBatchDelete();
+              }}
+              className="inline-flex h-8 items-center gap-2 rounded-[10px] bg-danger px-2 text-[12px] font-medium text-white transition-[filter,scale] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] hover:brightness-95 active:scale-[0.98] disabled:opacity-35"
+            >
+              <DockGlyph kind="trash" className="h-3.5 w-3.5" />
+              {t("common.delete")}
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );

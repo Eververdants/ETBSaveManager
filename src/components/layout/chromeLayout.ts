@@ -49,7 +49,7 @@ export const SEARCH_LAYOUT = {
   closedWidth: 248,
   rowHeight: 40,
   contentInset: 12,
-  clusterWidth: 56,
+  clusterWidth: 80,
   resultRowHeight: 56,
   resultListPadding: 8,
   resultGap: 8,

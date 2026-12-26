@@ -1,20 +1,33 @@
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import type { IconProp } from "@fortawesome/fontawesome-svg-core";
+import type { LucideIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 /**
- * Shared Font Awesome icon wrapper.
- * Accepts ["fas", "name"] tuples or "fa-solid fa-name" strings (library lookup).
+ * Shared Lucide icon wrapper.
+ *
+ * `size="1em"` keeps the old `text-*` sizing contract: an icon inherits the
+ * surrounding font size unless a caller passes explicit `h-* w-*` classes.
+ * Lucide is stroke-based, so the default stroke is slightly lighter than 2 to
+ * sit next to the sidebar's custom 1.75px glyphs.
  */
 export function Icon({
-  icon,
+  icon: Glyph,
   className,
   spin,
+  strokeWidth = 1.8,
 }: {
-  icon: IconProp | string | [string, string];
+  icon: LucideIcon;
   className?: string;
   spin?: boolean;
+  strokeWidth?: number;
 }) {
-  return <FontAwesomeIcon icon={icon as IconProp} className={className} spin={spin} />;
+  return (
+    <Glyph
+      size="1em"
+      strokeWidth={strokeWidth}
+      aria-hidden="true"
+      className={cn("shrink-0", spin && "animate-spin", className)}
+    />
+  );
 }
 
 export default Icon;

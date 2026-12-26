@@ -11,7 +11,7 @@ export const topMenuItems: MenuConfig[] = [
   {
     id: 1,
     textKey: "sidebar.archiveList",
-    icon: ["fas", "list"],
+
     glyph: "archives",
     action: "openArchiveList",
     descriptionKey: "archive.listDescription",
@@ -21,7 +21,7 @@ export const topMenuItems: MenuConfig[] = [
   {
     id: 2,
     textKey: "sidebar.createArchive",
-    icon: ["fas", "plus"],
+
     glyph: "create",
     action: "createNewArchive",
     descriptionKey: "archive.createDescription",
@@ -32,7 +32,7 @@ export const topMenuItems: MenuConfig[] = [
   {
     id: 7,
     textKey: "sidebar.mods",
-    icon: ["fas", "puzzle-piece"],
+
     glyph: "mods",
     action: "openMods",
     descriptionKey: "mods.description",
@@ -42,7 +42,7 @@ export const topMenuItems: MenuConfig[] = [
   {
     id: 8,
     textKey: "sidebar.trash",
-    icon: ["fas", "trash-can"],
+
     glyph: "trash",
     action: "openTrash",
     descriptionKey: "archive.trashDescription",
@@ -56,7 +56,7 @@ export const bottomMenuItems: MenuConfig[] = [
   {
     id: 6,
     textKey: "sidebar.settings",
-    icon: ["fas", "gear"],
+
     glyph: "settings",
     action: "openSettings",
     descriptionKey: "settings.description",
@@ -66,7 +66,7 @@ export const bottomMenuItems: MenuConfig[] = [
   {
     id: 5,
     textKey: "sidebar.about",
-    icon: ["fas", "info-circle"],
+
     glyph: "about",
     action: "showAbout",
     descriptionKey: "about.description",

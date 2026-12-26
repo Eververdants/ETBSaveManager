@@ -47,6 +47,13 @@
   --color-info: var(--color-info);
   --color-info-soft: var(--color-info-bg);
   --color-sidebar: var(--sidebar-bg);
+  /*
+   * Sidebar rail surface: the canvas tone stepped toward the foreground.
+   * Mixing against --bg (not --sidebar-bg) keeps it opaque, so the step is the
+   * same visible amount in every theme — light themes darken, dark themes lift —
+   * instead of relying on translucency + a backdrop blur to hint at an edge.
+   */
+  --color-sidebar-surface: color-mix(in srgb, var(--bg) 93%, var(--text-primary) 7%);
   --color-titlebar: var(--titlebar-bg);
   --color-glass: var(--glass-bg);
   --color-overlay: var(--search-overlay-bg);
@@ -56,13 +63,22 @@
   /* Typography */
   --font-sans: -apple-system, BlinkMacSystemFont, "San Francisco", "Segoe UI", "Helvetica Neue", sans-serif;
 
-  /* Radius scale (concentric 8px system) */
-  --radius-tag: 12px;
-  --radius-tile: 20px;
-  --radius-panel: 28px;
-  --radius-card: 36px;
-  --radius-sheet: 44px;
-  --radius-modal: 52px;
+  /* Radius scale — 4px base. The ONLY corner values allowed in components.
+   *
+   *   mark     4   inline marks, kbd caps, ≤20px glyph boxes
+   *   control  8   chips, icon boxes, thumbnails ≤64px, 18–32px controls
+   *   group   12   segmented tracks, action capsules, result rows, medium nests
+   *   surface 16   cards, dock, search capsule/panel, floating menus
+   *   sheet   24   modals, drawers, notifications
+   *   pill  9999   true capsules and circles
+   *
+   * Surfaces that nest flush follow one rule: outer = inner + padding (both
+   * from this scale). Raw `rounded-[Npx]` is banned; see docs/design/radius.md. */
+  --radius-mark: 4px;
+  --radius-control: 8px;
+  --radius-group: 12px;
+  --radius-surface: 16px;
+  --radius-sheet: 24px;
   --radius-pill: 9999px;
 
   /* Shadows */
@@ -112,7 +128,9 @@
   button,
   .btn,
   [role="button"] {
-    border-radius: var(--radius-pill);
+    /* Control radius is the default shape. A capsule must opt in with
+     * `rounded-pill`; rectangular buttons never inherit a pill by accident. */
+    border-radius: var(--radius-control);
     -webkit-user-select: none;
     user-select: none;
     cursor: pointer;
@@ -128,7 +146,7 @@
   input,
   textarea,
   select {
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius-control);
   }
 
   input,
@@ -145,7 +163,7 @@
   mark.search-highlight {
     background: color-mix(in srgb, var(--color-accent) 30%, transparent);
     color: inherit;
-    border-radius: 4px;
+    border-radius: var(--radius-mark);
     padding: 0 2px;
   }
 

@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "tauri": "tauri",
     "typecheck": "tsc --noEmit",
-    "test:unit": "vitest run",
+    "test:unit": "vitest run && node scripts/check-radius.mjs",
     "test:watch": "vitest",
     "sync-version": "node scripts/sync-version.js",
     "lint": "eslint src --ext .ts,.tsx",

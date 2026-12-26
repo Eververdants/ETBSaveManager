@@ -16,10 +16,6 @@ export function tokenizeSearchQuery(query: string): string[] {
   return query.trim().toLowerCase().split(/\s+/).filter(Boolean);
 }
 
-function includesAny(haystacks: string[], needle: string): boolean {
-  return haystacks.some((value) => value.includes(needle));
-}
-
 /**
  * Scores an archive for space-separated AND tokens.
  * Lower scores are better; returns null when any token is unmatched.
@@ -43,11 +39,11 @@ export function scoreArchiveMatch(archive: ArchiveData, tokens: string[], labels
       tokenScore = 0;
     } else if (primaryTitle.startsWith(token) || name.startsWith(token)) {
       tokenScore = 4;
-    } else if (includesAny([primaryTitle, name], token)) {
+    } else if (primaryTitle.includes(token) || name.includes(token)) {
       tokenScore = 10;
-    } else if (includesAny([levelName, levelKey], token)) {
+    } else if (levelName.includes(token) || levelKey.includes(token)) {
       tokenScore = 24;
-    } else if (includesAny([difficulty, difficultyLong], token)) {
+    } else if (difficulty.includes(token) || difficultyLong.includes(token)) {
       tokenScore = 32;
     } else if (visibility && visibility.includes(token)) {
       tokenScore = 40;
@@ -73,17 +69,18 @@ export function searchArchives(
 ): ArchiveData[] {
   const tokens = tokenizeSearchQuery(query);
   if (tokens.length === 0) {
-    return [...archives]
-      .sort((a, b) => timestampOf(b.date) - timestampOf(a.date) || a.name.localeCompare(b.name))
-      .slice(0, limit);
+    // Parse each timestamp once instead of inside the comparator (which runs O(n log n) times).
+    const ranked = archives.map((archive) => ({ archive, time: timestampOf(archive.date) }));
+    ranked.sort((a, b) => b.time - a.time || a.archive.name.localeCompare(b.archive.name));
+    return ranked.slice(0, limit).map((item) => item.archive);
   }
 
-  const scored: Array<{ archive: ArchiveData; score: number }> = [];
+  const scored: Array<{ archive: ArchiveData; score: number; time: number }> = [];
   for (const archive of archives) {
     const score = scoreArchiveMatch(archive, tokens, getLabels(archive));
-    if (score !== null) scored.push({ archive, score });
+    if (score !== null) scored.push({ archive, score, time: timestampOf(archive.date) });
   }
-  scored.sort((a, b) => a.score - b.score || timestampOf(b.archive.date) - timestampOf(a.archive.date));
+  scored.sort((a, b) => a.score - b.score || b.time - a.time);
   return scored.slice(0, limit).map((item) => item.archive);
 }
 

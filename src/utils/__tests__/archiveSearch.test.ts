@@ -48,6 +48,23 @@ describe("archiveSearch", () => {
     expect(searchArchives(list, "   ", labels, 2).map((item) => item.id)).toEqual([3, 2]);
   });
 
+  it("keeps input order for fully tied saves and never mutates the source list", () => {
+    const sameDay = "2026-02-01T00:00:00.000Z";
+    const first = archive(1, { name: "same-save", date: sameDay });
+    const second = archive(2, { name: "same-save", date: sameDay });
+    const list = [first, second];
+
+    expect(searchArchives(list, "", labels).map((item) => item.id)).toEqual([1, 2]);
+    expect(list.map((item) => item.id)).toEqual([1, 2]);
+  });
+
+  it("ranks by match score before save time", () => {
+    const recentWeak = archive(1, { name: "run-hot", currentLevel: "Hotel", date: "2026-03-01T00:00:00.000Z" });
+    const olderStrong = archive(2, { name: "hotel-run", date: "2026-01-01T00:00:00.000Z" });
+
+    expect(searchArchives([recentWeak, olderStrong], "hotel", labels).map((item) => item.id)).toEqual([2, 1]);
+  });
+
   it("highlights literal matches case-insensitively and handles overlapping tokens", () => {
     const parts = splitHighlightSegments("Hotel Party", "party hot");
     expect(parts.filter((p) => p.matched).map((p) => p.text)).toEqual(["Hot", "Party"]);

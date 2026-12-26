@@ -25,15 +25,15 @@
 
 ## Why ETB Save Manager?
 
-Managing save files for *Escape The Backrooms* on Windows can be frustrating — save files are scattered across game directories, indistinguishable by name alone, and prone to accidental overwrites. **ETB Save Manager** solves this by providing a clean, powerful desktop tool that lets you:
+Managing save files for _Escape The Backrooms_ on Windows can be frustrating — save files are scattered across game directories, indistinguishable by name alone, and prone to accidental overwrites. **ETB Save Manager** solves this by providing a clean, powerful desktop tool that lets you:
 
-- **Browse and manage** all your *Escape The Backrooms* save files in one place
+- **Browse and manage** all your _Escape The Backrooms_ save files in one place
 - **Edit player data** — inventory items, sanity, and other UE4 save fields
 - **Create new saves** from scratch or from templates, with full control over game state
 - **Organize** saves with custom names, filtering, and batch operations
 - **Recover deleted saves** with soft-delete and a built-in recycle bin
 
-Whether you are a casual player wanting to keep your progress safe or a power user experimenting with different game states, ETB Save Manager gives you complete control over your *Escape The Backrooms* save data.
+Whether you are a casual player wanting to keep your progress safe or a power user experimenting with different game states, ETB Save Manager gives you complete control over your _Escape The Backrooms_ save data.
 
 ---
 
@@ -69,11 +69,11 @@ Whether you are a casual player wanting to keep your progress safe or a power us
 
 ### 🌐 Internationalization (i18n)
 
-| Language | File |
-|----------|------|
-| English | `en-US` (default) |
-| Simplified Chinese (简体中文) | `zh-CN` |
-| Traditional Chinese (繁體中文) | `zh-TW` |
+| Language                       | File              |
+| ------------------------------ | ----------------- |
+| English                        | `en-US` (default) |
+| Simplified Chinese (简体中文)  | `zh-CN`           |
+| Traditional Chinese (繁體中文) | `zh-TW`           |
 
 > The i18n system is modular — community contributions for additional languages are welcome. Add new locale files to extend support.
 
@@ -131,13 +131,13 @@ npm run tauri build
 
 **Q: Is this an official Fancy Games tool?**
 
-A: No. ETB Save Manager is an **independent, community-built open-source project**. It is not affiliated with, endorsed by, or connected to Fancy Games or the developers of *Escape The Backrooms*.
+A: No. ETB Save Manager is an **independent, community-built open-source project**. It is not affiliated with, endorsed by, or connected to Fancy Games or the developers of _Escape The Backrooms_.
 
 **Q: Will editing save files corrupt my game?**
 
 A: The editor validates data where possible, but modifying save files always carries some risk. **Always back up your original save files** before editing. The app's recycle bin feature provides a safety net — deleted originals can be restored.
 
-**Q: Does this support the latest *Escape The Backrooms* update?**
+**Q: Does this support the latest _Escape The Backrooms_ update?**
 
 A: Yes. When new maps or game updates change the save data format, the tool is updated accordingly. Check the [releases page](https://github.com/Eververdants/ETBSaveManager/releases) for the latest update.
 
@@ -151,33 +151,33 @@ A: Open an issue on the [GitHub issue tracker](https://github.com/Eververdants/E
 
 ### Frontend
 
-| Technology | Version | Purpose |
-|------------|---------|---------|
-| [React](https://react.dev/) | 19.x | UI framework |
-| [TypeScript](https://www.typescriptlang.org/) | 6.x | Type-safe development |
-| [Vite](https://vite.dev/) | 8.x | Build tool and dev server |
-| CSS Custom Properties | — | Dynamic theme system |
-| Built-in i18n store | — | Internationalization (zustand) |
-| [React Router](https://reactrouter.com/) | 7 | SPA routing |
-| [Zustand](https://zustand.docs.pmnd.rs/) | 5 | Global state management |
-| [FontAwesome](https://fontawesome.com/) | 7 | Vector icon library |
-| [Chart.js](https://www.chartjs.org/) | — | Data visualization charts |
-| [vitest](https://vitest.dev/) + [fast-check](https://fast-check.dev/) | — | Unit and property-based testing |
+| Technology                                                            | Version | Purpose                         |
+| --------------------------------------------------------------------- | ------- | ------------------------------- |
+| [React](https://react.dev/)                                           | 19.x    | UI framework                    |
+| [TypeScript](https://www.typescriptlang.org/)                         | 6.x     | Type-safe development           |
+| [Vite](https://vite.dev/)                                             | 8.x     | Build tool and dev server       |
+| CSS Custom Properties                                                 | —       | Dynamic theme system            |
+| Built-in i18n store                                                   | —       | Internationalization (zustand)  |
+| [React Router](https://reactrouter.com/)                              | 7       | SPA routing                     |
+| [Zustand](https://zustand.docs.pmnd.rs/)                              | 5       | Global state management         |
+| [Lucide](https://lucide.dev/)                                         | 1.x     | React icon library              |
+| [Chart.js](https://www.chartjs.org/)                                  | —       | Data visualization charts       |
+| [vitest](https://vitest.dev/) + [fast-check](https://fast-check.dev/) | —       | Unit and property-based testing |
 
 ### Backend (Rust / Tauri)
 
-| Technology | Version | Purpose |
-|------------|---------|---------|
-| [Tauri](https://v2.tauri.app/) | 2.0 | Desktop application framework (Rust + WebView) |
-| [uesave](https://crates.io/crates/uesave) | 0.7.1 | UE4 save file parsing and serialization |
-| [serde](https://serde.rs/) + serde_json | — | Data serialization / deserialization |
-| [tokio](https://tokio.rs/) + [reqwest](https://docs.rs/reqwest/) | — | Async HTTP client (update checks) |
-| [walkdir](https://github.com/BurntSushi/walkdir) + [memmap2](https://docs.rs/memmap2/) | — | Efficient file system traversal and memory-mapped I/O |
-| [rayon](https://github.com/rayon-rs/rayon) | — | Parallel data processing |
-| [chrono](https://github.com/chronotope/chrono) | — | Date and time handling |
-| [uuid](https://github.com/uuid-rs/uuid) | — | Unique identifier generation |
-| [regex](https://github.com/rust-lang/regex) | — | Regular expression pattern matching |
-| [thiserror](https://docs.rs/thiserror/) | — | Ergonomic error type derivation |
+| Technology                                                                             | Version | Purpose                                               |
+| -------------------------------------------------------------------------------------- | ------- | ----------------------------------------------------- |
+| [Tauri](https://v2.tauri.app/)                                                         | 2.0     | Desktop application framework (Rust + WebView)        |
+| [uesave](https://crates.io/crates/uesave)                                              | 0.7.1   | UE4 save file parsing and serialization               |
+| [serde](https://serde.rs/) + serde_json                                                | —       | Data serialization / deserialization                  |
+| [tokio](https://tokio.rs/) + [reqwest](https://docs.rs/reqwest/)                       | —       | Async HTTP client (update checks)                     |
+| [walkdir](https://github.com/BurntSushi/walkdir) + [memmap2](https://docs.rs/memmap2/) | —       | Efficient file system traversal and memory-mapped I/O |
+| [rayon](https://github.com/rayon-rs/rayon)                                             | —       | Parallel data processing                              |
+| [chrono](https://github.com/chronotope/chrono)                                         | —       | Date and time handling                                |
+| [uuid](https://github.com/uuid-rs/uuid)                                                | —       | Unique identifier generation                          |
+| [regex](https://github.com/rust-lang/regex)                                            | —       | Regular expression pattern matching                   |
+| [thiserror](https://docs.rs/thiserror/)                                                | —       | Ergonomic error type derivation                       |
 
 ---
 
@@ -186,20 +186,22 @@ A: Open an issue on the [GitHub issue tracker](https://github.com/Eververdants/E
 ETB Save Manager ships with **10 built-in themes**:
 
 ### Base Themes
+
 - **Light** — Clean light theme for daytime use
 - **Dark** — Comfortable dark theme for low-light environments
 
 ### Color Themes
-| Theme | Description | Palette |
-|-------|-------------|---------|
-| **Ocean** | Deep blue ocean-inspired | Blues, teals |
-| **Forest** | Natural green forest | Greens, earth tones |
-| **Sunset** | Warm orange sunset | Oranges, reds |
-| **Lavender** | Soft purple lavender | Purples, violets |
-| **Rose** | Elegant pink rose | Pinks, roses |
-| **Mint** | Fresh mint green | Mint, sage |
-| **Peach** | Soft peach tones | Peach, coral |
-| **Sky** | Bright sky blue | Sky blues, whites |
+
+| Theme        | Description              | Palette             |
+| ------------ | ------------------------ | ------------------- |
+| **Ocean**    | Deep blue ocean-inspired | Blues, teals        |
+| **Forest**   | Natural green forest     | Greens, earth tones |
+| **Sunset**   | Warm orange sunset       | Oranges, reds       |
+| **Lavender** | Soft purple lavender     | Purples, violets    |
+| **Rose**     | Elegant pink rose        | Pinks, roses        |
+| **Mint**     | Fresh mint green         | Mint, sage          |
+| **Peach**    | Soft peach tones         | Peach, coral        |
+| **Sky**      | Bright sky blue          | Sky blues, whites   |
 
 ---
 
@@ -353,10 +355,10 @@ ETB Save Manager is an open-source community project. If you find it useful, ple
 
 ## ⚠️ Disclaimer
 
-This project is **not affiliated with, endorsed by, or connected to** Fancy Games or *Escape The Backrooms* in any way.
+This project is **not affiliated with, endorsed by, or connected to** Fancy Games or _Escape The Backrooms_ in any way.
 
 Game assets (e.g., level icons, item sprites) are used **strictly for identification purposes** to help users recognize which level or item a save file belongs to.  
-All rights to *Escape The Backrooms* and its assets belong to their respective owners.
+All rights to _Escape The Backrooms_ and its assets belong to their respective owners.
 
 ---
 

@@ -12,20 +12,20 @@ Vue-free React + Tauri 2.0 (Rust) desktop application. Save manager for "Escape 
 
 ## Quick Commands
 
-| Action | Command |
-|--------|---------|
-| Install | `pnpm install` |
-| Dev (frontend only) | `pnpm dev` |
-| Dev (full Tauri) | `pnpm tauri dev` |
-| Lint | `pnpm lint` |
-| Lint + fix | `pnpm lint:fix` |
-| Format check | `pnpm format` |
-| Format fix | `pnpm format:fix` |
-| Type check | `pnpm typecheck` |
-| Test (single run) | `pnpm test:unit` |
-| Test (watch) | `pnpm test:watch` |
-| Build | `pnpm build` |
-| Build (full Tauri) | `pnpm tauri build` |
+| Action              | Command            |
+| ------------------- | ------------------ |
+| Install             | `pnpm install`     |
+| Dev (frontend only) | `pnpm dev`         |
+| Dev (full Tauri)    | `pnpm tauri dev`   |
+| Lint                | `pnpm lint`        |
+| Lint + fix          | `pnpm lint:fix`    |
+| Format check        | `pnpm format`      |
+| Format fix          | `pnpm format:fix`  |
+| Type check          | `pnpm typecheck`   |
+| Test (single run)   | `pnpm test:unit`   |
+| Test (watch)        | `pnpm test:watch`  |
+| Build               | `pnpm build`       |
+| Build (full Tauri)  | `pnpm tauri build` |
 
 ## Directory Structure
 
@@ -55,7 +55,7 @@ src/
 │   ├── themes/*.css        # Per-theme CSS variable overrides (light/dark/ocean/...)
 │   └── variables.css       # Layout/legacy design tokens
 ├── types/                  # Shared TypeScript types
-├── utils/                  # Pure utilities (icons, levelUtils, itemRegistry, nameParser, ...)
+├── utils/                  # Pure utilities (levelUtils, itemRegistry, nameParser, ...)
 ├── views/                  # Home, Settings, Mods, Trash, About, SelectCreateMode,
 │                           # CreateArchive, QuickCreateArchive, EditArchive
 ├── App.tsx                 # App shell, routes, shortcuts, overlays
@@ -68,8 +68,16 @@ src/
 
 - Use Tailwind utility classes in components. Semantic tokens (see `src/styles/tailwind.css`):
   `bg-canvas`, `bg-surface`, `bg-card`, `text-fg`, `text-fg-secondary`, `text-fg-tertiary`,
-  `border-line`, `bg-primary`, `bg-ok-soft` / `text-ok`, `bg-danger-soft` / `text-danger`,
-  `rounded-tile` / `rounded-panel` / `rounded-card` / `rounded-sheet` / `rounded-modal` / `rounded-pill`.
+  `border-line`, `bg-primary`, `bg-ok-soft` / `text-ok`, `bg-danger-soft` / `text-danger`.
+- **Radius**: 4px base, six shapes only — `rounded-mark` (4) / `rounded-control` (8) /
+  `rounded-group` (12) / `rounded-surface` (16) / `rounded-sheet` (24) / `rounded-pill`.
+  Buttons and inputs default to `control`; pill is opt-in for true capsules and circles.
+  Never use `rounded-[Npx]`. Nested surfaces follow `outer = inner + padding`, both from the scale.
+  JS geometry reads `RADIUS` from `src/styles/radius.ts`. Full spec: `docs/design/radius.md`;
+  `pnpm test:unit` guards token parity and forbids off-scale values.
+- **Icons**: `lucide-react`, rendered through `src/components/ui/Icon.tsx`. Pass the component
+  (`icon={Search}`), not a name string. The wrapper sets `size="1em"` so `text-*` utilities keep
+  controlling icon size; default stroke is 1.8. Do not reintroduce Font Awesome or a global icon registry.
 - **Spacing**: everything sits on a 4px grid. Tiers live in `src/components/layout/chromeLayout.ts`
   (`SPACE`), with semantic roles: page gutter 24, surface padding 16, group gap 12, control padding 8,
   icon↔label 4–8. Same-level elements share one tier; nested surfaces step down; audit by visible edges.

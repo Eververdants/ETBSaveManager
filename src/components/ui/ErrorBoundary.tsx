@@ -64,5 +64,9 @@ class ErrorBoundaryInner extends Component<Props & { t: (k: string) => string; o
 export default function ErrorBoundary({ children }: Props) {
   const { t } = useI18n();
   const navigate = useNavigate();
-  return <ErrorBoundaryInner t={t} onHome={() => navigate("/")}>{children}</ErrorBoundaryInner>;
+  return (
+    <ErrorBoundaryInner t={t} onHome={() => navigate("/")}>
+      {children}
+    </ErrorBoundaryInner>
+  );
 }

@@ -120,7 +120,8 @@ export const createI18nInstance = async (): Promise<void> => {
         useI18nStore.setState((state) => ({ messages: { ...state.messages, [loc]: msgs } }));
       }
     };
-    const schedule = typeof requestIdleCallback !== "undefined" ? requestIdleCallback : (fn: () => void) => setTimeout(fn, 0);
+    const schedule =
+      typeof requestIdleCallback !== "undefined" ? requestIdleCallback : (fn: () => void) => setTimeout(fn, 0);
     schedule(() => void loadRemaining());
   })();
   return initPromise;

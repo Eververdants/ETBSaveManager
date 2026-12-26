@@ -32,7 +32,10 @@ export const PRESET_THEMES: Record<string, PresetTheme> = {
 export const THEME_ORDER = ["light", "dark", "mint", "peach", "sky", "ocean", "forest", "sunset", "lavender", "rose"];
 
 /** Preview swatches for the theme picker. */
-export const THEME_COLORS: Record<string, { bg: string; sidebar: string; header: string; card: string; accent: string }> = {
+export const THEME_COLORS: Record<
+  string,
+  { bg: string; sidebar: string; header: string; card: string; accent: string }
+> = {
   light: { bg: "#F2F0EB", sidebar: "#E8E4E0", header: "#F0ECE8", card: "#F0ECE8", accent: "#8B8178" },
   dark: { bg: "#0a0c10", sidebar: "#13161c", header: "#1c2028", card: "#13161c", accent: "#6b8fa8" },
   ocean: { bg: "#0B1A37", sidebar: "#0E2043", header: "#11264F", card: "#11264F", accent: "#6495ED" },

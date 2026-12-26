@@ -1,0 +1,2 @@
+# Keep text files checked out with LF so Prettier's endOfLine=lf is stable.
+* text=auto eol=lf

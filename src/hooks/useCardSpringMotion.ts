@@ -32,6 +32,14 @@ export interface CardMotionHandlers {
  * Drives 3D hover lift, pointer tilt, cover parallax and glass-sheet depth via
  * interruptible damped springs. All DOM writes happen inside rAF with zero React
  * re-renders, and the frame loop shuts itself off once every spring settles.
+ *
+ * Two hot-path rules keep this cheap on integrated GPUs:
+ *  1. the card rect is measured once per hover gesture (invalidated on scroll or
+ *     resize) instead of once per pointermove, so pointer events never force a
+ *     synchronous layout flush against the transform writes of the same frame;
+ *  2. the pointer-driven specular highlight is coalesced into the frame loop, so
+ *     a 1000 Hz mouse cannot re-rasterise its gradient more than once a frame.
+ * Every style write is also guarded by a value check, so steady frames do no work.
  */
 export function useCardSpringMotion(): CardMotionRefs & { handlers: CardMotionHandlers } {
   const rootRef = useRef<HTMLElement>(null);
@@ -48,6 +56,13 @@ export function useCardSpringMotion(): CardMotionRefs & { handlers: CardMotionHa
     lastTime: number;
     hovering: boolean;
   } | null>(null);
+
+  /** Cached geometry for the current hover gesture. */
+  const rectRef = useRef<{ left: number; top: number; width: number; height: number } | null>(null);
+  /** Latest pointer position in card-local space, flushed once per frame. */
+  const pointerRef = useRef({ x: 0, y: 0, pending: false });
+  /** Last values written to the DOM, so unchanged frames skip the style work. */
+  const writtenRef = useRef({ tilt: "", willChange: "", image: "", sheen: "" });
 
   const getState = () => {
     if (!stateRef.current) {
@@ -71,30 +86,53 @@ export function useCardSpringMotion(): CardMotionRefs & { handlers: CardMotionHa
     const y = s.ny.value;
     const p = s.press.value;
     const active = h > 0.002 || Math.abs(x) > 0.002 || Math.abs(y) > 0.002 || p > 0.002;
+    const written = writtenRef.current;
 
     const tilt = tiltRef.current;
     if (tilt) {
+      const wantWillChange = active ? "transform" : "auto";
+      if (written.willChange !== wantWillChange) {
+        tilt.style.willChange = wantWillChange;
+        written.willChange = wantWillChange;
+      }
       const liftY = -6 * h;
       const scale = 1 + 0.018 * h - 0.036 * p;
       const rx = -y * 4.2 * h;
       const ry = x * 5.2 * h;
-      tilt.style.willChange = active ? "transform" : "auto";
-      tilt.style.transform = active
+      const transform = active
         ? `translate3d(0, ${liftY.toFixed(2)}px, 0) scale(${scale.toFixed(4)}) rotateX(${rx.toFixed(3)}deg) rotateY(${ry.toFixed(3)}deg)`
         : "none";
+      if (written.tilt !== transform) {
+        tilt.style.transform = transform;
+        written.tilt = transform;
+      }
     }
 
     const img = imageRef.current;
     if (img) {
-      img.style.transform =
+      const transform =
         active && h > 0.0005
           ? `translate3d(${(-x * 5.5 * h).toFixed(2)}px, ${(-y * 4.5 * h).toFixed(2)}px, 0) scale(${(1.04 + 0.05 * h).toFixed(4)})`
           : "scale(1.04)";
+      if (written.image !== transform) {
+        img.style.transform = transform;
+        written.image = transform;
+      }
     }
 
     const sheen = sheenRef.current;
     if (sheen) {
-      sheen.style.opacity = (Math.max(0, Math.min(1, h)) * 0.9).toFixed(3);
+      const opacity = (Math.max(0, Math.min(1, h)) * 0.9).toFixed(3);
+      if (written.sheen !== opacity) {
+        sheen.style.opacity = opacity;
+        written.sheen = opacity;
+      }
+      const pointer = pointerRef.current;
+      if (pointer.pending) {
+        sheen.style.setProperty("--mx", `${pointer.x.toFixed(1)}px`);
+        sheen.style.setProperty("--my", `${pointer.y.toFixed(1)}px`);
+        pointer.pending = false;
+      }
     }
   }, []);
 
@@ -148,21 +186,38 @@ export function useCardSpringMotion(): CardMotionRefs & { handlers: CardMotionHa
     s.rafId = requestAnimationFrame(tick);
   }, [applyFrame]);
 
+  // Geometry only changes when the card moves under a stationary cursor.
+  useEffect(() => {
+    const invalidate = () => {
+      rectRef.current = null;
+    };
+    window.addEventListener("scroll", invalidate, true);
+    window.addEventListener("resize", invalidate);
+    return () => {
+      window.removeEventListener("scroll", invalidate, true);
+      window.removeEventListener("resize", invalidate);
+    };
+  }, []);
+
   useEffect(() => stopLoop, [stopLoop]);
 
   const updatePointer = (e: ReactPointerEvent<HTMLElement>) => {
     const root = rootRef.current;
     if (!root) return;
-    const rect = root.getBoundingClientRect();
+    let rect = rectRef.current;
+    if (!rect) {
+      const measured = root.getBoundingClientRect();
+      rect = { left: measured.left, top: measured.top, width: measured.width, height: measured.height };
+      rectRef.current = rect;
+    }
     const px = e.clientX - rect.left;
     const py = e.clientY - rect.top;
     setSpringTarget(getState().nx, Math.max(-1, Math.min(1, (px / rect.width - 0.5) * 2)));
     setSpringTarget(getState().ny, Math.max(-1, Math.min(1, (py / rect.height - 0.5) * 2)));
-    const sheen = sheenRef.current;
-    if (sheen) {
-      sheen.style.setProperty("--mx", `${px.toFixed(1)}px`);
-      sheen.style.setProperty("--my", `${py.toFixed(1)}px`);
-    }
+    const pointer = pointerRef.current;
+    pointer.x = px;
+    pointer.y = py;
+    pointer.pending = true;
   };
 
   const isFromButton = (e: ReactPointerEvent<HTMLElement>) => (e.target as HTMLElement).closest("button") !== null;
@@ -172,6 +227,7 @@ export function useCardSpringMotion(): CardMotionRefs & { handlers: CardMotionHa
       if (e.pointerType === "touch" || isFromButton(e)) return;
       const s = getState();
       s.hovering = true;
+      rectRef.current = null;
       setSpringTarget(s.hover, 1);
       updatePointer(e);
       startLoop();
@@ -181,6 +237,7 @@ export function useCardSpringMotion(): CardMotionRefs & { handlers: CardMotionHa
       const s = getState();
       if (!s.hovering) {
         s.hovering = true;
+        rectRef.current = null;
         setSpringTarget(s.hover, 1);
       }
       updatePointer(e);
@@ -189,6 +246,7 @@ export function useCardSpringMotion(): CardMotionRefs & { handlers: CardMotionHa
     onPointerLeave: () => {
       const s = getState();
       s.hovering = false;
+      rectRef.current = null;
       setSpringTarget(s.hover, 0);
       setSpringTarget(s.nx, 0);
       setSpringTarget(s.ny, 0);

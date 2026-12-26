@@ -1,13 +1,16 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { useI18n } from "@/i18n/loader";
+import { t as translate, useI18n } from "@/i18n/loader";
 import { cn } from "@/lib/utils";
 import { useArchiveStore } from "@/stores/archiveStore";
 import type { ArchiveData } from "@/types";
 import { getLevelImage } from "@/utils/levelUtils";
-import { searchArchives, splitHighlightSegments, tokenizeSearchQuery } from "@/utils/archiveSearch";
-import { createTween, easeInOutCubic, retargetTween, sampleTweensFrame } from "@/utils/motion";
+import { searchArchives, splitHighlightSegments } from "@/utils/archiveSearch";
+import type { ArchiveSearchLabels, HighlightSegment } from "@/utils/archiveSearch";
+import { createTween, easeOut, retargetTween, sampleTweensFrame } from "@/utils/motion";
+import { CornerDownLeft, EyeOff, Layers, ListFilter, X, type LucideIcon } from "lucide-react";
 import SidebarGlyph from "@/components/layout/SidebarGlyph";
+import { Icon } from "@/components/ui/Icon";
 import { SEARCH_LAYOUT, TITLEBAR_HEIGHT } from "@/components/layout/chromeLayout";
 
 const CLOSED_HEIGHT = SEARCH_LAYOUT.closedHeight;
@@ -27,6 +30,16 @@ const OPEN_WIDTH_CSS = `min(${SEARCH_LAYOUT.maxWidth}px, calc(100vw - 32px))`;
 const MAX_RESULTS = SEARCH_LAYOUT.maxResults;
 const MORPH_OPEN_MS = 320;
 const MORPH_CLOSE_MS = 200;
+// In-place view switches (results <-> filter) are shorter than the open morph and use an
+// ease-out so the first frame already moves; the height settles just after the content.
+const VIEW_SWITCH_MS = 200;
+const HEIGHT_RETARGET_MS = 260;
+
+/** Mirrors the `searchResultIn` keyframes — replayed via WAAPI so opening never remounts rows. */
+const SEARCH_ROW_ENTER: Keyframe[] = [
+  { opacity: 0, transform: "translate3d(0, 6px, 0)" },
+  { opacity: 1, transform: "translate3d(0, 0, 0)" },
+];
 
 interface MorphController {
   setOpen: (open: boolean) => void;
@@ -50,55 +63,46 @@ const VISIBILITY_OPTIONS = [
   { value: "hidden", key: "archiveSearch.hidden" },
 ] as const;
 
-function InlineIcon({
-  kind,
-  className,
-}: {
-  kind: "close" | "eye-off" | "layers" | "enter" | "filter";
-  className?: string;
-}) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.8}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className={className}
-    >
-      {kind === "close" && <path d="m7 7 10 10M17 7 7 17" />}
-      {kind === "filter" && <path d="M4 6.5h16M7 12h10M10 17.5h4" />}
-      {kind === "eye-off" && (
-        <>
-          <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
-          <path d="M10.7 5.1A10.5 10.5 0 0 1 12 5c7 0 10 7 10 7a13 13 0 0 1-1.7 2.7M6.6 6.6A13.5 13.5 0 0 0 2 12s3 7 10 7a9.7 9.7 0 0 0 5.4-1.6" />
-          <path d="M2 2l20 20" />
-        </>
-      )}
-      {kind === "enter" && (
-        <>
-          <path d="M18 5v7a3 3 0 0 1-3 3H6" />
-          <path d="m9 11-4 4 4 4" />
-        </>
-      )}
-      {kind === "layers" && (
-        <>
-          <path d="m12 3 9 5-9 5-9-5 9-5Z" />
-          <path d="m3 12 9 5 9-5M3 16l9 5 9-5" />
-        </>
-      )}
-    </svg>
-  );
+// Facet labels repeat across archives (same level / difficulty / visibility), so translate each
+// combination once per locale instead of four t() lookups per archive on every keystroke.
+const labelCache = new Map<string, ArchiveSearchLabels>();
+let labelCacheLocale = "";
+
+function getArchiveLabels(archive: ArchiveData, locale: string): ArchiveSearchLabels {
+  if (labelCacheLocale !== locale) {
+    labelCache.clear();
+    labelCacheLocale = locale;
+  }
+  const key = `${archive.currentLevel}|${archive.archiveDifficulty}|${archive.isVisible ? 1 : 0}`;
+  const cached = labelCache.get(key);
+  if (cached) return cached;
+  const labels: ArchiveSearchLabels = {
+    levelName: translate(`LevelName_Display.${archive.currentLevel}`, archive.currentLevel),
+    difficulty: translate(`createArchive.difficultyLevels.${archive.archiveDifficulty}`, archive.archiveDifficulty),
+    difficultyLong: translate(`archiveCard.${archive.archiveDifficulty}`, archive.archiveDifficulty),
+    visibility: translate(archive.isVisible ? "archiveSearch.visible" : "archiveSearch.hidden"),
+  };
+  labelCache.set(key, labels);
+  return labels;
 }
 
-function HighlightedText({ text, query }: { text: string; query: string }) {
+const INLINE_GLYPHS = {
+  close: X,
+  "eye-off": EyeOff,
+  layers: Layers,
+  enter: CornerDownLeft,
+  filter: ListFilter,
+} satisfies Record<"close" | "eye-off" | "layers" | "enter" | "filter", LucideIcon>;
+
+function InlineIcon({ kind, className }: { kind: keyof typeof INLINE_GLYPHS; className?: string }) {
+  return <Icon icon={INLINE_GLYPHS[kind]} className={className} />;
+}
+function HighlightedText({ segments }: { segments: HighlightSegment[] }) {
   return (
     <>
-      {splitHighlightSegments(text, query).map((segment, index) =>
+      {segments.map((segment, index) =>
         segment.matched ? (
-          <mark key={index} className="rounded-[3px] bg-primary/15 px-0.5 text-fg">
+          <mark key={index} className="rounded-mark bg-primary/15 px-0.5 text-fg">
             {segment.text}
           </mark>
         ) : (
@@ -109,8 +113,269 @@ function HighlightedText({ text, query }: { text: string; query: string }) {
   );
 }
 
-export default function TitleBarSearch() {
+interface SearchResultRowProps {
+  archive: ArchiveData;
+  index: number;
+  query: string;
+  active: boolean;
+  animateIn: boolean;
+  delay: number;
+  onHover: (index: number) => void;
+  onOpen: (archive: ArchiveData) => void;
+}
+
+/**
+ * One result row, memoized: moving the active item only re-renders the two rows whose
+ * `active` flag flips, and typing only re-runs the (cheap) highlight segmentation.
+ */
+const SearchResultRow = memo(function SearchResultRow({
+  archive,
+  index,
+  query,
+  active,
+  animateIn,
+  delay,
+  onHover,
+  onOpen,
+}: SearchResultRowProps) {
   const { t } = useI18n();
+  const title = archive.displayName || archive.name;
+  const levelName = t(`LevelName_Display.${archive.currentLevel}`, archive.currentLevel);
+  const difficultyLabel = t(`createArchive.difficultyLevels.${archive.archiveDifficulty}`, archive.archiveDifficulty);
+
+  // Each text is segmented once per (text, query) and reused by every span/mark in the row.
+  const titleSegments = useMemo(() => splitHighlightSegments(title, query), [title, query]);
+  const levelSegments = useMemo(() => splitHighlightSegments(levelName, query), [levelName, query]);
+  const nameSegments = useMemo(() => splitHighlightSegments(archive.name, query), [archive.name, query]);
+  const showFileName = archive.name !== title && nameSegments.some((segment) => segment.matched);
+
+  return (
+    <button
+      id={`titlebar-search-option-${archive.id}`}
+      data-search-row=""
+      type="button"
+      role="option"
+      aria-selected={active}
+      tabIndex={-1}
+      title={archive.displayName ? `${archive.displayName} · ${archive.name}` : archive.name}
+      onMouseDown={(e) => e.preventDefault()}
+      onMouseEnter={() => onHover(index)}
+      onClick={() => onOpen(archive)}
+      style={{ animationDelay: `${delay}ms`, animationFillMode: "backwards" }}
+      className={cn(
+        "relative flex h-14 w-full items-center gap-3 overflow-hidden rounded-control px-2 text-left transition-colors duration-100",
+        animateIn && "animate-[searchResultIn_0.28s_cubic-bezier(0.32,0.72,0,1)]",
+        active ? "bg-primary/[0.1]" : "bg-transparent",
+      )}
+    >
+      {active && <span className="absolute top-2 bottom-2 left-0 w-[3px] rounded-r-full bg-primary" />}
+
+      <span className="relative h-10 w-16 shrink-0 overflow-hidden rounded-control bg-surface-2 ring-1 ring-fg/[0.07]">
+        <span className="absolute inset-0 flex items-center justify-center text-fg-tertiary/70">
+          <InlineIcon kind="layers" className="h-4 w-4" />
+        </span>
+        <img
+          src={getLevelImage(archive.currentLevel)}
+          alt=""
+          loading="eager"
+          decoding="async"
+          draggable={false}
+          onError={(e) => {
+            e.currentTarget.style.opacity = "0";
+          }}
+          className="relative h-full w-full object-cover"
+        />
+      </span>
+
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-1">
+          <span className="truncate text-[13px] font-medium text-fg">
+            <HighlightedText segments={titleSegments} />
+          </span>
+          {!archive.isVisible && (
+            <span title={t("archiveSearch.hidden")} className="shrink-0 text-fg-tertiary">
+              <InlineIcon kind="eye-off" className="h-3.5 w-3.5" />
+            </span>
+          )}
+        </span>
+        <span className="mt-1 flex items-center gap-1 text-[11px] text-fg-tertiary">
+          <span className="truncate">
+            <HighlightedText segments={levelSegments} />
+          </span>
+          <span aria-hidden="true" className="shrink-0 opacity-50">
+            ·
+          </span>
+          <span className="flex shrink-0 items-center gap-1">
+            <span
+              className={cn("h-1.5 w-1.5 rounded-full", DIFFICULTY_DOT[archive.archiveDifficulty] ?? "bg-fg-tertiary")}
+            />
+            <span>{difficultyLabel}</span>
+          </span>
+          {showFileName && (
+            <>
+              <span aria-hidden="true" className="shrink-0 opacity-40">
+                ·
+              </span>
+              <span className="max-w-[110px] truncate font-mono text-[10px] opacity-85">
+                <HighlightedText segments={nameSegments} />
+              </span>
+            </>
+          )}
+        </span>
+      </span>
+
+      <span
+        aria-hidden="true"
+        className={cn(
+          "flex h-6 w-6 shrink-0 items-center justify-center rounded-control transition-opacity duration-100",
+          active ? "bg-primary/15 text-primary opacity-100" : "opacity-0",
+        )}
+      >
+        <InlineIcon kind="enter" className="h-3.5 w-3.5" />
+      </span>
+    </button>
+  );
+});
+
+interface SearchFilterPanelProps {
+  open: boolean;
+  filterMode: boolean;
+  difficulty: string;
+  visibility: string;
+  activeFilterCount: number;
+  onClear: () => void;
+  onSelectDifficulty: (value: string) => void;
+  onSelectVisibility: (value: string) => void;
+}
+
+interface FilterSegmentOption {
+  value: string;
+  label: string;
+}
+
+/**
+ * Segmented track with one sliding thumb. The thumb is a single surface that translates
+ * between columns; text colors cross-fade underneath it, so the highlight reads as a
+ * physical move instead of each option fading its own background in and out.
+ * `p-1` / `gap-1` are 4px — the width calc below mirrors those two classes.
+ */
+function FilterSegmented({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: readonly FilterSegmentOption[];
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const columns = options.length;
+  const index = Math.max(
+    0,
+    options.findIndex((option) => option.value === value),
+  );
+  return (
+    <div
+      className="relative mt-2 grid h-8 gap-1 rounded-group bg-fg/[0.05] p-1"
+      style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
+      role="group"
+      aria-label={label}
+    >
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute top-1 bottom-1 left-1 rounded-control bg-elevated shadow-[0_1px_3px_rgba(0,0,0,0.12)] transition-transform duration-200 ease-[cubic-bezier(0.32,0.72,0,1)]"
+        style={{
+          width: `calc((100% - ${2 * 4 + (columns - 1) * 4}px) / ${columns})`,
+          transform: `translateX(calc(${index * 100}% + ${index * 4}px))`,
+        }}
+      />
+      {options.map((option) => {
+        const selected = option.value === value;
+        return (
+          <button
+            key={option.value || "all"}
+            type="button"
+            aria-pressed={selected}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => onChange(option.value)}
+            className={cn(
+              "relative z-10 h-6 rounded-control text-[12px] font-medium whitespace-nowrap transition-colors duration-150 ease-[cubic-bezier(0.32,0.72,0,1)]",
+              selected ? "text-fg" : "text-fg-secondary hover:text-fg",
+            )}
+          >
+            {option.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Filter view, memoized: query keystrokes never re-render its segmented buttons. */
+const SearchFilterPanel = memo(function SearchFilterPanel({
+  open,
+  filterMode,
+  difficulty,
+  visibility,
+  activeFilterCount,
+  onClear,
+  onSelectDifficulty,
+  onSelectVisibility,
+}: SearchFilterPanelProps) {
+  const { t } = useI18n();
+  const difficultyOptions: FilterSegmentOption[] = DIFFICULTY_OPTIONS.map((value) => ({
+    value,
+    label: value ? t(`createArchive.difficultyLevels.${value}`) : t("archiveSearch.all"),
+  }));
+  const visibilityOptions: FilterSegmentOption[] = VISIBILITY_OPTIONS.map((item) => ({
+    value: item.value,
+    label: t(item.key),
+  }));
+
+  return (
+    <div
+      aria-hidden={!open || !filterMode}
+      inert={!open || !filterMode}
+      style={{ height: FILTER_PANEL_HEIGHT }}
+      className="px-4 py-3 text-fg"
+    >
+      <div className="flex h-6 items-center justify-between">
+        <span className="text-[11px] font-medium text-fg-tertiary">{t("archiveSearch.difficulty")}</span>
+        {activeFilterCount > 0 && (
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={onClear}
+            className="h-6 rounded-control px-2 text-[11px] font-medium text-primary transition-colors duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-primary/[0.08]"
+          >
+            {t("archiveSearch.clearFilters")}
+          </button>
+        )}
+      </div>
+
+      <FilterSegmented
+        label={t("archiveSearch.difficulty")}
+        options={difficultyOptions}
+        value={difficulty}
+        onChange={onSelectDifficulty}
+      />
+
+      <div className="mt-4 flex h-4 items-center text-[11px] leading-4 font-medium text-fg-tertiary">
+        {t("archiveSearch.status")}
+      </div>
+      <FilterSegmented
+        label={t("archiveSearch.status")}
+        options={visibilityOptions}
+        value={visibility}
+        onChange={onSelectVisibility}
+      />
+    </div>
+  );
+});
+
+export default function TitleBarSearch() {
+  const { t, locale } = useI18n();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -126,6 +391,7 @@ export default function TitleBarSearch() {
 
   const rootRef = useRef<HTMLDivElement>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
+  const elevationRef = useRef<HTMLDivElement>(null);
   const rowRef = useRef<HTMLDivElement>(null);
   const contentClipRef = useRef<HTMLDivElement>(null);
   const resultsLayerRef = useRef<HTMLDivElement>(null);
@@ -133,10 +399,12 @@ export default function TitleBarSearch() {
   const dividerRef = useRef<HTMLDivElement>(null);
   const clusterRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const listboxRef = useRef<HTMLDivElement>(null);
+  const rowEntrancesRef = useRef<Animation[]>([]);
+  const wasOpenRef = useRef(false);
   const controllerRef = useRef<MorphController | null>(null);
   const openRef = useRef(false);
   const [skipRowAnim, setSkipRowAnim] = useState(false);
-  const itemRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
 
   const [open, setOpen] = useState(false);
   const [filterMode, setFilterMode] = useState(false);
@@ -180,72 +448,146 @@ export default function TitleBarSearch() {
     setFilterMode(false);
   }, []);
 
+  // Stable handlers keep the memoized filter panel out of the typing render path.
+  const handleSelectDifficulty = useCallback(
+    (value: string) => {
+      setArchiveDifficulty(value);
+      setActiveIndex(0);
+    },
+    [setArchiveDifficulty],
+  );
+
+  const handleSelectVisibility = useCallback(
+    (value: string) => {
+      setVisibility(value);
+      setActiveIndex(0);
+    },
+    [setVisibility],
+  );
+
+  const handleClearFilters = useCallback(() => {
+    setArchiveDifficulty("");
+    setVisibility("");
+    setActiveIndex(0);
+  }, [setArchiveDifficulty, setVisibility]);
+
   // Single Apple chrome ease-out (CHROME_TRANSITION) drives the capsule outline:
   // one-direction deceleration, no S-loop or bounce, interruptible mid-flight.
   // Content layers only ever use pure translate3d + opacity (cached bitmaps).
   useLayoutEffect(() => {
     const surface = surfaceRef.current;
+    const elevation = elevationRef.current;
     const row = rowRef.current;
     const contentClip = contentClipRef.current;
     const resultsLayer = resultsLayerRef.current;
     const filterLayer = filterLayerRef.current;
     const divider = dividerRef.current;
     const cluster = clusterRef.current;
-    if (!surface || !row || !contentClip || !resultsLayer || !filterLayer || !divider || !cluster) return;
+    if (!surface || !elevation || !row || !contentClip || !resultsLayer || !filterLayer || !divider || !cluster) return;
 
     const progress = createTween(0);
     const openHeight = createTween(356);
-    const mix = createTween(0, easeInOutCubic);
+    // Ease-out, not in-out: a view switch must move on the first frame, not ease in from zero.
+    const mix = createTween(0, easeOut);
     const tweens = [progress, openHeight, mix];
 
     let rafId: number | null = null;
+    let resizeRafId: number | null = null;
     let vw = window.innerWidth;
     let closedW = Math.min(SEARCH_LAYOUT.closedWidth, vw * 0.36);
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+    // Last written frame inputs: redundant applyFrame() calls (layout effects, resize bursts while
+    // settled) now cost one comparison instead of a full style/layout pass with identical values.
+    let lastVw = Number.NaN;
+    let lastProgress = Number.NaN;
+    let lastHeight = Number.NaN;
+    let lastMix = Number.NaN;
+    let lastOpen = -1;
+    let lastClipW = Number.NaN;
+    let lastClipH = Number.NaN;
+
     const applyFrame = () => {
       const p = progress.value;
       const targetH = openHeight.value;
+      const m = mix.value;
+      const openNow = openRef.current;
+      const openFlag = openNow ? 1 : 0;
       const fullW = Math.min(SEARCH_LAYOUT.maxWidth, vw - 32);
       const w = Math.max(32, closedW + (fullW - closedW) * p);
       const h = Math.max(16, CLOSED_HEIGHT + (targetH - CLOSED_HEIGHT) * p);
-      const x = (vw - w) / 2;
       const y = CLOSED_TOP + (OPEN_TOP - CLOSED_TOP) * p;
-
-      // Surface owns its own shadow, so elevation tracks the capsule geometry with no jump.
-      surface.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-      surface.style.width = `${w}px`;
-      surface.style.height = `${h}px`;
-
-      // Input row: pure translateX, fixed layout width, screen Y fixed at ROW_SCREEN_TOP.
-      row.style.transform = `translate3d(${x}px, 0, 0)`;
-
-      // Right controls ride the capsule right edge via translation only.
-      cluster.style.transform = `translate3d(${x + w - CLUSTER_WIDTH - CONTENT_INSET}px, 0, 0)`;
-
-      // Clip wrapper tracks the capsule interior every frame; children can never spill outside it.
       const capsuleBottom = y + h;
-      contentClip.style.transform = `translate3d(${x + 1}px, 0, 0)`;
-      contentClip.style.width = `${Math.max(0, w - 2)}px`;
-      contentClip.style.height = `${Math.max(0, capsuleBottom - RESULTS_TOP - 1)}px`;
-      contentClip.style.borderRadius = `0 0 ${SEARCH_LAYOUT.radius - 1}px ${SEARCH_LAYOUT.radius - 1}px`;
-      contentClip.style.pointerEvents = openRef.current ? "auto" : "none";
+      const clipW = Math.max(0, w - 2);
+      const clipH = Math.max(0, capsuleBottom - RESULTS_TOP - 1);
 
-      // Pure continuous functions of one scalar (mix in [0, 1]): reversing mid-flight is seamless.
-      const m = mix.value;
-      const resultsOpacity = Math.min(1, Math.max(0, 1 - m * 1.45));
-      const filterOpacity = Math.min(1, Math.max(0, (m - 0.28) / 0.72));
+      const geometryChanged =
+        vw !== lastVw || p !== lastProgress || targetH !== lastHeight || clipW !== lastClipW || clipH !== lastClipH;
+      // Mix-driven layers are untouched while only the outline moves (opening/closing): rewriting
+      // the same opacity/transform each frame needlessly re-dirties two composited layers.
+      const openToggled = openFlag !== lastOpen;
+      const mixChanged = m !== lastMix || openToggled;
+      if (!geometryChanged && !openToggled && !mixChanged) return;
 
-      resultsLayer.style.opacity = String(resultsOpacity);
-      resultsLayer.style.transform = `translate3d(0, ${-20 * m}px, 0)`;
-      resultsLayer.style.pointerEvents = m < 0.5 && openRef.current ? "auto" : "none";
+      lastVw = vw;
+      lastProgress = p;
+      lastHeight = targetH;
+      lastMix = m;
+      lastOpen = openFlag;
+      lastClipW = clipW;
+      lastClipH = clipH;
 
-      filterLayer.style.opacity = String(filterOpacity);
-      filterLayer.style.transform = `translate3d(0, ${26 * (1 - m)}px, 0)`;
-      filterLayer.style.pointerEvents = m >= 0.5 && openRef.current ? "auto" : "none";
+      const x = (vw - w) / 2;
 
-      divider.style.transform = `translate3d(${x + CONTENT_INSET}px, 0, 0) scaleX(${Math.max(0, w - CONTENT_INSET * 2)})`;
-      divider.style.opacity = String(Math.min(1, Math.max(0, (capsuleBottom - RESULTS_TOP) / 16)));
+      if (geometryChanged || openToggled) {
+        // Surface owns its own shape; elevation is a separate layer (see below).
+        surface.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+        surface.style.width = `${w}px`;
+        surface.style.height = `${h}px`;
+
+        // Elevation is only painted once the outline stops moving: a 40px blur re-rastered on
+        // every resize frame is exactly the cost that starves the compositor. While hidden
+        // (opacity 0) Chromium skips it entirely; on settle it rasterizes once and fades in.
+        // Width-settled height tweaks (result count changes) still track, they are 1–2 frames.
+        if (p === progress.to) {
+          elevation.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+          elevation.style.width = `${w}px`;
+          elevation.style.height = `${h}px`;
+          if (targetH === openHeight.to) elevation.style.opacity = "1";
+        }
+
+        // Input row: pure translateX, fixed layout width, screen Y fixed at ROW_SCREEN_TOP.
+        row.style.transform = `translate3d(${x}px, 0, 0)`;
+
+        // Right controls ride the capsule right edge via translation only.
+        cluster.style.transform = `translate3d(${x + w - CLUSTER_WIDTH - CONTENT_INSET}px, 0, 0)`;
+
+        // Clip wrapper tracks the capsule interior every frame; children can never spill outside it.
+        contentClip.style.transform = `translate3d(${x + 1}px, 0, 0)`;
+        contentClip.style.width = `${clipW}px`;
+        contentClip.style.height = `${clipH}px`;
+        contentClip.style.pointerEvents = openNow ? "auto" : "none";
+
+        divider.style.transform = `translate3d(${x + CONTENT_INSET}px, 0, 0) scaleX(${Math.max(0, w - CONTENT_INSET * 2)})`;
+        divider.style.opacity = String(Math.min(1, Math.max(0, (capsuleBottom - RESULTS_TOP) / 16)));
+      }
+
+      if (mixChanged) {
+        // Overlapping cross-fade: the incoming view starts at 5% while the outgoing view
+        // is still ~93% opaque, so the two moves read as one gesture instead of
+        // "fade out, pause, fade in". Both are pure continuous functions of `m`, so a
+        // reversal mid-flight stays seamless.
+        const resultsOpacity = Math.min(1, Math.max(0, 1 - m * 1.43));
+        const filterOpacity = Math.min(1, Math.max(0, (m - 0.05) / 0.95));
+
+        resultsLayer.style.opacity = String(resultsOpacity);
+        resultsLayer.style.transform = `translate3d(0, ${-20 * m}px, 0)`;
+        resultsLayer.style.pointerEvents = m < 0.5 && openNow ? "auto" : "none";
+
+        filterLayer.style.opacity = String(filterOpacity);
+        filterLayer.style.transform = `translate3d(0, ${26 * (1 - m)}px, 0)`;
+        filterLayer.style.pointerEvents = m >= 0.5 && openNow ? "auto" : "none";
+      }
     };
 
     const tick = (now: number) => {
@@ -272,10 +614,15 @@ export default function TitleBarSearch() {
       if (rafId === null) rafId = requestAnimationFrame(tick);
     };
 
+    // Window drags fire resize far faster than the compositor paints: coalesce to one frame.
     const onResize = () => {
-      vw = window.innerWidth;
-      closedW = Math.min(SEARCH_LAYOUT.closedWidth, vw * 0.36);
-      applyFrame();
+      if (resizeRafId !== null) return;
+      resizeRafId = requestAnimationFrame(() => {
+        resizeRafId = null;
+        vw = window.innerWidth;
+        closedW = Math.min(SEARCH_LAYOUT.closedWidth, vw * 0.36);
+        applyFrame();
+      });
     };
 
     applyFrame();
@@ -285,6 +632,8 @@ export default function TitleBarSearch() {
       setOpen: (nextOpen) => {
         const now = performance.now();
         const duration = nextOpen ? MORPH_OPEN_MS : MORPH_CLOSE_MS;
+        // Drop the elevation before the first moving frame; applyFrame brings it back on settle.
+        if (!reducedMotion && progress.value !== (nextOpen ? 1 : 0)) elevation.style.opacity = "0";
         retargetTween(progress, nextOpen ? 1 : 0, now, duration);
         start();
       },
@@ -312,14 +661,14 @@ export default function TitleBarSearch() {
           return;
         }
         // Always retarget from current height — never reuse stale start/to mid-flight (causes jumps).
-        retargetTween(openHeight, height, performance.now(), MORPH_OPEN_MS);
+        retargetTween(openHeight, height, performance.now(), HEIGHT_RETARGET_MS);
         start();
       },
       setFilterMode: (nextFilterMode) => {
         const target = nextFilterMode ? 1 : 0;
         const distance = Math.abs(target - mix.value);
         // Distance-proportional duration: a half-way reversal finishes quickly and smoothly.
-        const duration = Math.max(110, 340 * distance);
+        const duration = Math.max(90, VIEW_SWITCH_MS * distance);
         retargetTween(mix, target, performance.now(), duration);
         start();
       },
@@ -333,6 +682,7 @@ export default function TitleBarSearch() {
       },
       dispose: () => {
         if (rafId !== null) cancelAnimationFrame(rafId);
+        if (resizeRafId !== null) cancelAnimationFrame(resizeRafId);
         window.removeEventListener("resize", onResize);
       },
     };
@@ -343,6 +693,42 @@ export default function TitleBarSearch() {
       controllerRef.current = null;
     };
   }, []);
+
+  // Row entrance on the closing→opening edge only. The rows stay mounted (their thumbnails are
+  // already decoded), so the stagger is replayed on the existing nodes instead of remounting the
+  // whole listbox mid-morph — same keyframes, same delays, no DOM churn.
+  useLayoutEffect(() => {
+    if (!open) {
+      for (const animation of rowEntrancesRef.current) animation.cancel();
+      rowEntrancesRef.current = [];
+      wasOpenRef.current = false;
+      return;
+    }
+    if (wasOpenRef.current) return;
+    wasOpenRef.current = true;
+    if (skipRowAnim) return;
+
+    const list = listboxRef.current;
+    if (!list) return;
+    list.querySelectorAll<HTMLElement>("[data-search-row]").forEach((row, index) => {
+      rowEntrancesRef.current.push(
+        row.animate(SEARCH_ROW_ENTER, {
+          duration: 280,
+          delay: index * 20,
+          easing: "cubic-bezier(0.32,0.72,0,1)",
+          fill: "backwards",
+        }),
+      );
+    });
+  }, [open, skipRowAnim]);
+
+  useEffect(
+    () => () => {
+      for (const animation of rowEntrancesRef.current) animation.cancel();
+      rowEntrancesRef.current = [];
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -389,29 +775,25 @@ export default function TitleBarSearch() {
     void loadArchives({ silent: true }).finally(() => setLoadingData(false));
   }, [open, dataLoadComplete, loadArchives]);
 
-  const getLabels = useCallback(
-    (archive: ArchiveData) => ({
-      levelName: t(`LevelName_Display.${archive.currentLevel}`, archive.currentLevel),
-      difficulty: t(`createArchive.difficultyLevels.${archive.archiveDifficulty}`, archive.archiveDifficulty),
-      difficultyLong: t(`archiveCard.${archive.archiveDifficulty}`, archive.archiveDifficulty),
-      visibility: t(archive.isVisible ? "archiveSearch.visible" : "archiveSearch.hidden"),
-    }),
-    [t],
-  );
-
-  const results = useMemo(() => {
-    const facetMatched = archives.filter((a) => {
+  // Facet pass and token pass are separate memos: typing no longer re-filters the whole list,
+  // and changing a filter never re-runs the previous query against stale facets.
+  const facetMatched = useMemo(() => {
+    if (!archiveDifficulty && !visibility) return archives;
+    return archives.filter((a) => {
       if (archiveDifficulty && a.archiveDifficulty !== archiveDifficulty) return false;
       if (visibility === "visible" && !a.isVisible) return false;
       if (visibility === "hidden" && a.isVisible) return false;
       return true;
     });
-    return searchArchives(facetMatched, query, getLabels, MAX_RESULTS);
-  }, [archives, archiveDifficulty, visibility, query, getLabels]);
+  }, [archives, archiveDifficulty, visibility]);
+
+  const results = useMemo(
+    () => searchArchives(facetMatched, query, (archive) => getArchiveLabels(archive, locale), MAX_RESULTS),
+    [facetMatched, query, locale],
+  );
 
   const selectedIndex = results.length === 0 ? -1 : Math.min(activeIndex, results.length - 1);
   const showSkeleton = loadingData && results.length === 0;
-  const tokens = tokenizeSearchQuery(query);
 
   // Original height formula for results; compact fixed height only while the filter panel is shown.
   const itemCount = showSkeleton ? MAX_RESULTS : results.length;
@@ -471,10 +853,13 @@ export default function TitleBarSearch() {
     }
   };
 
-  const closedInitialWidth =
+  // Read once: window.innerWidth forces a style/layout flush, and the value is only the
+  // pre-morph placeholder — applyFrame() owns the surface geometry from the first frame on.
+  const [closedInitialWidth] = useState(() =>
     typeof window !== "undefined"
       ? Math.min(SEARCH_LAYOUT.closedWidth, window.innerWidth * 0.36)
-      : SEARCH_LAYOUT.closedWidth;
+      : SEARCH_LAYOUT.closedWidth,
+  );
 
   return (
     <>
@@ -493,6 +878,22 @@ export default function TitleBarSearch() {
         data-tauri-drag-region="false"
         className="pointer-events-none fixed inset-x-0 top-0 z-[280] select-none"
       >
+        {/* Elevation lives on its own layer: a 40px blur re-rastered on every resize frame is
+            the single most expensive thing in the morph. It stays invisible (and unpainted)
+            while the outline moves, then rasterizes once at the settled geometry and fades in. */}
+        <div
+          id="titlebar-search-elevation"
+          ref={elevationRef}
+          aria-hidden="true"
+          style={{
+            borderRadius: SEARCH_LAYOUT.radius,
+            boxShadow: "0 16px 40px -14px rgba(0, 0, 0, 0.24), 0 2px 8px rgba(0, 0, 0, 0.04)",
+            width: closedInitialWidth,
+            height: CLOSED_HEIGHT,
+          }}
+          className="pointer-events-none fixed top-0 left-0 transition-opacity duration-150 ease-out"
+        />
+
         <div
           id="titlebar-search-surface"
           ref={surfaceRef}
@@ -501,7 +902,6 @@ export default function TitleBarSearch() {
             borderRadius: SEARCH_LAYOUT.radius,
             backgroundColor: "var(--bg-elevated)",
             border: "1px solid rgba(128, 122, 112, 0.22)",
-            boxShadow: "0 16px 40px -14px rgba(0, 0, 0, 0.24), 0 2px 8px rgba(0, 0, 0, 0.04)",
             width: closedInitialWidth,
             height: CLOSED_HEIGHT,
           }}
@@ -586,7 +986,13 @@ export default function TitleBarSearch() {
         {/* Clip wrapper tracks the capsule interior every frame; children can never spill outside it. */}
         <div
           ref={contentClipRef}
-          style={{ top: RESULTS_TOP, height: 0, overflow: "hidden" }}
+          style={{
+            top: RESULTS_TOP,
+            height: 0,
+            overflow: "hidden",
+            borderRadius: `0 0 ${SEARCH_LAYOUT.radius - 1}px ${SEARCH_LAYOUT.radius - 1}px`,
+            contain: "layout paint",
+          }}
           className="pointer-events-none fixed left-0 will-change-transform"
         >
           {/* On-demand filter panel: driven by shared scalar mix (interruptible in applyFrame). */}
@@ -596,108 +1002,16 @@ export default function TitleBarSearch() {
             style={{ opacity: 0 }}
             className="absolute top-0 left-0 w-full will-change-transform"
           >
-            <div
-              aria-hidden={!open || !filterMode}
-              inert={!open || !filterMode}
-              style={{ height: FILTER_PANEL_HEIGHT }}
-              className="px-4 py-3 text-fg"
-            >
-              <div className="flex h-6 items-center justify-between">
-                <span className="text-[11px] font-medium text-fg-tertiary">{t("archiveSearch.difficulty")}</span>
-                <div className="flex items-center gap-1">
-                  {activeFilterCount > 0 && (
-                    <button
-                      type="button"
-                      onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => {
-                        setArchiveDifficulty("");
-                        setVisibility("");
-                        setActiveIndex(0);
-                      }}
-                      className="h-6 rounded-[8px] px-2 text-[11px] font-medium text-primary transition-colors duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-primary/[0.08]"
-                    >
-                      {t("archiveSearch.clearFilters")}
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => {
-                      exitFilterMode();
-                      inputRef.current?.focus({ preventScroll: true });
-                    }}
-                    aria-label={t("common.close")}
-                    title={t("common.close")}
-                    className="flex h-6 w-6 items-center justify-center rounded-[8px] text-fg-tertiary transition-colors duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-fg/[0.06] hover:text-fg"
-                  >
-                    <InlineIcon kind="close" className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </div>
-
-              <div
-                className="mt-2 grid h-8 grid-cols-5 gap-1 rounded-[10px] bg-fg/[0.05] p-1"
-                role="group"
-                aria-label={t("archiveSearch.difficulty")}
-              >
-                {DIFFICULTY_OPTIONS.map((value) => {
-                  const selected = archiveDifficulty === value;
-                  return (
-                    <button
-                      key={value || "all"}
-                      type="button"
-                      aria-pressed={selected}
-                      onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => {
-                        setArchiveDifficulty(value);
-                        setActiveIndex(0);
-                      }}
-                      className={cn(
-                        "h-6 rounded-[8px] text-[12px] font-medium whitespace-nowrap transition-[background-color,color,box-shadow] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)]",
-                        selected
-                          ? "bg-elevated text-fg shadow-[0_1px_3px_rgba(0,0,0,0.12)]"
-                          : "text-fg-secondary hover:text-fg",
-                      )}
-                    >
-                      {value ? t(`createArchive.difficultyLevels.${value}`) : t("archiveSearch.all")}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="mt-4 flex h-4 items-center text-[11px] leading-4 font-medium text-fg-tertiary">
-                {t("archiveSearch.status")}
-              </div>
-              <div
-                className="mt-2 grid h-8 grid-cols-3 gap-1 rounded-[10px] bg-fg/[0.05] p-1"
-                role="group"
-                aria-label={t("archiveSearch.status")}
-              >
-                {VISIBILITY_OPTIONS.map((item) => {
-                  const selected = visibility === item.value;
-                  return (
-                    <button
-                      key={item.value || "all"}
-                      type="button"
-                      aria-pressed={selected}
-                      onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => {
-                        setVisibility(item.value);
-                        setActiveIndex(0);
-                      }}
-                      className={cn(
-                        "h-6 rounded-[8px] text-[12px] font-medium transition-[background-color,color,box-shadow] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)]",
-                        selected
-                          ? "bg-elevated text-fg shadow-[0_1px_3px_rgba(0,0,0,0.12)]"
-                          : "text-fg-secondary hover:text-fg",
-                      )}
-                    >
-                      {t(item.key)}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+            <SearchFilterPanel
+              open={open}
+              filterMode={filterMode}
+              difficulty={archiveDifficulty}
+              visibility={visibility}
+              activeFilterCount={activeFilterCount}
+              onClear={handleClearFilters}
+              onSelectDifficulty={handleSelectDifficulty}
+              onSelectVisibility={handleSelectVisibility}
+            />
           </div>
 
           <div
@@ -710,8 +1024,8 @@ export default function TitleBarSearch() {
               {showSkeleton ? (
                 <div className="space-y-2 p-2" aria-busy="true">
                   {[0, 1, 2, 3, 4].map((row) => (
-                    <div key={row} className="flex h-14 items-center gap-3 rounded-[11px] px-2">
-                      <div className="h-10 w-16 shrink-0 animate-pulse rounded-[8px] bg-fg/[0.06]" />
+                    <div key={row} className="flex h-14 items-center gap-3 rounded-control px-2">
+                      <div className="h-10 w-16 shrink-0 animate-pulse rounded-control bg-fg/[0.06]" />
                       <div className="flex-1 space-y-2">
                         <div className="h-3 w-2/5 animate-pulse rounded-full bg-fg/[0.07]" />
                         <div className="h-2.5 w-1/4 animate-pulse rounded-full bg-fg/[0.05]" />
@@ -733,119 +1047,20 @@ export default function TitleBarSearch() {
                   </div>
                 </div>
               ) : (
-                <div
-                  key={open ? "open" : "closed"}
-                  id="titlebar-search-listbox"
-                  role="listbox"
-                  className="space-y-2 p-2"
-                >
-                  {results.map((archive, index) => {
-                    const active = index === selectedIndex;
-                    const title = archive.displayName || archive.name;
-                    const levelName = t(`LevelName_Display.${archive.currentLevel}`, archive.currentLevel);
-                    const difficultyLabel = t(
-                      `createArchive.difficultyLevels.${archive.archiveDifficulty}`,
-                      archive.archiveDifficulty,
-                    );
-
-                    return (
-                      <button
-                        key={`${archive.id}-${archive.path}`}
-                        ref={(node) => {
-                          if (node) itemRefs.current.set(String(archive.id), node);
-                          else itemRefs.current.delete(String(archive.id));
-                        }}
-                        id={`titlebar-search-option-${archive.id}`}
-                        type="button"
-                        role="option"
-                        aria-selected={active}
-                        tabIndex={-1}
-                        title={archive.displayName ? `${archive.displayName} · ${archive.name}` : archive.name}
-                        onMouseDown={(e) => e.preventDefault()}
-                        onMouseEnter={() => setActiveIndex(index)}
-                        onClick={() => openArchive(archive)}
-                        style={{ animationDelay: `${index * 20}ms`, animationFillMode: "backwards" }}
-                        className={cn(
-                          "relative flex h-14 w-full items-center gap-3 overflow-hidden rounded-[11px] px-2 text-left transition-colors duration-100",
-                          !skipRowAnim && "animate-[searchResultIn_0.28s_cubic-bezier(0.32,0.72,0,1)]",
-                          active ? "bg-primary/[0.1]" : "bg-transparent",
-                        )}
-                      >
-                        {active && (
-                          <span className="absolute top-2 bottom-2 left-0 w-[3px] rounded-r-full bg-primary" />
-                        )}
-
-                        <span className="relative h-10 w-16 shrink-0 overflow-hidden rounded-[8px] bg-surface-2 ring-1 ring-fg/[0.07]">
-                          <span className="absolute inset-0 flex items-center justify-center text-fg-tertiary/70">
-                            <InlineIcon kind="layers" className="h-4 w-4" />
-                          </span>
-                          <img
-                            src={getLevelImage(archive.currentLevel)}
-                            alt=""
-                            loading="eager"
-                            decoding="async"
-                            draggable={false}
-                            onError={(e) => {
-                              e.currentTarget.style.opacity = "0";
-                            }}
-                            className="relative h-full w-full object-cover"
-                          />
-                        </span>
-
-                        <span className="min-w-0 flex-1">
-                          <span className="flex items-center gap-1">
-                            <span className="truncate text-[13px] font-medium text-fg">
-                              <HighlightedText text={title} query={query} />
-                            </span>
-                            {!archive.isVisible && (
-                              <span title={t("archiveSearch.hidden")} className="shrink-0 text-fg-tertiary">
-                                <InlineIcon kind="eye-off" className="h-3.5 w-3.5" />
-                              </span>
-                            )}
-                          </span>
-                          <span className="mt-1 flex items-center gap-1 text-[11px] text-fg-tertiary">
-                            <span className="truncate">
-                              <HighlightedText text={levelName} query={query} />
-                            </span>
-                            <span aria-hidden="true" className="shrink-0 opacity-50">
-                              ·
-                            </span>
-                            <span className="flex shrink-0 items-center gap-1">
-                              <span
-                                className={cn(
-                                  "h-1.5 w-1.5 rounded-full",
-                                  DIFFICULTY_DOT[archive.archiveDifficulty] ?? "bg-fg-tertiary",
-                                )}
-                              />
-                              <span>{difficultyLabel}</span>
-                            </span>
-                            {tokens.length > 0 &&
-                              archive.name !== title &&
-                              splitHighlightSegments(archive.name, query).some((s) => s.matched) && (
-                                <>
-                                  <span aria-hidden="true" className="shrink-0 opacity-40">
-                                    ·
-                                  </span>
-                                  <span className="max-w-[110px] truncate font-mono text-[10px] opacity-85">
-                                    <HighlightedText text={archive.name} query={query} />
-                                  </span>
-                                </>
-                              )}
-                          </span>
-                        </span>
-
-                        <span
-                          aria-hidden="true"
-                          className={cn(
-                            "flex h-6 w-6 shrink-0 items-center justify-center rounded-[6px] transition-opacity duration-100",
-                            active ? "bg-primary/15 text-primary opacity-100" : "opacity-0",
-                          )}
-                        >
-                          <InlineIcon kind="enter" className="h-3.5 w-3.5" />
-                        </span>
-                      </button>
-                    );
-                  })}
+                <div ref={listboxRef} id="titlebar-search-listbox" role="listbox" className="space-y-2 p-2">
+                  {results.map((archive, index) => (
+                    <SearchResultRow
+                      key={`${archive.id}-${archive.path}`}
+                      archive={archive}
+                      index={index}
+                      query={query}
+                      active={index === selectedIndex}
+                      animateIn={!skipRowAnim}
+                      delay={index * 20}
+                      onHover={setActiveIndex}
+                      onOpen={openArchive}
+                    />
+                  ))}
                 </div>
               )}
             </div>
@@ -881,7 +1096,7 @@ export default function TitleBarSearch() {
           {open ? (
             <kbd
               aria-hidden="true"
-              className="pointer-events-none flex h-4 shrink-0 items-center rounded-[4px] border border-fg/[0.09] bg-fg/[0.035] px-1 font-sans text-[9px] leading-none font-medium text-fg-tertiary"
+              className="pointer-events-none flex h-4 shrink-0 items-center rounded-mark border border-fg/[0.09] bg-fg/[0.035] px-1 font-sans text-[9px] leading-none font-medium text-fg-tertiary"
             >
               ESC
             </kbd>
@@ -907,7 +1122,7 @@ export default function TitleBarSearch() {
             aria-expanded={open && filterMode}
             title={t("archiveSearch.filter")}
             className={cn(
-              "relative flex h-5 w-5 shrink-0 items-center justify-center rounded-[6px] transition-colors duration-150",
+              "relative flex h-5 w-5 shrink-0 items-center justify-center rounded-control transition-colors duration-150",
               filterMode || activeFilterCount > 0
                 ? "bg-primary/[0.12] text-primary"
                 : "text-fg-tertiary hover:bg-fg/[0.07] hover:text-fg",

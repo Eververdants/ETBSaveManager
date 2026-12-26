@@ -105,14 +105,16 @@
   }
 }
 
-/* Titlebar search results: same single-direction chrome ease-out as the capsule. */
+/* Titlebar search results: same single-direction chrome ease-out as the capsule.
+   Translate + fade only — a scaled row re-samples its text, so the glyphs visibly
+   snap back into focus when the animation lands. */
 @keyframes searchResultIn {
   from {
     opacity: 0;
-    transform: translate3d(0, 6px, 0) scale(0.985);
+    transform: translate3d(0, 6px, 0);
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: translate3d(0, 0, 0);
   }
 }

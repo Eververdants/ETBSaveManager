@@ -72,6 +72,9 @@ export function cubicBezier(x1: number, y1: number, x2: number, y2: number): (t:
 /** Same curve as MOTION_EASE.chrome / CHROME_TRANSITION. */
 export const easeChrome = cubicBezier(0.32, 0.72, 0, 1);
 
+/** Standard CSS `ease-out`: leaves immediately, settles softly — for in-place view switches. */
+export const easeOut = cubicBezier(0, 0, 0.58, 1);
+
 export type EaseFn = (t: number) => number;
 
 /** Symmetric S-curve for interruptible in-place transitions (zero velocity at both ends). */

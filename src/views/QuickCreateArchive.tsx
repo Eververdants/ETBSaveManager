@@ -1,15 +1,11 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { ArrowLeft, Check, List, LoaderCircle, Minus, Plus, Search } from "lucide-react";
 import { useI18n } from "@/i18n/loader";
 import { useToast } from "@/hooks/useToast";
 import { ENDING_LEVELS } from "@/data/endingsData";
 import { tauriArchiveAdapter } from "@/adapters/tauri/archiveAdapter";
-import {
-  formatDifficulty,
-  isSideStoryline,
-  isMEGUnlocked,
-  loadBasicArchive,
-} from "@/utils/archiveCreationUtils";
+import { formatDifficulty, isSideStoryline, isMEGUnlocked, loadBasicArchive } from "@/utils/archiveCreationUtils";
 import { useArchiveStore } from "@/stores/archiveStore";
 import { getLevelImage } from "@/utils/levelUtils";
 import { cn } from "@/lib/utils";
@@ -164,7 +160,7 @@ export default function QuickCreateArchive() {
             className="flex h-9 w-9 items-center justify-center rounded-pill border border-line bg-surface text-fg-secondary transition hover:bg-surface-hover hover:text-fg"
             aria-label={t("common.back")}
           >
-            <Icon icon={["fas", "arrow-left"]} className="text-xs" />
+            <Icon icon={ArrowLeft} className="text-xs" />
           </button>
           <h1 className="text-xl font-bold tracking-tight text-fg">{t("quickCreate.title")}</h1>
         </div>
@@ -174,7 +170,7 @@ export default function QuickCreateArchive() {
           onClick={() => void handleCreate()}
           className="inline-flex items-center gap-2 rounded-pill bg-primary px-5 py-2.5 text-sm font-medium text-white shadow-card transition hover:bg-primary-hover disabled:opacity-40"
         >
-          <Icon icon={["fas", isCreating ? "spinner" : "plus"]} spin={isCreating} />
+          <Icon icon={isCreating ? LoaderCircle : Plus} spin={isCreating} />
           {isCreating ? t("quickCreate.creating") : t("quickCreate.create", { count: archiveNames.length })}
         </button>
       </header>
@@ -186,10 +182,10 @@ export default function QuickCreateArchive() {
       )}
 
       <div className="grid min-h-0 flex-1 gap-5 overflow-hidden lg:grid-cols-[1fr_300px]">
-        <section className="flex min-h-0 flex-col gap-3 rounded-card border border-line bg-surface p-4">
+        <section className="flex min-h-0 flex-col gap-3 rounded-surface border border-line bg-surface p-4">
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex min-w-[180px] flex-1 items-center gap-2 rounded-pill border border-line bg-surface-2 px-4 py-1.5">
-              <Icon icon={["fas", "search"]} className="text-xs text-fg-tertiary" />
+              <Icon icon={Search} className="text-xs text-fg-tertiary" />
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
@@ -224,7 +220,7 @@ export default function QuickCreateArchive() {
                   type="button"
                   onClick={() => toggleLevel(levelKey)}
                   className={cn(
-                    "group relative overflow-hidden rounded-tile border text-left transition-all duration-150 hover:-translate-y-0.5",
+                    "group relative overflow-hidden rounded-group border text-left transition-all duration-150 hover:-translate-y-0.5",
                     active ? "border-primary ring-2 ring-primary/40" : "border-line bg-surface-2/40",
                   )}
                 >
@@ -244,7 +240,7 @@ export default function QuickCreateArchive() {
                         active ? "border-primary bg-primary" : "border-white/80 bg-black/30",
                       )}
                     >
-                      {active && <Icon icon={["fas", "check"]} />}
+                      {active && <Icon icon={Check} />}
                     </span>
                   </div>
                   <div className="truncate px-2.5 py-2 text-[11px] font-medium text-fg">
@@ -257,7 +253,7 @@ export default function QuickCreateArchive() {
         </section>
 
         <aside className="flex min-h-0 flex-col gap-4">
-          <div className="flex flex-col gap-3 rounded-card border border-line bg-surface p-4">
+          <div className="flex flex-col gap-3 rounded-surface border border-line bg-surface p-4">
             <label className="flex flex-col gap-1.5">
               <span className="text-xs font-medium text-fg-secondary">{t("quickCreate.options.difficulty")}</span>
               <select
@@ -280,7 +276,7 @@ export default function QuickCreateArchive() {
                   onClick={() => setCopies((c) => Math.max(1, c - 1))}
                   className="flex h-8 w-8 items-center justify-center rounded-pill border border-line bg-surface-2 text-fg"
                 >
-                  <Icon icon={["fas", "minus"]} className="text-[10px]" />
+                  <Icon icon={Minus} className="text-xs" strokeWidth={2} />
                 </button>
                 <span className="min-w-8 text-center text-sm font-semibold text-fg">{copies}</span>
                 <button
@@ -288,13 +284,13 @@ export default function QuickCreateArchive() {
                   onClick={() => setCopies((c) => Math.min(99, c + 1))}
                   className="flex h-8 w-8 items-center justify-center rounded-pill border border-line bg-surface-2 text-fg"
                 >
-                  <Icon icon={["fas", "plus"]} className="text-[10px]" />
+                  <Icon icon={Plus} className="text-xs" strokeWidth={2} />
                 </button>
               </div>
             </label>
           </div>
 
-          <div className="flex min-h-0 flex-1 flex-col rounded-card border border-line bg-surface p-4">
+          <div className="flex min-h-0 flex-1 flex-col rounded-surface border border-line bg-surface p-4">
             <h3 className="mb-2 text-xs font-semibold text-fg">
               {archiveNames.length > 0
                 ? t("quickCreate.preview.title", { count: archiveNames.length })
@@ -302,7 +298,10 @@ export default function QuickCreateArchive() {
             </h3>
             <div className="flex flex-wrap gap-1.5 overflow-y-auto">
               {archiveNames.map((name, i) => (
-                <span key={`${name}-${i}`} className="rounded-pill bg-surface-2 px-2.5 py-1 text-[10px] text-fg-secondary">
+                <span
+                  key={`${name}-${i}`}
+                  className="rounded-pill bg-surface-2 px-2.5 py-1 text-[10px] text-fg-secondary"
+                >
                   {name}
                 </span>
               ))}
@@ -311,7 +310,12 @@ export default function QuickCreateArchive() {
         </aside>
       </div>
 
-      <BaseModal visible={showResult} maxWidth="480px" onClose={closeResult} title={t("quickCreate.result.successTitle")}>
+      <BaseModal
+        visible={showResult}
+        maxWidth="480px"
+        onClose={closeResult}
+        title={t("quickCreate.result.successTitle")}
+      >
         {result && (
           <div className="flex flex-col gap-4">
             <div className="flex justify-center gap-6">
@@ -327,7 +331,7 @@ export default function QuickCreateArchive() {
               )}
             </div>
             {result.errors.length > 0 && (
-              <div className="max-h-48 overflow-y-auto rounded-tile bg-danger-soft p-3 text-xs">
+              <div className="max-h-48 overflow-y-auto rounded-group bg-danger-soft p-3 text-xs">
                 <div className="mb-1.5 font-semibold text-danger">{t("quickCreate.result.errorDetails")}</div>
                 <ul className="space-y-1">
                   {result.errors.map((err, i) => (
@@ -359,7 +363,7 @@ export default function QuickCreateArchive() {
                 }}
                 className="inline-flex items-center gap-1.5 rounded-pill bg-primary px-4 py-2 text-xs font-medium text-white"
               >
-                <Icon icon={["fas", "list"]} />
+                <Icon icon={List} />
                 {t("quickCreate.result.viewArchives")}
               </button>
             </div>

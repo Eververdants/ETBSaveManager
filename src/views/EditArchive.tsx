@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { invoke } from "@tauri-apps/api/core";
+import { ArrowLeft, Cog, LoaderCircle, Map as MapIcon, TriangleAlert, Users, X, type LucideIcon } from "lucide-react";
 import { useI18n } from "@/i18n/loader";
 import { useToast } from "@/hooks/useToast";
 import { useArchiveStore } from "@/stores/archiveStore";
@@ -23,10 +24,10 @@ interface EditPlayer {
   isOfflinePlayer: boolean;
 }
 
-const TABS = [
-  { id: "basic", labelKey: "editArchive.tabs.basic", icon: ["fas", "cog"] as [string, string] },
-  { id: "level", labelKey: "editArchive.tabs.level", icon: ["fas", "map"] as [string, string] },
-  { id: "players", labelKey: "editArchive.tabs.players", icon: ["fas", "users"] as [string, string] },
+const TABS: Array<{ id: string; labelKey: string; icon: LucideIcon }> = [
+  { id: "basic", labelKey: "editArchive.tabs.basic", icon: Cog },
+  { id: "level", labelKey: "editArchive.tabs.level", icon: MapIcon },
+  { id: "players", labelKey: "editArchive.tabs.players", icon: Users },
 ];
 
 const DIFFICULTIES = ["easy", "normal", "hard", "nightmare"] as const;
@@ -70,7 +71,8 @@ export default function EditArchive() {
             if (!fullId?.trim()) return;
             const rawInv =
               ((playerData.inventories as Record<string, string[]>)[fullId] as string[] | undefined) ??
-              ((playerData.inventories as unknown as Record<number, string[]>)[index] ?? []);
+              (playerData.inventories as unknown as Record<number, string[]>)[index] ??
+              [];
             const inv: Array<string | null> = rawInv.map((item) => (item && item !== "None" ? item : null));
             while (inv.length < 12) inv.push(null);
             let processedId: string;
@@ -243,7 +245,9 @@ export default function EditArchive() {
       for (const player of players) {
         const originalBase = player.originalSteamId ? stripSteamIdSuffix(player.originalSteamId).split("-")[0] : "";
         const steamId =
-          player.originalSteamId && originalBase === player.steamId.trim() ? player.originalSteamId : player.steamId.trim();
+          player.originalSteamId && originalBase === player.steamId.trim()
+            ? player.originalSteamId
+            : player.steamId.trim();
         playerInventory[steamId] = player.inventory.map((item) => ({ item: { name: item || "None" } }));
         playerSanity[steamId] = player.sanity ?? 100;
       }
@@ -304,8 +308,8 @@ export default function EditArchive() {
   if (error || !archive) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-4 p-8 text-center">
-        <div className="flex h-14 w-14 items-center justify-center rounded-tile bg-danger-soft text-danger">
-          <Icon icon={["fas", "exclamation-triangle"]} />
+        <div className="flex h-14 w-14 items-center justify-center rounded-group bg-danger-soft text-danger">
+          <Icon icon={TriangleAlert} />
         </div>
         <p className="text-sm text-fg-secondary">{error || t("editArchive.noArchiveLoaded")}</p>
         <button
@@ -329,7 +333,7 @@ export default function EditArchive() {
             className="flex h-9 w-9 items-center justify-center rounded-pill border border-line bg-surface text-fg-secondary transition hover:bg-surface-hover hover:text-fg"
             aria-label={t("common.back")}
           >
-            <Icon icon={["fas", "arrow-left"]} className="text-xs" />
+            <Icon icon={ArrowLeft} className="text-xs" />
           </button>
           <div>
             <h1 className="text-base font-bold tracking-tight text-fg">{t("editArchive.title")}</h1>
@@ -348,7 +352,7 @@ export default function EditArchive() {
                 tab === item.id ? "bg-primary text-white shadow-card" : "text-fg-secondary hover:text-fg",
               )}
             >
-              <Icon icon={item.icon} className="text-[11px]" />
+              <Icon icon={item.icon} className="text-xs" strokeWidth={2} />
               {t(item.labelKey)}
             </button>
           ))}
@@ -370,7 +374,7 @@ export default function EditArchive() {
             title={hotkeyHint}
             className="inline-flex items-center gap-2 rounded-pill bg-primary px-5 py-2 text-xs font-semibold text-white shadow-card transition hover:bg-primary-hover disabled:opacity-50"
           >
-            {isSaving && <Icon icon={["fas", "spinner"]} spin />}
+            {isSaving && <Icon icon={LoaderCircle} spin />}
             {isSaving ? t("editArchive.saving") : t("editArchive.saveArchive")}
           </button>
         </div>
@@ -392,12 +396,12 @@ export default function EditArchive() {
               {name.includes("_") && <p className="px-2 text-xs text-danger">{t("createArchive.archiveNameError")}</p>}
             </div>
 
-            <div className="rounded-panel border border-line bg-surface p-4">
+            <div className="rounded-surface border border-line bg-surface p-4">
               <h3 className="mb-3 flex items-center gap-2 text-sm font-medium text-fg">
-                <Icon icon={["fas", "map"]} className="text-fg-tertiary" />
+                <Icon icon={MapIcon} className="text-fg-tertiary" />
                 {t("editArchive.selectLevelTitle")}
               </h3>
-              <div className="flex items-center gap-3 rounded-tile bg-surface-2 px-4 py-3 text-sm text-fg">
+              <div className="flex items-center gap-3 rounded-group bg-surface-2 px-4 py-3 text-sm text-fg">
                 <span>{t(`LevelName_Display.${currentLevel}`, currentLevel)}</span>
                 <button
                   type="button"
@@ -418,7 +422,7 @@ export default function EditArchive() {
                     type="button"
                     onClick={() => setDifficulty(d)}
                     className={cn(
-                      "rounded-tile border px-2 py-3 text-xs font-medium transition",
+                      "rounded-group border px-2 py-3 text-xs font-medium transition",
                       difficulty === d
                         ? "border-primary bg-[color-mix(in_srgb,var(--primary)_14%,transparent)] text-fg"
                         : "border-line bg-surface text-fg-secondary hover:bg-surface-hover",
@@ -431,7 +435,7 @@ export default function EditArchive() {
               <p className="mt-1 text-xs leading-5 text-fg-tertiary">{t("editArchive.difficultyMergeHint")}</p>
             </div>
 
-            <div className="rounded-panel border border-line bg-surface p-4">
+            <div className="rounded-surface border border-line bg-surface p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h3 className="text-sm font-medium text-fg">{t("editArchive.hubDoors")}</h3>
@@ -442,7 +446,7 @@ export default function EditArchive() {
                   onClick={() => void unlockHubDoors()}
                   className="inline-flex items-center gap-2 rounded-pill border border-line bg-surface-2 px-4 py-2 text-xs font-medium text-fg transition hover:bg-surface-hover disabled:opacity-50"
                 >
-                  {savingHub && <Icon icon={["fas", "spinner"]} spin />}
+                  {savingHub && <Icon icon={LoaderCircle} spin />}
                   {t("editArchive.unlockAllHubDoors")}
                 </button>
               </div>
@@ -460,7 +464,7 @@ export default function EditArchive() {
         {tab === "players" && (
           <div className="grid gap-5 lg:grid-cols-[320px_1fr]">
             <div className="flex flex-col gap-3">
-              <div className="flex flex-col gap-2 rounded-card border border-line bg-surface p-4">
+              <div className="flex flex-col gap-2 rounded-surface border border-line bg-surface p-4">
                 <span className="text-sm font-medium text-fg">{t("editArchive.playerManagement")}</span>
                 <p className="text-[11px] leading-5 text-fg-tertiary">{t("editArchive.steamIdInfo")}</p>
                 <div className="flex gap-2">
@@ -489,7 +493,7 @@ export default function EditArchive() {
               </div>
 
               {players.length === 0 ? (
-                <p className="rounded-tile bg-surface-2/60 px-4 py-3 text-xs text-fg-tertiary">
+                <p className="rounded-group bg-surface-2/60 px-4 py-3 text-xs text-fg-tertiary">
                   {t("editArchive.noPlayersHint")}
                 </p>
               ) : (
@@ -498,7 +502,7 @@ export default function EditArchive() {
                     <div
                       key={p.steamId + index}
                       className={cn(
-                        "flex items-center justify-between gap-2 rounded-tile border px-3 py-2.5 text-xs transition",
+                        "flex items-center justify-between gap-2 rounded-group border px-3 py-2.5 text-xs transition",
                         index === activePlayer
                           ? "border-primary bg-[color-mix(in_srgb,var(--primary)_10%,transparent)]"
                           : "border-line bg-surface hover:bg-surface-hover",
@@ -517,7 +521,7 @@ export default function EditArchive() {
                         className="flex h-7 w-7 items-center justify-center rounded-pill text-fg-tertiary transition hover:bg-danger-soft hover:text-danger"
                         aria-label={t("common.delete")}
                       >
-                        <Icon icon={["fas", "times"]} className="text-[10px]" />
+                        <Icon icon={X} className="text-xs" strokeWidth={2} />
                       </button>
                     </div>
                   ))}
@@ -525,7 +529,7 @@ export default function EditArchive() {
               )}
             </div>
 
-            <div className="flex flex-col gap-5 rounded-card border border-line bg-surface p-5">
+            <div className="flex flex-col gap-5 rounded-surface border border-line bg-surface p-5">
               {currentPlayer ? (
                 <>
                   <div className="flex flex-col gap-2">
@@ -567,7 +571,7 @@ export default function EditArchive() {
                 </>
               ) : (
                 <div className="flex min-h-[200px] flex-col items-center justify-center gap-2 text-sm text-fg-tertiary">
-                  <Icon icon={["fas", "users"]} className="text-2xl" />
+                  <Icon icon={Users} className="text-2xl" />
                   {t("editArchive.selectPlayerHint")}
                 </div>
               )}

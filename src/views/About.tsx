@@ -1,10 +1,20 @@
 import { useMemo, useState } from "react";
+import { Download, FileText, Info } from "lucide-react";
 import { useI18n } from "@/i18n/loader";
 import { releaseNotesData } from "@/i18n";
 import { APP_VERSION } from "@/config/version";
 import Icon from "@/components/ui/Icon";
 import { useAppStore } from "@/stores/appStore";
 import notify from "@/services/notificationService";
+
+/** Lucide deliberately ships no brand marks; GitHub keeps its official glyph. */
+function GithubMark() {
+  return (
+    <svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true" className="shrink-0">
+      <path d="M12 .5C5.73.5.5 5.73.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56v-2.17c-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.71.08-.71 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.43-2.69 5.41-5.25 5.69.41.35.78 1.05.78 2.12v3.14c0 .31.21.67.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.73 18.27.5 12 .5Z" />
+    </svg>
+  );
+}
 
 export default function About() {
   const { t, locale } = useI18n();
@@ -36,7 +46,7 @@ export default function About() {
 
   return (
     <div className="mx-auto max-w-3xl px-6 py-8">
-      <div className="flex flex-col items-center gap-3 rounded-card border border-line bg-surface p-8 text-center shadow-card">
+      <div className="flex flex-col items-center gap-3 rounded-surface border border-line bg-surface p-8 text-center shadow-card">
         <img src="/app-icon.png" alt="" className="h-20 w-20 rounded-sheet shadow-card" />
         <h1 className="text-2xl font-bold tracking-tight text-fg">{t("app.name")}</h1>
         <p className="text-sm text-fg-secondary">{t("about.tagline")}</p>
@@ -54,7 +64,7 @@ export default function About() {
             rel="noreferrer"
             className="inline-flex items-center gap-2 rounded-pill border border-line bg-surface-2 px-4 py-2 text-xs font-medium text-fg transition hover:bg-surface-hover"
           >
-            <Icon icon={["fab", "github"]} />
+            <GithubMark />
             GitHub
           </a>
           <a
@@ -63,15 +73,15 @@ export default function About() {
             rel="noreferrer"
             className="inline-flex items-center gap-2 rounded-pill border border-line bg-surface-2 px-4 py-2 text-xs font-medium text-fg transition hover:bg-surface-hover"
           >
-            <Icon icon={["fas", "download"]} />
+            <Icon icon={Download} />
             Releases
           </a>
         </div>
       </div>
 
-      <section className="mt-6 rounded-card border border-line bg-surface/70 p-6 shadow-card">
+      <section className="mt-6 rounded-surface border border-line bg-surface/70 p-6 shadow-card">
         <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-fg">
-          <Icon icon={["fas", "info-circle"]} className="text-fg-tertiary" />
+          <Icon icon={Info} className="text-fg-tertiary" />
           {t("about.appInfo")}
         </h2>
         <dl className="grid grid-cols-[120px_1fr] gap-x-4 gap-y-3 text-sm">
@@ -95,9 +105,9 @@ export default function About() {
         </dl>
       </section>
 
-      <section className="mt-6 rounded-card border border-line bg-surface/70 p-6 shadow-card">
+      <section className="mt-6 rounded-surface border border-line bg-surface/70 p-6 shadow-card">
         <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-fg">
-          <Icon icon={["fas", "file-alt"]} className="text-fg-tertiary" />
+          <Icon icon={FileText} className="text-fg-tertiary" />
           {t("about.releaseNotes")}
           {notes.length > 0 && (
             <span className="rounded-pill bg-surface-2 px-2 py-0.5 text-[10px] font-normal text-fg-secondary">

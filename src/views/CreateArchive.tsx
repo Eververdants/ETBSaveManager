@@ -1,6 +1,22 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { invoke } from "@tauri-apps/api/core";
+import {
+  ArrowLeft,
+  ArrowRight,
+  CircleCheck,
+  Cog,
+  Frown,
+  LoaderCircle,
+  Map as MapIcon,
+  Meh,
+  PackageOpen,
+  Skull,
+  Smile,
+  Users,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import { useI18n } from "@/i18n/loader";
 import { useToast } from "@/hooks/useToast";
 import { tauriArchiveAdapter } from "@/adapters/tauri/archiveAdapter";
@@ -35,17 +51,17 @@ interface ValidationResult {
   isOfflinePlayer?: boolean;
 }
 
-const STEPS = [
-  { id: 1, key: "createArchive.steps.selectLevel", icon: ["fas", "map"] as [string, string] },
-  { id: 2, key: "createArchive.steps.configureArchive", icon: ["fas", "cog"] as [string, string] },
-  { id: 3, key: "createArchive.steps.editInventory", icon: ["fas", "box-open"] as [string, string] },
+const STEPS: Array<{ id: number; key: string; icon: LucideIcon }> = [
+  { id: 1, key: "createArchive.steps.selectLevel", icon: MapIcon },
+  { id: 2, key: "createArchive.steps.configureArchive", icon: Cog },
+  { id: 3, key: "createArchive.steps.editInventory", icon: PackageOpen },
 ];
 
-const DIFFICULTIES = [
-  { value: "easy", icon: ["fas", "smile"] as [string, string] },
-  { value: "normal", icon: ["fas", "meh"] as [string, string] },
-  { value: "hard", icon: ["fas", "frown"] as [string, string] },
-  { value: "nightmare", icon: ["fas", "skull"] as [string, string] },
+const DIFFICULTIES: Array<{ value: string; icon: LucideIcon }> = [
+  { value: "easy", icon: Smile },
+  { value: "normal", icon: Meh },
+  { value: "hard", icon: Frown },
+  { value: "nightmare", icon: Skull },
 ];
 
 export default function CreateArchive() {
@@ -238,7 +254,9 @@ export default function CreateArchive() {
       const path = result.data || "";
 
       await useArchiveStore.getState().load({ silent: true });
-      const found = useArchiveStore.getState().archives.find((a) => path && a.path.toLowerCase() === path.toLowerCase());
+      const found = useArchiveStore
+        .getState()
+        .archives.find((a) => path && a.path.toLowerCase() === path.toLowerCase());
       setCreated({ name: savedName, path, id: found?.id ?? null });
       setIsCreating(false);
       setShowSuccess(true);
@@ -275,7 +293,7 @@ export default function CreateArchive() {
             className="flex h-9 w-9 items-center justify-center rounded-pill border border-line bg-surface text-fg-secondary transition hover:bg-surface-hover hover:text-fg"
             aria-label={t("createArchive.previous")}
           >
-            <Icon icon={["fas", "arrow-left"]} className="text-xs" />
+            <Icon icon={ArrowLeft} className="text-xs" />
           </button>
           <h1 className="text-xl font-bold tracking-tight text-fg">{t("createArchive.title")}</h1>
         </div>
@@ -288,7 +306,7 @@ export default function CreateArchive() {
                 s.id === step ? "bg-primary text-white shadow-card" : s.id < step ? "text-fg" : "text-fg-tertiary",
               )}
             >
-              <Icon icon={s.icon} className="text-[11px]" />
+              <Icon icon={s.icon} className="text-xs" strokeWidth={2} />
               <span className="hidden sm:inline">{t(s.key)}</span>
             </div>
           ))}
@@ -321,7 +339,7 @@ export default function CreateArchive() {
               />
               {name.includes("_") && <p className="px-2 text-xs text-danger">{t("createArchive.archiveNameError")}</p>}
               {conflict && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-tile bg-warn-soft px-4 py-2.5 text-xs text-fg">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-group bg-warn-soft px-4 py-2.5 text-xs text-fg">
                   <span>{t("createArchive.nameTakenConflict", { name: name.trim() })}</span>
                   <button
                     type="button"
@@ -343,7 +361,7 @@ export default function CreateArchive() {
                     type="button"
                     onClick={() => setDifficulty(d.value)}
                     className={cn(
-                      "flex flex-col items-center gap-1.5 rounded-tile border px-2 py-3 text-xs font-medium transition",
+                      "flex flex-col items-center gap-1.5 rounded-group border px-2 py-3 text-xs font-medium transition",
                       difficulty === d.value
                         ? "border-primary bg-[color-mix(in_srgb,var(--primary)_14%,transparent)] text-fg"
                         : "border-line bg-surface text-fg-secondary hover:bg-surface-hover",
@@ -362,7 +380,7 @@ export default function CreateArchive() {
         {step === 3 && (
           <div className="grid gap-5 lg:grid-cols-[320px_1fr]">
             <div className="flex flex-col gap-3">
-              <div className="flex flex-col gap-2 rounded-card border border-line bg-surface p-4">
+              <div className="flex flex-col gap-2 rounded-surface border border-line bg-surface p-4">
                 <span className="text-sm font-medium text-fg">{t("createArchive.playerManagement")}</span>
                 <p className="text-[11px] leading-5 text-fg-tertiary">{t("createArchive.steamIdInfo")}</p>
                 <div className="flex gap-2">
@@ -391,7 +409,7 @@ export default function CreateArchive() {
               </div>
 
               {players.length === 0 ? (
-                <p className="rounded-tile bg-surface-2/60 px-4 py-3 text-xs text-fg-tertiary">
+                <p className="rounded-group bg-surface-2/60 px-4 py-3 text-xs text-fg-tertiary">
                   {t("createArchive.noPlayersHint")}
                 </p>
               ) : (
@@ -400,7 +418,7 @@ export default function CreateArchive() {
                     <div
                       key={p.steamId + index}
                       className={cn(
-                        "flex items-center justify-between gap-2 rounded-tile border px-3 py-2.5 text-xs transition",
+                        "flex items-center justify-between gap-2 rounded-group border px-3 py-2.5 text-xs transition",
                         index === activePlayer
                           ? "border-primary bg-[color-mix(in_srgb,var(--primary)_10%,transparent)]"
                           : "border-line bg-surface hover:bg-surface-hover",
@@ -416,7 +434,7 @@ export default function CreateArchive() {
                         className="flex h-7 w-7 items-center justify-center rounded-pill text-fg-tertiary transition hover:bg-danger-soft hover:text-danger"
                         aria-label={t("common.delete")}
                       >
-                        <Icon icon={["fas", "times"]} className="text-[10px]" />
+                        <Icon icon={X} className="text-xs" strokeWidth={2} />
                       </button>
                     </div>
                   ))}
@@ -424,7 +442,7 @@ export default function CreateArchive() {
               )}
             </div>
 
-            <div className="rounded-card border border-line bg-surface p-5">
+            <div className="rounded-surface border border-line bg-surface p-5">
               {currentPlayer ? (
                 <InventoryEditor
                   playerName={currentPlayer.username || currentPlayer.steamId}
@@ -433,7 +451,7 @@ export default function CreateArchive() {
                 />
               ) : (
                 <div className="flex h-full min-h-[200px] flex-col items-center justify-center gap-2 text-sm text-fg-tertiary">
-                  <Icon icon={["fas", "users"]} className="text-2xl" />
+                  <Icon icon={Users} className="text-2xl" />
                   {t("createArchive.selectPlayerMessage")}
                 </div>
               )}
@@ -449,7 +467,7 @@ export default function CreateArchive() {
           onClick={() => setStep((s) => Math.max(1, s - 1))}
           className="inline-flex items-center gap-2 rounded-pill border border-line bg-surface px-5 py-2.5 text-sm text-fg transition hover:bg-surface-hover disabled:opacity-40"
         >
-          <Icon icon={["fas", "arrow-left"]} className="text-xs" />
+          <Icon icon={ArrowLeft} className="text-xs" />
           {t("createArchive.previous")}
         </button>
         <button
@@ -458,20 +476,20 @@ export default function CreateArchive() {
           onClick={next}
           className="inline-flex items-center gap-2 rounded-pill bg-primary px-6 py-2.5 text-sm font-medium text-white shadow-card transition hover:bg-primary-hover disabled:opacity-40"
         >
-          {isCreating && <Icon icon={["fas", "spinner"]} spin />}
+          {isCreating && <Icon icon={LoaderCircle} spin />}
           {step === 3
             ? isCreating
               ? t("createArchive.creating")
               : t("createArchive.createArchive")
             : t("createArchive.next")}
-          {step < 3 && <Icon icon={["fas", "arrow-right"]} className="text-xs" />}
+          {step < 3 && <Icon icon={ArrowRight} className="text-xs" />}
         </button>
       </div>
 
       <BaseModal visible={showSuccess} showClose={false} maxWidth="440px" onClose={() => setShowSuccess(false)}>
         <div className="flex flex-col items-center gap-3 py-2 text-center">
           <div className="flex h-16 w-16 items-center justify-center rounded-pill bg-ok-soft text-2xl text-ok">
-            <Icon icon={["fas", "check-circle"]} />
+            <Icon icon={CircleCheck} />
           </div>
           <h3 className="text-lg font-semibold text-fg">{t("createArchive.archiveCreated")}</h3>
           <p className="text-sm text-fg-secondary">{t("createArchive.archiveCreatedMessage")}</p>

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { open as openFileDialog } from "@tauri-apps/plugin-dialog";
 import { invoke } from "@tauri-apps/api/core";
+import { Puzzle } from "lucide-react";
 import { useI18n } from "@/i18n/loader";
 import notify from "@/services/notificationService";
 import storageService from "@/services/storageService";
@@ -96,7 +97,12 @@ export default function Mods() {
           unlistenRef.current = await listen<ModInstallProgress>("mod-install-progress", (event) => {
             if (disposed) return;
             const payload = event.payload;
-            setProgress({ visible: payload.phase !== "done", percent: payload.percent, phase: payload.phase, mod: payload.mod_name });
+            setProgress({
+              visible: payload.phase !== "done",
+              percent: payload.percent,
+              phase: payload.phase,
+              mod: payload.mod_name,
+            });
           });
         } catch {
           /* not running under Tauri */
@@ -209,27 +215,34 @@ export default function Mods() {
   const canInstall = Boolean(gameRoot) && pathValid === true && !busy;
   const canInstallNsu = canInstall && Boolean(status?.ue4ss_installed);
 
-  const pathErrorText = PATH_ERROR_KEYS[pathReason] && te(PATH_ERROR_KEYS[pathReason]) ? t(PATH_ERROR_KEYS[pathReason]) : pathReason;
+  const pathErrorText =
+    PATH_ERROR_KEYS[pathReason] && te(PATH_ERROR_KEYS[pathReason]) ? t(PATH_ERROR_KEYS[pathReason]) : pathReason;
 
   const ue4ssStatus = !status?.ue4ss_installed
     ? { text: t("mods.status.notInstalled"), cls: "bg-surface-2 text-fg-tertiary" }
     : status.ue4ss_managed
-      ? { text: `${t("mods.status.installed")}${status.ue4ss_version ? ` · ${status.ue4ss_version}` : ""}`, cls: "bg-ok-soft text-ok" }
+      ? {
+          text: `${t("mods.status.installed")}${status.ue4ss_version ? ` · ${status.ue4ss_version}` : ""}`,
+          cls: "bg-ok-soft text-ok",
+        }
       : { text: t("mods.status.detectedUnmanaged"), cls: "bg-warn-soft text-warn" };
 
   const nsuStatus = !status?.nsu_installed
     ? { text: t("mods.status.notInstalled"), cls: "bg-surface-2 text-fg-tertiary" }
     : status.nsu_enabled
-      ? { text: `${t("mods.status.installed")}${status.nsu_version ? ` · ${status.nsu_version}` : ""}`, cls: "bg-ok-soft text-ok" }
+      ? {
+          text: `${t("mods.status.installed")}${status.nsu_version ? ` · ${status.nsu_version}` : ""}`,
+          cls: "bg-ok-soft text-ok",
+        }
       : { text: t("mods.status.installedDisabled"), cls: "bg-warn-soft text-warn" };
 
-  const modCard = "rounded-card border border-line bg-surface p-5 shadow-card";
+  const modCard = "rounded-surface border border-line bg-surface p-5 shadow-card";
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-5 px-6 py-7">
       <header className="flex items-center gap-3">
-        <span className="flex h-10 w-10 items-center justify-center rounded-tile bg-surface-2 text-fg-secondary">
-          <Icon icon={["fas", "puzzle-piece"]} />
+        <span className="flex h-10 w-10 items-center justify-center rounded-group bg-surface-2 text-fg-secondary">
+          <Icon icon={Puzzle} />
         </span>
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-fg">{t("sidebar.mods")}</h1>
@@ -239,8 +252,13 @@ export default function Mods() {
 
       <section className={modCard}>
         <h3 className="mb-3 text-sm font-semibold text-fg">{t("mods.gamePath.title")}</h3>
-        <div className="flex flex-wrap items-center gap-2 rounded-tile bg-surface-2/70 px-4 py-3">
-          <span className={cn("min-w-0 flex-1 truncate font-mono text-xs", gameRoot && pathValid ? "text-fg" : "text-fg-tertiary")}>
+        <div className="flex flex-wrap items-center gap-2 rounded-group bg-surface-2/70 px-4 py-3">
+          <span
+            className={cn(
+              "min-w-0 flex-1 truncate font-mono text-xs",
+              gameRoot && pathValid ? "text-fg" : "text-fg-tertiary",
+            )}
+          >
             {gameRoot || t("mods.gamePath.notSet")}
           </span>
           {pathValid === true && (
@@ -307,7 +325,7 @@ export default function Mods() {
           </a>
         </div>
         <p className="text-sm leading-6 text-fg-secondary">{t("mods.ue4ss.desc")}</p>
-        <div className="mt-4 flex items-center justify-between gap-3 rounded-tile bg-surface-2/60 px-4 py-3">
+        <div className="mt-4 flex items-center justify-between gap-3 rounded-group bg-surface-2/60 px-4 py-3">
           <span className="text-xs text-fg-tertiary">{t("mods.status.label")}</span>
           <span className="flex min-w-0 items-center gap-2">
             {status?.ue4ss_installed && status.win64_dir && (
@@ -366,9 +384,11 @@ export default function Mods() {
           </a>
         </div>
         <p className="text-sm leading-6 text-fg-secondary">{t("mods.nsu.desc")}</p>
-        <div className="mt-4 flex items-center justify-between gap-3 rounded-tile bg-surface-2/60 px-4 py-3">
+        <div className="mt-4 flex items-center justify-between gap-3 rounded-group bg-surface-2/60 px-4 py-3">
           <span className="text-xs text-fg-tertiary">{t("mods.status.label")}</span>
-          <span className={cn("rounded-pill px-2.5 py-0.5 text-[11px] font-semibold", nsuStatus.cls)}>{nsuStatus.text}</span>
+          <span className={cn("rounded-pill px-2.5 py-0.5 text-[11px] font-semibold", nsuStatus.cls)}>
+            {nsuStatus.text}
+          </span>
         </div>
         {status?.nsu_installed && (
           <div className="mt-3 flex items-center justify-between px-1">

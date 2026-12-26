@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Clock, Database, File, RefreshCw, RotateCcw, Trash2, Users } from "lucide-react";
 import { useI18n } from "@/i18n/loader";
 import { useToast } from "@/hooks/useToast";
 import { tauriArchiveAdapter } from "@/adapters/tauri/archiveAdapter";
@@ -109,8 +110,8 @@ export default function Trash() {
     <div className="px-6 py-6 lg:px-8">
       <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-tile bg-surface-2 text-fg-secondary">
-            <Icon icon={["fas", "trash-can"]} />
+          <span className="flex h-10 w-10 items-center justify-center rounded-group bg-surface-2 text-fg-secondary">
+            <Icon icon={Trash2} />
           </span>
           <h1 className="text-2xl font-bold tracking-tight text-fg">{t("trash.title")}</h1>
           {!loading && (
@@ -126,7 +127,7 @@ export default function Trash() {
             onClick={() => void load()}
             className="inline-flex items-center gap-2 rounded-pill border border-line bg-surface/70 px-4 py-2 text-sm text-fg-secondary transition hover:bg-surface-hover hover:text-fg disabled:opacity-50"
           >
-            <Icon icon={["fas", "refresh"]} className="text-xs" />
+            <Icon icon={RefreshCw} className="text-xs" />
             {t("trash.refresh")}
           </button>
           <button
@@ -135,14 +136,14 @@ export default function Trash() {
             onClick={() => setShowEmptyConfirm(true)}
             className="inline-flex items-center gap-2 rounded-pill bg-danger px-4 py-2 text-sm font-medium text-white transition hover:brightness-95 disabled:opacity-40"
           >
-            <Icon icon={["fas", "trash"]} className="text-xs" />
+            <Icon icon={Trash2} className="text-xs" />
             {t("trash.emptyTrash")}
           </button>
         </div>
       </header>
 
       {emptying && (
-        <div className="mb-4 flex items-center gap-3 rounded-panel border border-line bg-surface px-4 py-3">
+        <div className="mb-4 flex items-center gap-3 rounded-surface border border-line bg-surface px-4 py-3">
           <div className="h-2 flex-1 overflow-hidden rounded-pill bg-surface-2">
             <div className="h-full rounded-pill bg-primary transition-all" style={{ width: `${percent}%` }} />
           </div>
@@ -159,7 +160,7 @@ export default function Trash() {
         </div>
       ) : items.length === 0 ? (
         <div className="py-16">
-          <EmptyState icon={["fas", "trash-can"]} title={t("trash.empty.title")} description={t("trash.empty.description")} />
+          <EmptyState icon={Trash2} title={t("trash.empty.title")} description={t("trash.empty.description")} />
         </div>
       ) : (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-4">
@@ -175,13 +176,13 @@ export default function Trash() {
               <div
                 key={item.originalPath}
                 className={cn(
-                  "flex flex-col gap-3 rounded-card border border-line bg-card p-5 shadow-card transition",
+                  "flex flex-col gap-3 rounded-surface border border-line bg-card p-5 shadow-card transition",
                   busy && "pointer-events-none opacity-60",
                 )}
               >
                 <div className="flex items-start gap-3">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-tile bg-surface-2 text-fg-tertiary">
-                    <Icon icon={["fas", "file"]} />
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-group bg-surface-2 text-fg-tertiary">
+                    <Icon icon={File} />
                   </span>
                   <div className="min-w-0 flex-1">
                     <h3 className="truncate text-sm font-semibold text-fg" title={item.name}>
@@ -202,18 +203,18 @@ export default function Trash() {
                 <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-fg-tertiary">
                   {item.date && (
                     <span className="inline-flex items-center gap-1">
-                      <Icon icon={["fas", "clock"]} />
+                      <Icon icon={Clock} />
                       {item.date}
                     </span>
                   )}
                   {item.mode && (
                     <span className="inline-flex items-center gap-1">
-                      <Icon icon={["fas", "user-group"]} />
+                      <Icon icon={Users} />
                       {item.mode}
                     </span>
                   )}
                   <span className="inline-flex items-center gap-1">
-                    <Icon icon={["fas", "database"]} />
+                    <Icon icon={Database} />
                     {formatFileSize(item.fileSize)}
                   </span>
                 </div>
@@ -224,7 +225,7 @@ export default function Trash() {
                     onClick={() => void restore(item)}
                     className="flex flex-1 items-center justify-center gap-1.5 rounded-pill bg-primary px-3 py-2 text-xs font-medium text-white transition hover:bg-primary-hover disabled:opacity-50"
                   >
-                    <Icon icon={["fas", "rotate-left"]} />
+                    <Icon icon={RotateCcw} />
                     {t("trash.card.restore")}
                   </button>
                   <button
@@ -233,7 +234,7 @@ export default function Trash() {
                     onClick={() => setDeleteTarget(item)}
                     className="flex flex-1 items-center justify-center gap-1.5 rounded-pill border border-line bg-surface-2 px-3 py-2 text-xs font-medium text-danger transition hover:bg-danger-soft disabled:opacity-50"
                   >
-                    <Icon icon={["fas", "trash"]} />
+                    <Icon icon={Trash2} />
                     {t("trash.card.delete")}
                   </button>
                 </div>

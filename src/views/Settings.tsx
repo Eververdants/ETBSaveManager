@@ -2,6 +2,21 @@ import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 import { writeTextFile, readTextFile } from "@tauri-apps/plugin-fs";
+import {
+  Code,
+  Cpu,
+  Download,
+  FileCode,
+  FileInput,
+  FileOutput,
+  Gauge,
+  Globe,
+  GraduationCap,
+  LoaderCircle,
+  Palette,
+  Redo2,
+  type LucideIcon,
+} from "lucide-react";
 import { useI18n } from "@/i18n/loader";
 import { useAppStore } from "@/stores/appStore";
 import notify from "@/services/notificationService";
@@ -15,7 +30,7 @@ import type { ReactNode } from "react";
 
 function SettingGroup({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="rounded-card border border-line bg-surface/70 p-5 shadow-card">
+    <section className="rounded-surface border border-line bg-surface/70 p-5 shadow-card">
       <h2 className="mb-4 text-sm font-semibold tracking-wide text-fg">{title}</h2>
       <div className="flex flex-col gap-4">{children}</div>
     </section>
@@ -28,14 +43,14 @@ function SettingRow({
   description,
   children,
 }: {
-  icon: [string, string];
+  icon: LucideIcon;
   title: string;
   description?: string;
   children?: ReactNode;
 }) {
   return (
     <div className="flex flex-wrap items-center gap-4">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-tile bg-surface-2 text-fg-secondary">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-group bg-surface-2 text-fg-secondary">
         <Icon icon={icon} />
       </span>
       <div className="min-w-[180px] flex-1">
@@ -117,7 +132,9 @@ export default function Settings() {
     try {
       await invoke("set_gpu_acceleration", { disabled });
       storage.setItem("gpuAccelerationDisabled", disabled);
-      notify.info(t(disabled ? "settings.gpuAccelerationDisabled" : "settings.gpuAccelerationEnabled"), { duration: 5000 });
+      notify.info(t(disabled ? "settings.gpuAccelerationDisabled" : "settings.gpuAccelerationEnabled"), {
+        duration: 5000,
+      });
     } catch (error) {
       setGpuDisabled(!disabled);
       storage.setItem("gpuAccelerationDisabled", !disabled);
@@ -145,7 +162,7 @@ export default function Settings() {
       const update = await updateService.checkForUpdates();
       if (update?.shouldUpdate) {
         notify.info(t("settings.newVersionAvailable", { version: update.version }), {
-          icon: ["fas", "download"],
+          icon: Download,
           actions: [
             {
               text: t("settings.goToDownload"),
@@ -229,8 +246,8 @@ export default function Settings() {
       <SettingGroup title={t("settings.appearanceAndLanguage")}>
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-4">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-tile bg-surface-2 text-fg-secondary">
-              <Icon icon={["fas", "palette"]} />
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-group bg-surface-2 text-fg-secondary">
+              <Icon icon={Palette} />
             </span>
             <div>
               <div className="text-sm font-medium text-fg">{t("settings.theme")}</div>
@@ -239,7 +256,7 @@ export default function Settings() {
           </div>
           <ThemeSelector />
         </div>
-        <SettingRow icon={["fas", "globe"]} title={t("settings.language")} description={t("settings.languageDescription")}>
+        <SettingRow icon={Globe} title={t("settings.language")} description={t("settings.languageDescription")}>
           <select
             value={language}
             onChange={(e) => void handleLanguage(e.target.value)}
@@ -254,7 +271,7 @@ export default function Settings() {
 
       <SettingGroup title={t("settings.advancedSettings")}>
         <SettingRow
-          icon={["fas", "microchip"]}
+          icon={Cpu}
           title={t("settings.disableGpuAcceleration")}
           description={t("settings.disableGpuAccelerationDescription")}
         >
@@ -263,14 +280,18 @@ export default function Settings() {
       </SettingGroup>
 
       <SettingGroup title={t("settings.systemAndUpdates")}>
-        <SettingRow icon={["fas", "download"]} title={t("settings.checkUpdates")} description={t("settings.checkUpdatesDescription")}>
+        <SettingRow
+          icon={Download}
+          title={t("settings.checkUpdates")}
+          description={t("settings.checkUpdatesDescription")}
+        >
           <button
             type="button"
             disabled={checkingUpdate}
             onClick={() => void checkForUpdates(true)}
             className="inline-flex items-center gap-2 rounded-pill border border-line bg-surface-2 px-4 py-2 text-xs font-medium text-fg transition hover:bg-surface-hover disabled:opacity-50"
           >
-            {checkingUpdate && <Icon icon={["fas", "spinner"]} spin />}
+            {checkingUpdate && <Icon icon={LoaderCircle} spin />}
             {checkingUpdate ? t("settings.checking") : t("settings.check")}
           </button>
         </SettingRow>
@@ -278,7 +299,7 @@ export default function Settings() {
 
       <SettingGroup title={t("settings.developerOptions")}>
         <SettingRow
-          icon={["fas", "code"]}
+          icon={Code}
           title={t("settings.developerMode")}
           description={t("settings.developerModeDescription")}
         >
@@ -287,14 +308,18 @@ export default function Settings() {
         {developerModeEnabled && (
           <>
             <SettingRow
-              icon={["fas", "tachometer-alt"]}
+              icon={Gauge}
               title={t("settings.performanceMonitor")}
               description={t("settings.performanceMonitorDescription")}
             >
-              <Switch checked={performanceMonitorEnabled} onChange={setPerformanceMonitor} label="Performance monitor" />
+              <Switch
+                checked={performanceMonitorEnabled}
+                onChange={setPerformanceMonitor}
+                label="Performance monitor"
+              />
             </SettingRow>
             <SettingRow
-              icon={["fas", "graduation-cap"]}
+              icon={GraduationCap}
               title={t("settings.resetTutorial")}
               description={t("settings.resetTutorialDescription")}
             >
@@ -306,11 +331,11 @@ export default function Settings() {
                 }}
                 className="inline-flex items-center gap-1.5 rounded-pill bg-warn-soft px-4 py-2 text-xs font-medium text-warn transition hover:brightness-95"
               >
-                <Icon icon={["fas", "redo"]} />
+                <Icon icon={Redo2} />
                 {t("settings.resetTutorialButton")}
               </button>
             </SettingRow>
-            <SettingRow icon={["fas", "file-code"]} title={t("settings.savFileTools")}>
+            <SettingRow icon={FileCode} title={t("settings.savFileTools")}>
               <div className="flex gap-2">
                 <button
                   type="button"
@@ -318,7 +343,7 @@ export default function Settings() {
                   onClick={() => void parseSav()}
                   className="inline-flex items-center gap-1.5 rounded-pill border border-line bg-surface-2 px-4 py-2 text-xs font-medium text-fg transition hover:bg-surface-hover disabled:opacity-50"
                 >
-                  <Icon icon={["fas", "file-import"]} />
+                  <Icon icon={FileInput} />
                   {isParsing ? t("settings.parsing") : t("settings.parseSavFile")}
                 </button>
                 <button
@@ -327,7 +352,7 @@ export default function Settings() {
                   onClick={() => void packJson()}
                   className="inline-flex items-center gap-1.5 rounded-pill border border-line bg-surface-2 px-4 py-2 text-xs font-medium text-fg transition hover:bg-surface-hover disabled:opacity-50"
                 >
-                  <Icon icon={["fas", "file-export"]} />
+                  <Icon icon={FileOutput} />
                   {isPacking ? t("settings.packing") : t("settings.packSavFile")}
                 </button>
               </div>

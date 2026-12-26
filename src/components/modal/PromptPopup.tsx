@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
+import { CircleCheck, CircleX, Info, TriangleAlert } from "lucide-react";
 import { usePopupStore } from "@/services/popupService";
 import { useI18n } from "@/i18n/loader";
 import { cn } from "@/lib/utils";
@@ -28,13 +29,7 @@ export default function PromptPopup() {
 
   const icon =
     popup.icon ??
-    (type === "success"
-      ? ["fas", "check-circle"]
-      : type === "error"
-        ? ["fas", "times-circle"]
-        : type === "warning"
-          ? ["fas", "exclamation-triangle"]
-          : ["fas", "info-circle"]);
+    (type === "success" ? CircleCheck : type === "error" ? CircleX : type === "warning" ? TriangleAlert : Info);
 
   const handleCancel = () => {
     popup.onCancel?.();
@@ -58,7 +53,7 @@ export default function PromptPopup() {
       <div
         role="dialog"
         aria-modal="true"
-        className="w-full max-w-sm rounded-modal border border-line bg-surface p-7 text-center text-fg shadow-glass animate-[popIn_0.22s_ease]"
+        className="w-full max-w-sm rounded-sheet border border-line bg-surface p-7 text-center text-fg shadow-glass animate-[popIn_0.22s_ease]"
         style={popup.maxWidth ? { maxWidth: popup.maxWidth } : undefined}
       >
         <div className={cn("mx-auto flex h-14 w-14 items-center justify-center rounded-pill text-2xl", tone)}>

@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
+import { CircleCheck, CircleX, Info, TriangleAlert, X } from "lucide-react";
 import { useNotificationStore, type ToastItem } from "@/services/notificationService";
 import { useI18n } from "@/i18n/loader";
 import { useAppStore } from "@/stores/appStore";
@@ -31,12 +32,12 @@ function ToastCard({ item }: { item: ToastItem }) {
   const icon =
     item.icon ??
     (item.type === "success"
-      ? ["fas", "check-circle"]
+      ? CircleCheck
       : item.type === "error"
-        ? ["fas", "times-circle"]
+        ? CircleX
         : item.type === "warning"
-          ? ["fas", "exclamation-triangle"]
-          : ["fas", "info-circle"]);
+          ? TriangleAlert
+          : Info);
 
   return (
     <div
@@ -75,7 +76,7 @@ function ToastCard({ item }: { item: ToastItem }) {
         aria-label={t("common.close")}
         className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-pill text-fg-tertiary transition hover:bg-surface-hover hover:text-fg"
       >
-        <Icon icon={["fas", "times"]} className="h-3 w-3" />
+        <Icon icon={X} className="h-3 w-3" />
       </button>
     </div>
   );

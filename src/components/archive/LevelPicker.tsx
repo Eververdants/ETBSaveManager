@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Check, Search, X } from "lucide-react";
 import { useI18n } from "@/i18n/loader";
 import { ENDING_LEVELS, ENDINGS_CONFIG } from "@/data/endingsData";
 import { getLevelImage } from "@/utils/levelUtils";
@@ -17,7 +18,7 @@ export default function LevelPicker({ selected, onSelect, showEndingTabs = true 
   const [query, setQuery] = useState("");
 
   const levels = useMemo(() => {
-    const source = showEndingTabs ? ENDING_LEVELS[ending] ?? [] : ENDING_LEVELS[0] ?? [];
+    const source = showEndingTabs ? (ENDING_LEVELS[ending] ?? []) : (ENDING_LEVELS[0] ?? []);
     const q = query.trim().toLowerCase();
     return source.filter((key) => {
       if (!q) return true;
@@ -49,7 +50,7 @@ export default function LevelPicker({ selected, onSelect, showEndingTabs = true 
       )}
 
       <div className="flex items-center gap-2 rounded-pill border border-line bg-surface px-4 py-2">
-        <Icon icon={["fas", "search"]} className="text-xs text-fg-tertiary" />
+        <Icon icon={Search} className="text-xs text-fg-tertiary" />
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -58,7 +59,7 @@ export default function LevelPicker({ selected, onSelect, showEndingTabs = true 
         />
         {query && (
           <button type="button" onClick={() => setQuery("")} className="text-xs text-fg-tertiary hover:text-fg">
-            <Icon icon={["fas", "times"]} />
+            <Icon icon={X} />
           </button>
         )}
       </div>
@@ -75,7 +76,7 @@ export default function LevelPicker({ selected, onSelect, showEndingTabs = true 
                 type="button"
                 onClick={() => onSelect(levelKey)}
                 className={cn(
-                  "group relative overflow-hidden rounded-tile border text-left shadow-card transition-all duration-200 hover:-translate-y-0.5",
+                  "group relative overflow-hidden rounded-group border text-left shadow-card transition-all duration-200 hover:-translate-y-0.5",
                   active ? "border-primary ring-2 ring-primary/40" : "border-line bg-surface hover:border-primary/40",
                 )}
               >
@@ -91,7 +92,7 @@ export default function LevelPicker({ selected, onSelect, showEndingTabs = true 
                   />
                   {active && (
                     <span className="absolute top-2 right-2 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-[10px] text-white shadow">
-                      <Icon icon={["fas", "check"]} />
+                      <Icon icon={Check} />
                     </span>
                   )}
                 </div>

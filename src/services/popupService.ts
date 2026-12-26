@@ -2,6 +2,7 @@
  * Popup service backed by a zustand store (rendered by PopupHost).
  */
 import { create } from "zustand";
+import { CircleCheck, CircleX, Info, TriangleAlert } from "lucide-react";
 import type { PopupOptions } from "@/types/ui";
 
 interface PopupState {
@@ -43,17 +44,17 @@ export const showPopup = (options: PopupOptions): void => {
 };
 
 export const showSuccess = (message: string, options: Partial<PopupOptions> = {}): void => {
-  showPopup({ message, type: "success", icon: ["fas", "check-circle"], ...options });
+  showPopup({ message, type: "success", icon: CircleCheck, ...options });
 };
 
 export const showError = (message: string, options: Partial<PopupOptions> = {}): void => {
-  showPopup({ message, type: "error", icon: ["fas", "times-circle"], ...options });
+  showPopup({ message, type: "error", icon: CircleX, ...options });
 };
 
 export const showWarning = (message: string, options: Partial<PopupOptions> = {}): void => {
-  showPopup({ message, type: "warning", icon: ["fas", "exclamation-triangle"], ...options });
+  showPopup({ message, type: "warning", icon: TriangleAlert, ...options });
 };
 
 export const showInfo = (message: string, options: Partial<PopupOptions> = {}): void => {
-  showPopup({ message, type: "info", icon: ["fas", "info-circle"], ...options });
+  showPopup({ message, type: "info", icon: Info, ...options });
 };

@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import Icon from "./Icon";
 import { useI18n } from "@/i18n/loader";
@@ -74,7 +75,7 @@ export function BaseModal({
         role="dialog"
         aria-modal="true"
         className={cn(
-          "max-h-[88vh] w-full overflow-hidden rounded-modal border border-line bg-surface text-fg shadow-glass flex flex-col",
+          "max-h-[88vh] w-full overflow-hidden rounded-sheet border border-line bg-surface text-fg shadow-glass flex flex-col",
           className,
         )}
         style={{ maxWidth }}
@@ -89,7 +90,7 @@ export function BaseModal({
                 aria-label={t("common.close")}
                 className="flex h-8 w-8 items-center justify-center rounded-pill border border-line bg-surface-2/60 text-fg-secondary transition hover:bg-surface-hover hover:text-fg"
               >
-                <Icon icon={["fas", "xmark"]} className="h-3.5 w-3.5" />
+                <Icon icon={X} className="h-3.5 w-3.5" />
               </button>
             )}
           </div>

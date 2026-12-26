@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Ban, Plus, Search } from "lucide-react";
 import { useI18n } from "@/i18n/loader";
 import { ITEM_ID_BY_NAME } from "@/utils/itemIdMap";
 import { getItemImageFile } from "@/utils/itemImage";
@@ -44,24 +45,20 @@ export default function InventoryEditor({ playerName, inventory, onChange }: Inv
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="text-xs font-medium text-fg-secondary">
-        {t("createArchive.editInventoryFor", { playerName })}
-      </div>
+      <div className="text-xs font-medium text-fg-secondary">{t("createArchive.editInventoryFor", { playerName })}</div>
       <div className="grid grid-cols-4 gap-2.5">
         {Array.from({ length: 12 }).map((_, index) => {
           const item = inventory[index];
           const image = item ? getItemImageFile(item) : null;
           const label =
-            index < 3
-              ? t(`createArchive.${SLOT_LABELS[index]}`)
-              : t("createArchive.slot", { number: index + 1 - 3 });
+            index < 3 ? t(`createArchive.${SLOT_LABELS[index]}`) : t("createArchive.slot", { number: index + 1 - 3 });
           return (
             <button
               key={index}
               type="button"
               onClick={() => openSlot(index)}
               className={cn(
-                "flex aspect-square flex-col items-center justify-center gap-1.5 rounded-tile border p-2 text-center transition-all duration-150",
+                "flex aspect-square flex-col items-center justify-center gap-1.5 rounded-group border p-2 text-center transition-all duration-150",
                 item
                   ? "border-primary/30 bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] hover:border-primary/60"
                   : "border-dashed border-line bg-surface-2/50 hover:border-primary/40 hover:bg-surface-hover",
@@ -78,7 +75,7 @@ export default function InventoryEditor({ playerName, inventory, onChange }: Inv
                 />
               ) : (
                 <span className="flex h-10 w-10 items-center justify-center rounded-pill bg-surface-2 text-fg-tertiary">
-                  <Icon icon={["fas", "plus"]} className="text-xs" />
+                  <Icon icon={Plus} className="text-xs" />
                 </span>
               )}
               <span className="w-full truncate text-[10px] leading-tight text-fg-secondary">
@@ -97,7 +94,7 @@ export default function InventoryEditor({ playerName, inventory, onChange }: Inv
       >
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-2 rounded-pill border border-line bg-surface px-4 py-2">
-            <Icon icon={["fas", "search"]} className="text-xs text-fg-tertiary" />
+            <Icon icon={Search} className="text-xs text-fg-tertiary" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -112,9 +109,9 @@ export default function InventoryEditor({ playerName, inventory, onChange }: Inv
             <button
               type="button"
               onClick={() => pick(null)}
-              className="flex flex-col items-center justify-center gap-1.5 rounded-tile border border-dashed border-line p-2 text-xs text-fg-tertiary transition hover:border-danger/40 hover:text-danger"
+              className="flex flex-col items-center justify-center gap-1.5 rounded-group border border-dashed border-line p-2 text-xs text-fg-tertiary transition hover:border-danger/40 hover:text-danger"
             >
-              <Icon icon={["fas", "ban"]} />
+              <Icon icon={Ban} />
               {t("inventory.removeItem")}
             </button>
             {filtered.map((name) => {
@@ -124,7 +121,7 @@ export default function InventoryEditor({ playerName, inventory, onChange }: Inv
                   key={name}
                   type="button"
                   onClick={() => pick(name)}
-                  className="flex flex-col items-center gap-1 rounded-tile border border-line bg-surface-2/40 p-2 text-center transition hover:border-primary/50 hover:bg-surface-hover"
+                  className="flex flex-col items-center gap-1 rounded-group border border-line bg-surface-2/40 p-2 text-center transition hover:border-primary/50 hover:bg-surface-hover"
                 >
                   {image && (
                     <img

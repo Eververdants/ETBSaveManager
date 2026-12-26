@@ -1,22 +1,23 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { Check, Info, Inbox, LoaderCircle, Trash2, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import Icon from "./Icon";
 
 export interface EmptyStateProps {
-  icon?: [string, string];
+  icon?: LucideIcon;
   title: string;
   description?: string;
   hint?: string;
   actionText?: string;
-  actionIcon?: [string, string];
+  actionIcon?: LucideIcon;
   onAction?: () => void;
   variant?: string;
   children?: ReactNode;
 }
 
 export function EmptyState({
-  icon = ["fas", "inbox"],
+  icon = Inbox,
   title,
   description,
   hint,
@@ -26,8 +27,8 @@ export function EmptyState({
   children,
 }: EmptyStateProps) {
   return (
-    <div className="mx-auto flex max-w-md flex-col items-center justify-center gap-3 rounded-card border border-line bg-surface/70 px-8 py-12 text-center shadow-card">
-      <div className="flex h-14 w-14 items-center justify-center rounded-tile bg-surface-2 text-2xl text-fg-secondary">
+    <div className="mx-auto flex max-w-md flex-col items-center justify-center gap-3 rounded-surface border border-line bg-surface/70 px-8 py-12 text-center shadow-card">
+      <div className="flex h-14 w-14 items-center justify-center rounded-group bg-surface-2 text-2xl text-fg-secondary">
         <Icon icon={icon} />
       </div>
       <h3 className="text-lg font-semibold text-fg">{title}</h3>
@@ -106,18 +107,18 @@ export function ConfirmModal({
         ref={dialogRef}
         role="alertdialog"
         aria-modal="true"
-        className="w-full max-w-md rounded-modal border border-line bg-surface p-7 text-fg shadow-glass"
+        className="w-full max-w-md rounded-sheet border border-line bg-surface p-7 text-fg shadow-glass"
       >
         <div className="flex items-start gap-4">
-          <div className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-tile text-lg", tone)}>
-            <Icon icon={["fas", type === "danger" ? "trash" : type === "success" ? "check" : "info-circle"]} />
+          <div className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-group text-lg", tone)}>
+            <Icon icon={type === "danger" ? Trash2 : type === "success" ? Check : Info} />
           </div>
           <div className="min-w-0 flex-1">
             <h3 className="text-lg font-semibold">{title}</h3>
             <p className="mt-1 break-words text-sm text-fg-secondary">{message}</p>
             {description && <p className="mt-1 text-xs text-fg-tertiary">{description}</p>}
             {archiveDetails && (
-              <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 rounded-tile bg-surface-2/60 px-4 py-3 text-xs">
+              <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 rounded-group bg-surface-2/60 px-4 py-3 text-xs">
                 {archiveDetails.name && (
                   <>
                     <dt className="text-fg-tertiary">Name</dt>
@@ -152,7 +153,7 @@ export function ConfirmModal({
               type === "danger" ? "bg-danger hover:brightness-95" : "bg-primary hover:bg-primary-hover",
             )}
           >
-            {loading && <Icon icon={["fas", "spinner"]} spin />}
+            {loading && <Icon icon={LoaderCircle} spin />}
             {confirmText}
           </button>
         </div>

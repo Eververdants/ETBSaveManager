@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useI18n } from "@/i18n/loader";
 import { THEME_COLORS, THEME_ORDER, useThemeStore } from "@/styles/themeStore";
 import { cn } from "@/lib/utils";
@@ -51,13 +52,9 @@ export default function ThemeSelector({
           canLeft ? "opacity-100" : "pointer-events-none opacity-0",
         )}
       >
-        <Icon icon={["fas", "chevron-left"]} className="h-3 w-3" />
+        <Icon icon={ChevronLeft} className="h-3 w-3" />
       </button>
-      <div
-        ref={scrollRef}
-        onScroll={updateArrows}
-        className="flex gap-3 overflow-x-auto scroll-smooth px-1 py-2"
-      >
+      <div ref={scrollRef} onScroll={updateArrows} className="flex gap-3 overflow-x-auto scroll-smooth px-1 py-2">
         {THEME_ORDER.map((id) => {
           const colors = THEME_COLORS[id];
           const active = current === id;
@@ -67,23 +64,20 @@ export default function ThemeSelector({
               type="button"
               onClick={() => void select(id)}
               className={cn(
-                "group flex w-[104px] shrink-0 flex-col items-center gap-2 rounded-panel border p-2.5 transition-all duration-200",
+                "group flex w-[104px] shrink-0 flex-col items-center gap-2 rounded-surface border p-2.5 transition-all duration-200",
                 active
                   ? "border-primary bg-[color-mix(in_srgb,var(--primary)_12%,transparent)] shadow-card"
                   : "border-line bg-surface/60 hover:border-primary/40 hover:bg-surface",
               )}
             >
               <div
-                className="relative h-[62px] w-full overflow-hidden rounded-tile shadow-inner"
+                className="relative h-[62px] w-full overflow-hidden rounded-group shadow-inner"
                 style={{ background: colors.bg }}
               >
                 <div className="absolute inset-y-0 left-0 w-[18%]" style={{ background: colors.sidebar }} />
+                <div className="absolute top-0 right-0 left-[18%] h-[22%]" style={{ background: colors.header }} />
                 <div
-                  className="absolute top-0 right-0 left-[18%] h-[22%]"
-                  style={{ background: colors.header }}
-                />
-                <div
-                  className="absolute top-[30%] right-[12%] bottom-[14%] left-[28%] rounded-[8px]"
+                  className="absolute top-[30%] right-[12%] bottom-[14%] left-[28%] rounded-control"
                   style={{ background: colors.card }}
                 />
                 <div
@@ -112,7 +106,7 @@ export default function ThemeSelector({
           canRight ? "opacity-100" : "pointer-events-none opacity-0",
         )}
       >
-        <Icon icon={["fas", "chevron-right"]} className="h-3 w-3" />
+        <Icon icon={ChevronRight} className="h-3 w-3" />
       </button>
     </div>
   );

@@ -5,9 +5,26 @@ import {
   useState,
   type CSSProperties,
   type MouseEvent as ReactMouseEvent,
-  type ReactNode,
 } from "react";
 import { useI18n } from "@/i18n/loader";
+import {
+  AlignLeft,
+  ArrowUpDown,
+  Check,
+  CircleCheck,
+  Clock,
+  Eye,
+  EyeOff,
+  Folder,
+  Grid3x3,
+  Layers,
+  LayoutGrid,
+  RefreshCw,
+  Trash2,
+  X,
+  type LucideIcon,
+} from "lucide-react";
+import { Icon } from "@/components/ui/Icon";
 import { useAppStore } from "@/stores/appStore";
 import { CHROME_TRANSITION, DOCK_LAYOUT, SIDEBAR_LAYOUT } from "@/components/layout/chromeLayout";
 import { easeChrome } from "@/utils/motion";
@@ -32,106 +49,24 @@ type DockGlyphKind =
   | "grid-compact"
   | "close";
 
+const DOCK_GLYPHS: Record<DockGlyphKind, LucideIcon> = {
+  sort: ArrowUpDown,
+  refresh: RefreshCw,
+  folder: Folder,
+  select: CircleCheck,
+  trash: Trash2,
+  eye: Eye,
+  "eye-off": EyeOff,
+  clock: Clock,
+  text: AlignLeft,
+  layers: Layers,
+  "grid-comfortable": LayoutGrid,
+  "grid-compact": Grid3x3,
+  close: X,
+};
+
 function DockGlyph({ kind, className }: { kind: DockGlyphKind; className?: string }) {
-  let content: ReactNode;
-  if (kind === "sort") {
-    content = <path d="M7 5v14m0 0-3-3m3 3 3-3M17 19V5m0 0-3 3m3-3 3 3" />;
-  } else if (kind === "refresh") {
-    content = (
-      <>
-        <path d="M20 11a8 8 0 1 0-2.34 5.66" />
-        <path d="M20 4v7h-7" />
-      </>
-    );
-  } else if (kind === "folder") {
-    content = (
-      <path d="M3.5 7.5A2.5 2.5 0 0 1 6 5h3.8l2 2H18a2.5 2.5 0 0 1 2.5 2.5v7A2.5 2.5 0 0 1 18 19H6a2.5 2.5 0 0 1-2.5-2.5v-9Z" />
-    );
-  } else if (kind === "select") {
-    content = (
-      <>
-        <circle cx="12" cy="12" r="8.5" />
-        <path d="m8.4 12.1 2.3 2.3 4.9-4.9" />
-      </>
-    );
-  } else if (kind === "eye") {
-    content = (
-      <>
-        <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" />
-        <circle cx="12" cy="12" r="3" />
-      </>
-    );
-  } else if (kind === "eye-off") {
-    content = (
-      <>
-        <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
-        <path d="M10.7 5.1A10.5 10.5 0 0 1 12 5c7 0 10 7 10 7a13 13 0 0 1-1.7 2.7M6.6 6.6A13.5 13.5 0 0 0 2 12s3 7 10 7a9.7 9.7 0 0 0 5.4-1.6" />
-        <path d="M3 3l18 18" />
-      </>
-    );
-  } else if (kind === "clock") {
-    content = (
-      <>
-        <circle cx="12" cy="12" r="8.5" />
-        <path d="M12 7.5V12l3 2" />
-      </>
-    );
-  } else if (kind === "text") {
-    content = <path d="M5 7h14M5 12h10M5 17h7" />;
-  } else if (kind === "layers") {
-    content = (
-      <>
-        <path d="m12 3.5 8 4.5-8 4.5-8-4.5 8-4.5Z" />
-        <path d="m4 12.5 8 4.5 8-4.5M4 16.5l8 4.5 8-4.5" />
-      </>
-    );
-  } else if (kind === "trash") {
-    content = (
-      <>
-        <path d="M4 7h16M9 7V4.5h6V7M6.5 7l.8 12.2A2 2 0 0 0 9.3 21h5.4a2 2 0 0 0 2-1.8L17.5 7" />
-        <path d="M10 11v6M14 11v6" />
-      </>
-    );
-  } else if (kind === "close") {
-    content = <path d="m7 7 10 10M17 7 7 17" />;
-  } else if (kind === "grid-comfortable") {
-    content = (
-      <>
-        <rect x="4" y="4" width="6.5" height="6.5" rx="1.5" />
-        <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" />
-        <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" />
-        <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" />
-      </>
-    );
-  } else {
-    content = (
-      <>
-        <rect x="3.5" y="4" width="4.5" height="4.5" rx="1" />
-        <rect x="9.75" y="4" width="4.5" height="4.5" rx="1" />
-        <rect x="16" y="4" width="4.5" height="4.5" rx="1" />
-        <rect x="3.5" y="10.5" width="4.5" height="4.5" rx="1" />
-        <rect x="9.75" y="10.5" width="4.5" height="4.5" rx="1" />
-        <rect x="16" y="10.5" width="4.5" height="4.5" rx="1" />
-        <rect x="3.5" y="17" width="4.5" height="3" rx="1" />
-        <rect x="9.75" y="17" width="4.5" height="3" rx="1" />
-        <rect x="16" y="17" width="4.5" height="3" rx="1" />
-      </>
-    );
-  }
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.85}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className={className}
-    >
-      {content}
-    </svg>
-  );
+  return <Icon icon={DOCK_GLYPHS[kind]} strokeWidth={1.85} className={className} />;
 }
 
 function DockIconButton({
@@ -151,7 +86,7 @@ function DockIconButton({
       onClick={onClick}
       aria-label={label}
       title={label}
-      className="flex h-8 w-8 items-center justify-center rounded-[10px] text-fg-secondary transition-[background-color,color,scale] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-fg/[0.06] hover:text-fg active:scale-95"
+      className="flex h-8 w-8 items-center justify-center rounded-control text-fg-secondary transition-[background-color,color,scale] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-fg/[0.06] hover:text-fg active:scale-95"
     >
       <DockGlyph kind={glyph} className={cn("h-4 w-4", spinning && "animate-spin")} />
     </button>
@@ -440,7 +375,7 @@ export default function FloatingActionButton({
                     sortTriggerRef.current?.focus({ preventScroll: true });
                   }}
                   className={cn(
-                    "flex h-8 w-full items-center gap-2 rounded-[10px] px-2 text-left text-[12.5px] transition-colors duration-150 ease-[cubic-bezier(0.32,0.72,0,1)]",
+                    "flex h-8 w-full items-center gap-2 rounded-control px-2 text-left text-[12.5px] transition-colors duration-150 ease-[cubic-bezier(0.32,0.72,0,1)]",
                     selected ? "bg-primary/[0.09] text-fg" : "text-fg-secondary hover:bg-fg/[0.05] hover:text-fg",
                   )}
                 >
@@ -449,20 +384,7 @@ export default function FloatingActionButton({
                     className={cn("h-4 w-4 shrink-0", selected ? "text-primary" : "text-fg-tertiary")}
                   />
                   <span className={cn("flex-1", selected && "font-medium text-fg")}>{label}</span>
-                  {selected && (
-                    <svg
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth={2}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      className="h-3.5 w-3.5 shrink-0 text-primary"
-                      aria-hidden="true"
-                    >
-                      <path d="m5.5 12.5 4 4 9-9" />
-                    </svg>
-                  )}
+                  {selected && <Icon icon={Check} className="h-3.5 w-3.5 text-primary" strokeWidth={2} />}
                 </button>
               );
             })}
@@ -496,7 +418,7 @@ export default function FloatingActionButton({
                 }
               }}
               className={cn(
-                "flex h-8 shrink-0 items-center justify-center gap-2 rounded-[10px] px-3 text-[12px] font-medium whitespace-nowrap transition-[background-color,color] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)]",
+                "flex h-8 shrink-0 items-center justify-center gap-2 rounded-control px-3 text-[12px] font-medium whitespace-nowrap transition-[background-color,color] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)]",
                 openPanel === "sort"
                   ? "bg-primary/[0.12] text-primary"
                   : sortBy !== "recent"
@@ -509,7 +431,7 @@ export default function FloatingActionButton({
             </button>
           </div>
 
-          <div className="flex h-8 shrink-0 items-center gap-1 rounded-[10px] bg-fg/[0.05] p-1">
+          <div className="flex h-8 shrink-0 items-center gap-1 rounded-group bg-fg/[0.05] p-1">
             {(
               [
                 ["comfortable", "archiveSearch.comfortableGrid"],
@@ -524,7 +446,7 @@ export default function FloatingActionButton({
                 aria-pressed={gridDensity === density}
                 onClick={() => onGridDensityChange(density)}
                 className={cn(
-                  "flex h-6 w-8 items-center justify-center rounded-[8px] transition-[background-color,color,box-shadow] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)]",
+                  "flex h-6 w-8 items-center justify-center rounded-control transition-[background-color,color,box-shadow] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)]",
                   gridDensity === density
                     ? "bg-elevated text-fg shadow-[0_1px_3px_rgba(0,0,0,0.12)]"
                     : "text-fg-tertiary hover:text-fg",
@@ -580,14 +502,14 @@ export default function FloatingActionButton({
               onClick={onExitMultiSelect}
               title={t("common.cancel")}
               aria-label={t("common.cancel")}
-              className="flex h-8 w-8 items-center justify-center rounded-[10px] text-fg-secondary transition-colors duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-fg/[0.06] hover:text-fg"
+              className="flex h-8 w-8 items-center justify-center rounded-control text-fg-secondary transition-colors duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-fg/[0.06] hover:text-fg"
             >
               <DockGlyph kind="close" className="h-4 w-4" />
             </button>
             <button
               type="button"
               onClick={onToggleSelectAll}
-              className="h-8 rounded-[10px] px-2 text-[12px] font-medium whitespace-nowrap text-fg transition-colors duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-fg/[0.06]"
+              className="h-8 rounded-control px-2 text-[12px] font-medium whitespace-nowrap text-fg transition-colors duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-fg/[0.06]"
             >
               {isAllSelected ? t("archiveSearch.multiSelect.deselectAll") : t("archiveSearch.multiSelect.selectAll")}
             </button>
@@ -605,7 +527,7 @@ export default function FloatingActionButton({
               aria-label={t(batchTargetVisible ? "archiveSearch.show" : "archiveSearch.hide")}
               title={t(batchTargetVisible ? "archiveSearch.show" : "archiveSearch.hide")}
               onClick={onBatchVisibility}
-              className="inline-flex h-8 items-center gap-2 rounded-[10px] bg-fg/[0.07] px-2 text-[12px] font-medium text-fg transition-[background-color,scale] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-fg/[0.12] active:scale-[0.98] disabled:opacity-40"
+              className="inline-flex h-8 items-center gap-2 rounded-control bg-fg/[0.07] px-2 text-[12px] font-medium text-fg transition-[background-color,scale] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-fg/[0.12] active:scale-[0.98] disabled:opacity-40"
             >
               <DockGlyph kind={batchTargetVisible ? "eye" : "eye-off"} className="h-4 w-4 text-fg-secondary" />
               {t(batchTargetVisible ? "archiveSearch.show" : "archiveSearch.hide")}
@@ -617,7 +539,7 @@ export default function FloatingActionButton({
                 setOpenPanel(null);
                 onBatchDelete();
               }}
-              className="inline-flex h-8 items-center gap-2 rounded-[10px] bg-danger px-2 text-[12px] font-medium text-white transition-[filter,scale] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] hover:brightness-95 active:scale-[0.98] disabled:opacity-35"
+              className="inline-flex h-8 items-center gap-2 rounded-control bg-danger px-2 text-[12px] font-medium text-white transition-[filter,scale] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] hover:brightness-95 active:scale-[0.98] disabled:opacity-35"
             >
               <DockGlyph kind="trash" className="h-3.5 w-3.5" />
               {t("common.delete")}

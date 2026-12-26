@@ -126,7 +126,7 @@ export default function TitleBar() {
         data-tauri-drag-region="deep"
         style={{ left: sidebarWidth, height: TITLEBAR_HEIGHT }}
         className={cn(
-          "fixed top-0 right-0 z-[100] flex items-center border-b border-line text-fg select-none",
+          "fixed top-0 right-0 z-[100] flex items-center text-fg select-none",
           CHROME_MATERIAL,
           "transition-[left]",
           CHROME_TRANSITION,
@@ -139,7 +139,7 @@ export default function TitleBar() {
             aria-label={toggleLabel}
             aria-pressed={sidebarVisible && sidebarPinned}
             title={toggleLabel}
-            className="flex h-8 w-8 items-center justify-center rounded-[7px] text-fg-secondary transition-colors duration-150 hover:bg-fg/[0.06] hover:text-fg"
+            className="flex h-8 w-8 items-center justify-center rounded-control text-fg-secondary transition-colors duration-150 hover:bg-fg/[0.06] hover:text-fg"
           >
             <SidebarGlyph name="sidebar" strokeWidth={1.7} className="h-[17px] w-[17px]" />
           </button>

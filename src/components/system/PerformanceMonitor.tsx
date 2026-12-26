@@ -40,7 +40,7 @@ export default function PerformanceMonitor() {
   }, []);
 
   return (
-    <div className="fixed top-12 right-4 z-[950] w-[220px] rounded-panel border border-ok/40 bg-black/70 px-4 py-2.5 font-mono text-[11px] text-white/80 backdrop-blur-md transition-opacity hover:opacity-30">
+    <div className="fixed top-12 right-4 z-[950] w-[220px] rounded-surface border border-ok/40 bg-black/70 px-4 py-2.5 font-mono text-[11px] text-white/80 backdrop-blur-md transition-opacity hover:opacity-30">
       <div className="mb-1 flex items-center justify-between font-sans text-[11px] font-semibold">
         <span>{t("performanceMonitor.title", "Performance")}</span>
         <span className={fps >= 50 ? "text-green-400" : fps >= 30 ? "text-yellow-400" : "text-red-400"}>{fps} FPS</span>

@@ -76,7 +76,7 @@ export default function Sidebar() {
         aria-label={expanded ? undefined : label}
         title={expanded ? undefined : label}
         className={cn(
-          "group/item relative flex h-8 w-full items-center overflow-hidden rounded-[7px] text-[13px] transition-colors duration-150",
+          "group/item relative flex h-8 w-full items-center overflow-hidden rounded-control text-[13px] transition-colors duration-150",
           accent
             ? "bg-primary font-semibold text-white shadow-[0_1px_2px_rgba(0,0,0,0.14)] hover:bg-primary-hover"
             : active
@@ -124,7 +124,7 @@ export default function Sidebar() {
       aria-label={t("sidebar.navigation")}
       style={{ width: expanded ? SIDEBAR_LAYOUT.expanded : SIDEBAR_LAYOUT.collapsed, top: 0 }}
       className={cn(
-        "fixed bottom-0 left-0 z-[95] flex flex-col overflow-hidden border-r border-line",
+        "fixed bottom-0 left-0 z-[95] flex flex-col overflow-hidden",
         CHROME_MATERIAL,
         "transition-[width]",
         CHROME_TRANSITION,
@@ -148,7 +148,7 @@ export default function Sidebar() {
             src="/app-icon.png"
             alt=""
             draggable={false}
-            className="absolute top-1/2 left-5 h-6 w-6 -translate-y-1/2 rounded-[6px] object-cover shadow-[0_1px_3px_rgba(0,0,0,0.14)] ring-1 ring-fg/10"
+            className="absolute top-1/2 left-5 h-6 w-6 -translate-y-1/2 rounded-control object-cover shadow-[0_1px_3px_rgba(0,0,0,0.14)] ring-1 ring-fg/10"
           />
           <span
             aria-hidden={!expanded}
@@ -167,7 +167,7 @@ export default function Sidebar() {
             onClick={() => setPinned(false)}
             title={t("titlebar.collapseSidebar")}
             aria-label={t("titlebar.collapseSidebar")}
-            className="absolute top-1/2 right-3 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-[7px] text-fg-tertiary hover:bg-fg/[0.06] hover:text-fg"
+            className="absolute top-1/2 right-3 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-control text-fg-tertiary hover:bg-fg/[0.06] hover:text-fg"
           >
             <SidebarGlyph name="sidebar" className="h-4 w-4" />
           </button>

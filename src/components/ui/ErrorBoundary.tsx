@@ -27,13 +27,13 @@ class ErrorBoundaryInner extends Component<Props & { t: (k: string) => string; o
     const { t } = this.props;
     return (
       <div className="flex h-full flex-col items-center justify-center gap-4 p-8 text-center text-fg">
-        <div className="flex h-16 w-16 items-center justify-center rounded-tile bg-danger-soft text-2xl text-danger">
+        <div className="flex h-16 w-16 items-center justify-center rounded-group bg-danger-soft text-2xl text-danger">
           !
         </div>
         <h2 className="text-xl font-semibold">{t("errorBoundary.title")}</h2>
         <p className="max-w-md text-sm text-fg-secondary">{t("errorBoundary.description")}</p>
         {this.state.error && (
-          <pre className="max-w-lg overflow-auto rounded-tile bg-surface-2 p-3 text-left text-xs text-fg-tertiary">
+          <pre className="max-w-lg overflow-auto rounded-group bg-surface-2 p-3 text-left text-xs text-fg-tertiary">
             {this.state.error.message}
           </pre>
         )}

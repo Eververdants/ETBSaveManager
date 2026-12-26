@@ -1,11 +1,13 @@
 import { lazy, Suspense, useEffect, useRef } from "react";
+import type { CSSProperties } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { cn } from "@/lib/utils";
 import { useAppStore } from "@/stores/appStore";
 import { useThemeStore } from "@/styles/themeStore";
 import scheduler from "@/services/resourceScheduler";
 import TitleBar from "@/components/layout/TitleBar";
 import Sidebar from "@/components/layout/Sidebar";
-import { SIDEBAR_LAYOUT, TITLEBAR_HEIGHT } from "@/components/layout/chromeLayout";
+import { CONTENT_WELL, SIDEBAR_LAYOUT, TITLEBAR_HEIGHT } from "@/components/layout/chromeLayout";
 import PerformanceMonitor from "@/components/system/PerformanceMonitor";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import NotificationPopup from "@/components/ui/NotificationPopup";
@@ -92,20 +94,36 @@ export default function App() {
 
   // Sidebar and toolbar move as one unified chrome; only expansion reflows content.
   const marginLeft = sidebarVisible ? (sidebarPinned ? SIDEBAR_LAYOUT.expanded : SIDEBAR_LAYOUT.collapsed) : 0;
+  // Where the two chrome surfaces meet, the content pane takes a rounded corner
+  // so the rail and the toolbar read as one shell instead of two slabs meeting
+  // at a 90° notch. The root paints the chrome tone underneath to fill it.
+  const chromeSeam = sidebarVisible && titleBarVisible;
 
   return (
-    <div className="h-screen bg-canvas text-fg">
+    <div
+      className="h-screen bg-sidebar-surface text-fg"
+      // Chrome width as a CSS variable so children (e.g. Home's scroll fade) can
+      // follow the sidebar transition without subscribing to the store and
+      // re-rendering their whole subtree on every toggle.
+      style={{ "--sidebar-offset": `${marginLeft}px` } as CSSProperties}
+    >
       {titleBarVisible && <TitleBar />}
       {developerModeEnabled && performanceMonitorEnabled && <PerformanceMonitor />}
       <div className="flex h-full overflow-hidden">
         {sidebarVisible && <Sidebar />}
         <main
           ref={mainRef}
-          className="main-content relative h-screen flex-1 overflow-y-auto transition-[margin] duration-[240ms] ease-[cubic-bezier(0.32,0.72,0,1)]"
+          className={cn(
+            "main-content relative h-screen flex-1 overflow-y-auto bg-canvas transition-[margin] duration-[240ms] ease-[cubic-bezier(0.32,0.72,0,1)]",
+            sidebarVisible && "border-l border-line",
+            titleBarVisible && "border-t border-line",
+          )}
           style={{
             marginTop: titleBarVisible ? TITLEBAR_HEIGHT : 0,
             marginLeft,
             height: titleBarVisible ? `calc(100vh - ${TITLEBAR_HEIGHT}px)` : "100vh",
+            // Concentric with the first archive card's corner — see CONTENT_WELL.
+            borderTopLeftRadius: chromeSeam ? CONTENT_WELL.radius : 0,
           }}
         >
           <ErrorBoundary key={location.pathname}>

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useArchiveStore } from "@/stores/archiveStore";
-import { useAppStore } from "@/stores/appStore";
 import { useUndoStore } from "@/stores/undoStore";
 import { tauriArchiveAdapter } from "@/adapters/tauri/archiveAdapter";
 import { useI18n } from "@/i18n/loader";
@@ -14,9 +13,9 @@ import FloatingActionButton, {
   type ArchiveSortMode,
 } from "@/components/feature/FloatingActionButton";
 import SidebarGlyph from "@/components/layout/SidebarGlyph";
-import { SIDEBAR_LAYOUT } from "@/components/layout/chromeLayout";
 import { ConfirmModal } from "@/components/ui/EmptyState";
 import BaseModal from "@/components/ui/BaseModal";
+import { Plus, Trash2 } from "lucide-react";
 import Icon from "@/components/ui/Icon";
 import { useFlipLayout } from "@/hooks/useFlipLayout";
 import { cn } from "@/lib/utils";
@@ -31,22 +30,6 @@ interface StoredFilters {
   selectedVisibility?: string;
   sortBy?: SortMode;
   gridDensity?: GridDensity;
-}
-
-function ChipCloseIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.8}
-      strokeLinecap="round"
-      className="h-3 w-3"
-      aria-hidden="true"
-    >
-      <path d="m7 7 10 10M17 7 7 17" />
-    </svg>
-  );
 }
 
 function timestampOf(value: string): number {
@@ -102,8 +85,6 @@ export default function Home() {
   const [isBatchVisibility, setIsBatchVisibility] = useState(false);
   const [batchProgress, setBatchProgress] = useState({ current: 0, total: 0, name: "" });
   const togglingRef = useRef<Set<string>>(new Set());
-
-  const hasActiveFilters = Boolean(archiveDifficulty || visibility);
 
   useEffect(() => {
     try {
@@ -191,8 +172,9 @@ export default function Home() {
       if (togglingRef.current.has(archive.path)) return;
       togglingRef.current.add(archive.path);
 
+      const storeArchives = useArchiveStore.getState().archives;
       const original =
-        archives.find((a) => a.path.toLowerCase() === archive.path.toLowerCase())?.isVisible ?? !archive.isVisible;
+        storeArchives.find((a) => a.path.toLowerCase() === archive.path.toLowerCase())?.isVisible ?? !archive.isVisible;
       const desired = archive.isVisible;
       updateVisibility(archive.id, desired, archive.path);
 
@@ -238,7 +220,7 @@ export default function Home() {
         togglingRef.current.delete(archive.path);
       }
     },
-    [archives, updateVisibility, toast, t],
+    [updateVisibility, toast, t],
   );
 
   const handleEdit = useCallback(
@@ -405,9 +387,6 @@ export default function Home() {
 
   const progressPercent = batchProgress.total ? Math.round((batchProgress.current / batchProgress.total) * 100) : 0;
 
-  const sidebarVisible = useAppStore((s) => s.sidebarVisible);
-  const sidebarPinned = useAppStore((s) => s.sidebarPinned);
-  const sidebarOffset = sidebarVisible ? (sidebarPinned ? SIDEBAR_LAYOUT.expanded : SIDEBAR_LAYOUT.collapsed) : 0;
   const rootRef = useRef<HTMLDivElement>(null);
   const [scrollable, setScrollable] = useState(false);
 
@@ -430,42 +409,6 @@ export default function Home() {
 
   return (
     <div ref={rootRef} className="flex min-h-full flex-col px-6 pt-6 pb-24">
-      {/* Active facet context appears only when needed; otherwise the canvas belongs to the cards. */}
-      {hasActiveFilters && (
-        <div className="mb-4 flex flex-wrap items-center gap-2">
-          <span
-            title={t("archiveSearch.found", { count: filtered.length, total: archives.length })}
-            className="mr-1 text-[11.5px] font-medium tabular-nums text-fg-tertiary"
-          >
-            <span className="font-semibold text-fg-secondary">{filtered.length}</span>
-            <span className="mx-1 text-fg-disabled">/</span>
-            {archives.length}
-          </span>
-          {archiveDifficulty && (
-            <button
-              type="button"
-              onClick={() => setArchiveDifficulty("")}
-              title={t("archiveSearch.clearFilters")}
-              className="inline-flex h-7 items-center gap-2 rounded-[10px] bg-elevated pr-2 pl-3 text-[11.5px] font-medium text-fg-secondary shadow-[0_1px_4px_rgba(0,0,0,0.05)] ring-1 ring-fg/[0.08] transition-colors duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] hover:text-fg"
-            >
-              <span>{t(`createArchive.difficultyLevels.${archiveDifficulty}`)}</span>
-              <ChipCloseIcon />
-            </button>
-          )}
-          {visibility && (
-            <button
-              type="button"
-              onClick={() => setVisibility("")}
-              title={t("archiveSearch.clearFilters")}
-              className="inline-flex h-7 items-center gap-2 rounded-[10px] bg-elevated pr-2 pl-3 text-[11.5px] font-medium text-fg-secondary shadow-[0_1px_4px_rgba(0,0,0,0.05)] ring-1 ring-fg/[0.08] transition-colors duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] hover:text-fg"
-            >
-              <span>{t(visibility === "visible" ? "archiveSearch.visible" : "archiveSearch.hidden")}</span>
-              <ChipCloseIcon />
-            </button>
-          )}
-        </div>
-      )}
-
       {mainsaveStatus && !mainsaveStatus.missing && !mainsaveStatus.readable && (
         <MainsaveWarningBanner error={mainsaveStatus.error} />
       )}
@@ -473,7 +416,7 @@ export default function Home() {
       {loading && !dataLoadComplete ? (
         <div className={gridClassName} aria-busy="true" aria-label={t("common.loading")}>
           {Array.from({ length: 8 }).map((_, index) => (
-            <div key={index} className="aspect-[16/10] rounded-[16px] bg-fg/[0.045] ring-1 ring-fg/[0.05]" />
+            <div key={index} className="aspect-[16/10] rounded-surface bg-fg/[0.045] ring-1 ring-fg/[0.05]" />
           ))}
         </div>
       ) : filtered.length === 0 ? (
@@ -489,24 +432,13 @@ export default function Home() {
               type="button"
               onClick={archives.length === 0 ? () => navigate("/select-create-mode") : clearFilters}
               className={cn(
-                "mt-4 inline-flex h-9 items-center gap-2 rounded-[10px] px-4 text-[12.5px] font-medium transition-[background-color,color,scale] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98]",
+                "mt-4 inline-flex h-9 items-center gap-2 rounded-control px-4 text-[12.5px] font-medium transition-[background-color,color,scale] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98]",
                 archives.length === 0
                   ? "bg-primary text-white shadow-[0_1px_2px_rgba(0,0,0,0.12)] hover:bg-primary-hover"
                   : "bg-fg/[0.06] text-fg hover:bg-fg/[0.1]",
               )}
             >
-              {archives.length === 0 && (
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                  className="h-3.5 w-3.5"
-                  aria-hidden="true"
-                >
-                  <path d="M12 5v14M5 12h14" strokeLinecap="round" />
-                </svg>
-              )}
+              {archives.length === 0 && <Icon icon={Plus} className="h-3.5 w-3.5" strokeWidth={2} />}
               {t(archives.length === 0 ? "archiveSearch.createArchive" : "archiveSearch.clearFilters")}
             </button>
           </div>
@@ -532,12 +464,14 @@ export default function Home() {
       <div
         aria-hidden="true"
         style={{
-          left: sidebarOffset,
+          // Driven by the chrome's CSS variable instead of a store subscription:
+          // toggling the sidebar no longer re-renders this whole route.
+          transform: "translateX(var(--sidebar-offset, 0px))",
           background:
             "linear-gradient(to top, var(--bg) 12%, color-mix(in srgb, var(--bg) 70%, transparent) 46%, transparent 100%)",
         }}
         className={cn(
-          "pointer-events-none fixed right-0 bottom-0 z-[60] h-24 transition-[opacity,left] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]",
+          "pointer-events-none fixed bottom-0 left-0 z-[60] h-24 w-full transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]",
           scrollable ? "opacity-100" : "opacity-0",
         )}
       />
@@ -592,7 +526,7 @@ export default function Home() {
       <BaseModal visible={isBatchDeleting && !showBatchConfirm} dismissable={false} showClose={false} maxWidth="380px">
         <div className="flex flex-col items-center gap-3 text-center">
           <div className="flex h-12 w-12 items-center justify-center rounded-pill bg-danger-soft text-danger">
-            <Icon icon={["fas", "trash-alt"]} />
+            <Icon icon={Trash2} />
           </div>
           <h3 className="font-semibold">{t("confirmModal.batchDeleteProgressTitle")}</h3>
           <div className="h-2 w-full overflow-hidden rounded-pill bg-surface-2">

@@ -283,91 +283,89 @@ export default function NexusLibrary({ pathControl }: { pathControl?: ReactNode 
           {/* Single compact toolbar: tags on the left, path/sort/favorites/refresh/key on the right.
               No page-level duplicate header (the titlebar already names the page). */}
           <div className="flex items-center gap-2.5">
-            <div className="flex min-w-0 flex-1 items-center gap-1">
-              {/* Only the tag chips scroll horizontally. "更多" and its list live outside this
-                  scroller so opening it can neither be clipped nor scroll the strip. */}
-              <div className="search-scrollbar flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto py-0.5">
-                <button
-                  type="button"
-                  aria-pressed={tag === null}
-                  onClick={() => setTag(null)}
-                  className={tagButton(tag === null)}
-                >
-                  {t("mods.nexus.allTypes")}
-                </button>
-                {quickTags.map((name) => {
-                  const active = tag === name;
-                  return (
-                    <button
-                      key={name}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => setTag(active ? null : name)}
-                      className={tagButton(active)}
-                    >
-                      {nexusTagLabel(name, t)}
-                    </button>
-                  );
-                })}
-                {overflowActiveTag && (
-                  <button type="button" aria-pressed="true" onClick={() => setTag(null)} className={tagButton(true)}>
-                    {nexusTagLabel(overflowActiveTag, t)}
-                  </button>
-                )}
-              </div>
-
-              <div ref={moreRef} className="relative shrink-0">
-                <button
-                  type="button"
-                  aria-haspopup="listbox"
-                  aria-expanded={moreOpen}
-                  onClick={() => setMoreOpen((open) => !open)}
-                  className={cn(tagButton(false), "inline-flex items-center gap-1 pr-2")}
-                >
-                  {t("mods.nexus.more")}
-                  <Icon
-                    icon={ChevronDown}
-                    className={cn("h-3 w-3 opacity-60 transition-transform duration-150", moreOpen && "rotate-180")}
-                  />
-                </button>
-
-                {moreOpen && (
-                  <div
-                    role="listbox"
-                    className="search-scrollbar absolute top-full right-0 z-40 mt-2 max-h-72 w-60 overflow-y-auto overscroll-contain rounded-surface border border-line bg-elevated p-1 shadow-card-hover"
+            {/* Only the tag chips scroll horizontally, and they keep their natural width so
+                "更多" sits directly after the last chip. The menu itself is a sibling of this
+                scroller, so opening it can neither be clipped nor scroll the strip. */}
+            <div className="search-scrollbar flex min-w-0 items-center gap-0.5 overflow-x-auto py-0.5">
+              <button
+                type="button"
+                aria-pressed={tag === null}
+                onClick={() => setTag(null)}
+                className={tagButton(tag === null)}
+              >
+                {t("mods.nexus.allTypes")}
+              </button>
+              {quickTags.map((name) => {
+                const active = tag === name;
+                return (
+                  <button
+                    key={name}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setTag(active ? null : name)}
+                    className={tagButton(active)}
                   >
-                    {tagOptions.map((option) => {
-                      const selected = tag === option.name;
-                      return (
-                        <button
-                          key={option.name}
-                          type="button"
-                          role="option"
-                          aria-selected={selected}
-                          onClick={() => {
-                            setTag(selected ? null : option.name);
-                            setMoreOpen(false);
-                          }}
-                          className={cn(
-                            "flex h-8 w-full items-center gap-2 rounded-control px-2 text-xs transition-colors duration-150",
-                            selected ? "bg-fg/[0.06] text-fg" : "text-fg-secondary hover:bg-fg/[0.05]",
-                          )}
-                        >
-                          <span className="truncate">{nexusTagLabel(option.name, t)}</span>
-                          <span className="ml-auto shrink-0 text-[10px] tabular-nums text-fg-tertiary">
-                            {option.count}
-                          </span>
-                          <Icon
-                            icon={Check}
-                            className={cn("h-3 w-3 shrink-0", selected ? "opacity-100" : "opacity-0")}
-                          />
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
+                    {nexusTagLabel(name, t)}
+                  </button>
+                );
+              })}
+              {overflowActiveTag && (
+                <button type="button" aria-pressed="true" onClick={() => setTag(null)} className={tagButton(true)}>
+                  {nexusTagLabel(overflowActiveTag, t)}
+                </button>
+              )}
             </div>
+
+            <div ref={moreRef} className="relative shrink-0">
+              <button
+                type="button"
+                aria-haspopup="listbox"
+                aria-expanded={moreOpen}
+                onClick={() => setMoreOpen((open) => !open)}
+                className={cn(tagButton(false), "inline-flex items-center gap-1 pr-2")}
+              >
+                {t("mods.nexus.more")}
+                <Icon
+                  icon={ChevronDown}
+                  className={cn("h-3 w-3 opacity-60 transition-transform duration-150", moreOpen && "rotate-180")}
+                />
+              </button>
+
+              {moreOpen && (
+                <div
+                  role="listbox"
+                  className="search-scrollbar absolute top-full right-0 z-40 mt-2 max-h-72 w-60 overflow-y-auto overscroll-contain rounded-surface border border-line bg-elevated p-1 shadow-card-hover"
+                >
+                  {tagOptions.map((option) => {
+                    const selected = tag === option.name;
+                    return (
+                      <button
+                        key={option.name}
+                        type="button"
+                        role="option"
+                        aria-selected={selected}
+                        onClick={() => {
+                          setTag(selected ? null : option.name);
+                          setMoreOpen(false);
+                        }}
+                        className={cn(
+                          "flex h-8 w-full items-center gap-2 rounded-control px-2 text-xs transition-colors duration-150",
+                          selected ? "bg-fg/[0.06] text-fg" : "text-fg-secondary hover:bg-fg/[0.05]",
+                        )}
+                      >
+                        <span className="truncate">{nexusTagLabel(option.name, t)}</span>
+                        <span className="ml-auto shrink-0 text-[10px] tabular-nums text-fg-tertiary">
+                          {option.count}
+                        </span>
+                        <Icon icon={Check} className={cn("h-3 w-3 shrink-0", selected ? "opacity-100" : "opacity-0")} />
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <div className="min-w-2 flex-1" aria-hidden="true" />
 
             <div className="flex shrink-0 items-center gap-1">
               {pathControl}

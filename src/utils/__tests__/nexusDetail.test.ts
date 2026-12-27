@@ -4,6 +4,7 @@ import { formatNexusFileSize, mainNexusFile, nexusFilesUrl, sortNexusFiles } fro
 
 function file(overrides: Partial<NexusFileEntry> & Pick<NexusFileEntry, "name">): NexusFileEntry {
   return {
+    file_id: 1,
     version: "1.0",
     category: "OPTIONAL",
     size_kb: 1024,

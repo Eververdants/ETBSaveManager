@@ -65,6 +65,8 @@ export interface NexusRequirement {
 }
 
 export interface NexusFileEntry {
+  /** Numeric file id used by the download endpoints. */
+  file_id: number;
   name: string;
   version: string;
   category: string;
@@ -96,6 +98,8 @@ export interface NexusModDetail {
   requirements: NexusRequirement[];
   files: NexusFileEntry[];
   page_url: string;
+  /** Author opted into direct downloads, so free accounts can use the API too. */
+  direct_download: boolean;
   cached: boolean;
 }
 

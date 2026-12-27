@@ -734,6 +734,9 @@ pub struct NexusRequirement {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct NexusFileEntry {
+    /// Numeric file id used by the v1 download-link endpoint.
+    #[serde(default)]
+    pub file_id: i64,
     pub name: String,
     pub version: String,
     pub category: String,
@@ -769,6 +772,10 @@ pub struct NexusModDetail {
     #[serde(default)]
     pub files: Vec<NexusFileEntry>,
     pub page_url: String,
+    /// Author opted this mod into direct downloads; free accounts may then use
+    /// the API without a website-issued key.
+    #[serde(default)]
+    pub direct_download: bool,
     /// True when this came from the on-disk per-mod cache.
     #[serde(default)]
     pub cached: bool,
@@ -838,6 +845,8 @@ struct RawDetail {
     tags: Vec<RawTag>,
     #[serde(rename = "modRequirements")]
     requirements: Option<RawRequirements>,
+    #[serde(rename = "directDownloadEnabled", default)]
+    direct_download: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -871,6 +880,8 @@ struct RawRequirement {
 
 #[derive(Debug, Deserialize)]
 struct RawFileEntry {
+    #[serde(rename = "fileId", default)]
+    file_id: i64,
     name: String,
     #[serde(default)]
     version: String,
@@ -891,7 +902,7 @@ struct DetailCache {
     detail: NexusModDetail,
 }
 
-const DETAIL_CACHE_VERSION: u32 = 1;
+const DETAIL_CACHE_VERSION: u32 = 2;
 
 fn value_as_i64(value: &serde_json::Value) -> i64 {
     value
@@ -930,6 +941,7 @@ query Detail {{
   mod(modId: {mod_id}, gameId: {game_id}) {{
     modId name author version summary description fileSize status
     downloads endorsements createdAt updatedAt thumbnailUrl thumbnailLargeUrl
+    directDownloadEnabled
     modCategory {{ name }}
     tags {{ name }}
     modRequirements {{
@@ -939,7 +951,7 @@ query Detail {{
     }}
   }}
   modFiles(modId: {mod_id}, gameId: {game_id}) {{
-    name version category size date totalDownloads
+    fileId name version category size date totalDownloads
   }}
 }}
 "#
@@ -1044,6 +1056,7 @@ fn fetch_detail(api_key: &str, mod_id: i64) -> Result<(NexusModDetail, i64), App
         .files
         .into_iter()
         .map(|file| NexusFileEntry {
+            file_id: file.file_id,
             name: file.name,
             version: file.version,
             category: file.category,
@@ -1075,6 +1088,7 @@ fn fetch_detail(api_key: &str, mod_id: i64) -> Result<(NexusModDetail, i64), App
         requirements,
         files,
         page_url: format!("https://www.nexusmods.com/{}/mods/{}", GAME_DOMAIN, raw.mod_id),
+        direct_download: raw.direct_download,
         cached: false,
     };
 

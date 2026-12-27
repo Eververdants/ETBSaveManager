@@ -35,7 +35,7 @@ const CACHE_FILE: &str = "nexus-cache.json";
 const PAGE_SIZE: usize = 80;
 const MAX_PAGES: usize = 4;
 /// Bump when the cached shape changes; older caches are discarded and refetched.
-const CACHE_VERSION: u32 = 2;
+const CACHE_VERSION: u32 = 3;
 const CACHE_TTL_SECS: i64 = 24 * 60 * 60;
 const REFRESH_COOLDOWN_SECS: i64 = 60;
 /// Stay well clear of the hard limit; a few hundred calls of headroom covers
@@ -59,6 +59,9 @@ query Catalog($filter: ModsFilter, $count: Int, $offset: Int) {
       thumbnailUrl
       thumbnailLargeUrl
       category
+      tags {
+        name
+      }
       adultContent
       directDownloadEnabled
     }
@@ -85,6 +88,9 @@ pub struct NexusMod {
     /// Card artwork: the large thumbnail when available.
     pub cover_url: Option<String>,
     pub category: Option<String>,
+    /// Nexus tags — for this game they carry the real "type" (Gameplay, UI, Translation…).
+    #[serde(default)]
+    pub tags: Vec<String>,
     pub direct_download: bool,
     pub page_url: String,
 }
@@ -180,6 +186,11 @@ struct GqlMods {
 }
 
 #[derive(Debug, Deserialize)]
+struct RawTag {
+    name: String,
+}
+
+#[derive(Debug, Deserialize)]
 struct GqlMod {
     #[serde(rename = "modId")]
     mod_id: i64,
@@ -200,6 +211,8 @@ struct GqlMod {
     #[serde(rename = "thumbnailLargeUrl")]
     thumbnail_large_url: Option<String>,
     category: Option<String>,
+    #[serde(default)]
+    tags: Vec<RawTag>,
     #[serde(rename = "adultContent", default)]
     adult_content: bool,
     #[serde(rename = "directDownloadEnabled", default)]
@@ -424,6 +437,7 @@ fn fetch_catalog(api_key: &str) -> Result<FetchOutcome, AppError> {
                 updated_ts,
                 cover_url: node.thumbnail_large_url.or(node.thumbnail_url),
                 category: node.category,
+                tags: node.tags.into_iter().map(|tag| tag.name).collect(),
                 direct_download: node.direct_download_enabled,
                 page_url: format!(
                     "https://www.nexusmods.com/{}/mods/{}",

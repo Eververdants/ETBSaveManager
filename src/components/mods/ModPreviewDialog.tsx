@@ -80,7 +80,7 @@ export default function ModPreviewDialog({
       }
     >
       <div>
-        <div className="group aspect-video overflow-hidden rounded-group bg-surface-2">
+        <div className="group aspect-video overflow-hidden rounded-t-group rounded-b-none bg-neutral-900">
           <ModCover mod={current} className="h-full w-full" eager />
         </div>
 

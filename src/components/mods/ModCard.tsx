@@ -52,7 +52,7 @@ export function ModCover({ mod, className, eager = false }: { mod: NexusMod; cla
   const broken = Boolean(mod.cover_url) && failedUrl === mod.cover_url;
 
   return (
-    <div className={cn("relative h-full w-full overflow-hidden bg-neutral-900", className)}>
+    <div className={cn("relative h-full w-full overflow-hidden rounded-b-none bg-neutral-900", className)}>
       {mod.cover_url && !broken ? (
         <img
           src={mod.cover_url}
@@ -61,7 +61,7 @@ export function ModCover({ mod, className, eager = false }: { mod: NexusMod; cla
           decoding="async"
           draggable={false}
           onError={() => setFailedUrl(mod.cover_url)}
-          className="h-full w-full object-contain"
+          className="h-full w-full rounded-b-none object-contain"
         />
       ) : (
         <CoverPlaceholder name={mod.name} />
@@ -95,22 +95,22 @@ export const ModCard = memo(function ModCard({
 
   return (
     <article
-      className="group relative flex h-full w-full flex-col overflow-hidden rounded-surface bg-surface ring-1 ring-line transition-shadow duration-150 hover:ring-primary/40"
+      className="group relative flex h-full w-full flex-col overflow-hidden rounded-surface bg-surface-2 shadow-card ring-1 ring-fg/15 transition-shadow duration-150 hover:ring-primary/50"
       style={{ contain: "layout" }}
     >
-      {/* Nexus-style clean cover stage: zero badges, zero overlays, full image never cropped. */}
+      {/* Nexus-style clean cover stage: rounded-none overrides global 8px button radius so bottom corners stay square. */}
       <button
         type="button"
         onClick={() => onOpen(mod.mod_id)}
         title={hint}
         aria-label={`${mod.name} · ${t("mods.nexus.viewDetails")}`}
-        className="relative min-h-0 w-full flex-1 overflow-hidden text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+        className="relative min-h-0 w-full flex-1 overflow-hidden rounded-none text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
       >
         <ModCover mod={mod} />
       </button>
 
       {/* Attached stats strip below the cover — separated from the art by a solid border. */}
-      <div className="flex h-8 shrink-0 items-center justify-between gap-3 border-y border-line bg-fg/[0.035] px-3 text-[11px] tabular-nums text-fg-secondary">
+      <div className="flex h-8 shrink-0 items-center justify-between gap-3 border-y border-fg/10 bg-fg/[0.055] px-3 text-[11px] tabular-nums text-fg-secondary">
         <div className="flex items-center gap-3">
           <span className="inline-flex items-center gap-1.5">
             <Icon icon={Download} className="h-3 w-3 text-fg-tertiary" />
@@ -177,9 +177,9 @@ export const ModCard = memo(function ModCard({
 
 export function ModCardSkeleton() {
   return (
-    <div className="overflow-hidden rounded-surface bg-surface ring-1 ring-line">
-      <div className="aspect-video animate-pulse bg-fg/[0.05]" />
-      <div className="h-8 border-y border-line bg-fg/[0.03]" />
+    <div className="overflow-hidden rounded-surface bg-surface-2 shadow-card ring-1 ring-fg/15">
+      <div className="aspect-video animate-pulse bg-neutral-900" />
+      <div className="h-8 border-y border-fg/10 bg-fg/[0.055]" />
       <div className="flex h-14 flex-col justify-center gap-1.5 px-3">
         <div className="h-3.5 w-3/4 animate-pulse rounded-mark bg-fg/[0.06]" />
         <div className="h-3 w-1/3 animate-pulse rounded-mark bg-fg/[0.045]" />

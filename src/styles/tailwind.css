@@ -455,3 +455,16 @@ html.no-transition *::after {
     animation: none;
   }
 }
+
+/* Floating notification material: tonal lift + soft depth, no outer hairline. */
+.toast-surface {
+  background-color: color-mix(in srgb, var(--bg-elevated) 94%, white 6%);
+  box-shadow:
+    0 20px 48px -18px rgba(0, 0, 0, 0.26),
+    0 4px 12px -4px rgba(0, 0, 0, 0.1);
+}
+
+:root[data-theme="light"] .toast-surface {
+  background-color: #ffffff;
+}
+

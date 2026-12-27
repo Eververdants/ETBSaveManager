@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import TitleBar from "@/components/layout/TitleBar";
+import Sidebar from "@/components/layout/Sidebar";
 import { t } from "@/i18n/loader";
 import type { TrashedArchive } from "@/domain/archive/models";
 import { useArchiveStore } from "@/stores/archiveStore";
@@ -88,6 +89,7 @@ function AppTree() {
   return (
     <MemoryRouter initialEntries={["/trash"]}>
       <TitleBar />
+      <Sidebar />
       <div data-testid="page-route">
         <NavigateAway />
       </div>
@@ -128,6 +130,11 @@ describe("Trash in global titlebar search", () => {
     const meta = document.querySelector<HTMLElement>("#titlebar [data-trash-meta]");
     expect(meta).not.toBeNull();
     expect(meta?.textContent).toContain("3");
+    const trashNav = document.querySelector('a[href="/trash"]');
+    expect(trashNav?.textContent).toContain("3");
+    act(() => useTrashStore.getState().setItems((items) => items.slice(0, 1)));
+    expect(trashNav?.textContent).toContain("1");
+    act(() => useTrashStore.setState({ items: trashFixtures }));
 
     const input = document.querySelector<HTMLInputElement>('input[role="combobox"]')!;
     expect(input.placeholder).toBe(t("titlebar.searchTrash"));

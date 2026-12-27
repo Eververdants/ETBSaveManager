@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { bottomMenuItems, topMenuItems } from "@/config/sidebarMenu";
 import { useAppStore } from "@/stores/appStore";
 import { useArchiveStore } from "@/stores/archiveStore";
+import { useTrashStore } from "@/stores/trashStore";
 import { tauriArchiveAdapter } from "@/adapters/tauri/archiveAdapter";
 import { useI18n } from "@/i18n/loader";
 import { cn } from "@/lib/utils";
@@ -36,6 +37,8 @@ export default function Sidebar() {
 
   const archiveCount = useArchiveStore((s) => s.archives.length);
   const [trashCount, setTrashCount] = useState<number | null>(null);
+  const sharedTrashCount = useTrashStore((s) => (s.loadedOnce ? s.items.length : null));
+  const effectiveTrashCount = sharedTrashCount ?? trashCount;
 
   const expanded = pinned;
   const activeRoute = resolveActiveRoute(location.pathname);
@@ -59,7 +62,7 @@ export default function Sidebar() {
 
   const getBadge = (item: MenuConfig): number | null => {
     if (item.route === "Home") return archiveCount > 0 ? archiveCount : null;
-    if (item.route === "Trash") return trashCount && trashCount > 0 ? trashCount : null;
+    if (item.route === "Trash") return effectiveTrashCount && effectiveTrashCount > 0 ? effectiveTrashCount : null;
     return null;
   };
 

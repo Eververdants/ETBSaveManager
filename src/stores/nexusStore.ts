@@ -6,6 +6,10 @@
  */
 import { create } from "zustand";
 import nexusService, { type NexusCatalog, type NexusKeyStatus } from "@/services/nexusService";
+import storageService from "@/services/storageService";
+import type { NexusSortMode } from "@/utils/nexusCatalog";
+
+export const NEXUS_FAVORITES_KEY = "modsNexusFavorites";
 
 interface NexusState {
   keyStatus: NexusKeyStatus | null;
@@ -13,16 +17,32 @@ interface NexusState {
   loading: boolean;
   busy: boolean;
   failed: boolean;
-  /** Search text coming from the titlebar; the grid filters on it. */
+  /** Search text owned by the titlebar on the mods route. */
   query: string;
   /** Selected Nexus tag ("type"); null means every type. */
   tag: string | null;
+  sort: NexusSortMode;
+  favoritesOnly: boolean;
+  favorites: number[];
+  /** Mod shown in the in-page quick-look sheet (set by cards or titlebar results). */
+  previewModId: number | null;
   initialize: () => Promise<void>;
   refresh: () => Promise<void>;
   saveKey: (key: string) => Promise<NexusKeyStatus>;
   clearKey: () => Promise<void>;
   setQuery: (query: string) => void;
   setTag: (tag: string | null) => void;
+  setSort: (sort: NexusSortMode) => void;
+  toggleFavoritesOnly: () => void;
+  toggleFavorite: (modId: number) => void;
+  setPreviewModId: (modId: number | null) => void;
+  clearFilters: () => void;
+}
+
+function readFavorites(): number[] {
+  const raw = storageService.getItem<unknown>(NEXUS_FAVORITES_KEY, []);
+  if (!Array.isArray(raw)) return [];
+  return [...new Set(raw.filter((id): id is number => typeof id === "number" && Number.isFinite(id)))];
 }
 
 let initPromise: Promise<void> | null = null;
@@ -35,6 +55,10 @@ export const useNexusStore = create<NexusState>((set, get) => ({
   failed: false,
   query: "",
   tag: null,
+  sort: "downloads",
+  favoritesOnly: false,
+  favorites: readFavorites(),
+  previewModId: null,
 
   initialize: async () => {
     if (initPromise) return initPromise;
@@ -91,6 +115,8 @@ export const useNexusStore = create<NexusState>((set, get) => ({
       catalog: null,
       query: "",
       tag: null,
+      favoritesOnly: false,
+      previewModId: null,
       failed: false,
       loading: false,
     });
@@ -99,6 +125,23 @@ export const useNexusStore = create<NexusState>((set, get) => ({
   setQuery: (query) => set({ query }),
 
   setTag: (tag) => set({ tag }),
+
+  setSort: (sort) => set({ sort }),
+
+  toggleFavoritesOnly: () => set((state) => ({ favoritesOnly: !state.favoritesOnly })),
+
+  toggleFavorite: (modId) =>
+    set((state) => {
+      const favorites = state.favorites.includes(modId)
+        ? state.favorites.filter((id) => id !== modId)
+        : [...state.favorites, modId];
+      storageService.setItem(NEXUS_FAVORITES_KEY, favorites);
+      return { favorites };
+    }),
+
+  setPreviewModId: (previewModId) => set({ previewModId }),
+
+  clearFilters: () => set({ query: "", tag: null, favoritesOnly: false }),
 }));
 
 export default useNexusStore;

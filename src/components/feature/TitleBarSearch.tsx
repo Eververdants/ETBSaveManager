@@ -1,6 +1,5 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { openUrl } from "@tauri-apps/plugin-opener";
 import { t as translate, useI18n } from "@/i18n/loader";
 import { cn } from "@/lib/utils";
 import { useArchiveStore } from "@/stores/archiveStore";
@@ -16,8 +15,8 @@ import { CHROME_DURATION_MS, SEARCH_LAYOUT, SIDEBAR_LAYOUT, TITLEBAR_HEIGHT } fr
 import { getDockWidth, subscribeDockWidth } from "@/components/layout/dockGeometry";
 import { useAppStore } from "@/stores/appStore";
 import { useNexusStore } from "@/stores/nexusStore";
-import notify from "@/services/notificationService";
 import type { NexusMod } from "@/services/nexusService";
+import { filterNexusMods } from "@/utils/nexusCatalog";
 
 const CLOSED_HEIGHT = SEARCH_LAYOUT.closedHeight;
 const ROW_HEIGHT = SEARCH_LAYOUT.rowHeight;
@@ -510,7 +509,9 @@ export default function TitleBarSearch() {
   const nexusCatalog = useNexusStore((s) => s.catalog);
   const nexusLoading = useNexusStore((s) => s.loading);
   const nexusTag = useNexusStore((s) => s.tag);
+  const nexusQuery = useNexusStore((s) => s.query);
   const setNexusQuery = useNexusStore((s) => s.setQuery);
+  const setPreviewModId = useNexusStore((s) => s.setPreviewModId);
 
   const archives = useArchiveStore((s) => s.archives);
   const dataLoadComplete = useArchiveStore((s) => s.dataLoadComplete);
@@ -541,7 +542,7 @@ export default function TitleBarSearch() {
 
   const [open, setOpen] = useState(false);
   const [filterMode, setFilterMode] = useState(false);
-  const [query, setQuery] = useState("");
+  const [archiveQuery, setArchiveQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
   const [loadingData, setLoadingData] = useState(false);
   // Virtualised mod list: only the rows inside the viewport (plus overscan) are mounted.
@@ -576,15 +577,16 @@ export default function TitleBarSearch() {
     setActiveIndex(0);
   }, []);
 
+  // On the mods route the store query is the single source of truth. Closing the
+  // capsule keeps that filter on the page grid; the clear button resets it.
   const closeSearch = useCallback(() => {
     openRef.current = false;
     setOpen(false);
     setFilterMode(false);
-    setQuery("");
-    setNexusQuery("");
+    setArchiveQuery("");
     setActiveIndex(0);
     inputRef.current?.blur();
-  }, [setNexusQuery]);
+  }, []);
 
   const exitFilterMode = useCallback(() => {
     setSkipRowAnim(true);
@@ -974,13 +976,15 @@ export default function TitleBarSearch() {
     void loadArchives({ silent: true }).finally(() => setLoadingData(false));
   }, [open, dataLoadComplete, isModsPage, loadArchives]);
 
+  const query = isModsPage ? nexusQuery : archiveQuery;
+
   // Nexus results are read from the shared store; make sure it is warm when the capsule opens.
   useEffect(() => {
     if (!open || !isModsPage) return;
     void useNexusStore.getState().initialize();
   }, [open, isModsPage]);
 
-  // Leaving the mods page must not leave a stale filter on the grid.
+  // Leaving the mods page must not leave a stale filter on the next visit.
   useEffect(() => {
     if (!isModsPage) setNexusQuery("");
   }, [isModsPage, setNexusQuery]);
@@ -1005,15 +1009,7 @@ export default function TitleBarSearch() {
   // Mods page: same capsule, Nexus rows. Empty query lists the most downloaded mods.
   const modResults = useMemo(() => {
     if (!isModsPage) return [];
-    const list = nexusCatalog?.mods ?? [];
-    const needle = query.trim().toLowerCase();
-    const byType = nexusTag ? list.filter((mod) => mod.tags.includes(nexusTag)) : list;
-    const filtered = needle
-      ? byType.filter(
-          (mod) => mod.name.toLowerCase().includes(needle) || (mod.author ?? "").toLowerCase().includes(needle),
-        )
-      : byType;
-    return filtered;
+    return filterNexusMods(nexusCatalog?.mods ?? [], { query, tag: nexusTag, sort: "downloads" });
   }, [isModsPage, nexusCatalog, query, nexusTag]);
 
   const resultCount = isModsPage ? modResults.length : results.length;
@@ -1119,9 +1115,9 @@ export default function TitleBarSearch() {
   const openMod = useCallback(
     (mod: NexusMod) => {
       closeSearch();
-      void openUrl(mod.page_url).catch(() => notify.error(t("mods.nexus.error")));
+      setPreviewModId(mod.mod_id);
     },
-    [closeSearch, t],
+    [closeSearch, setPreviewModId],
   );
 
   const handleInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
@@ -1283,7 +1279,7 @@ export default function TitleBarSearch() {
               if (!openRef.current) openSearch();
             }}
             onChange={(e) => {
-              setQuery(e.target.value);
+              setArchiveQuery(e.target.value);
               if (isModsPage) setNexusQuery(e.target.value);
               setActiveIndex(0);
             }}
@@ -1428,16 +1424,16 @@ export default function TitleBarSearch() {
         >
           {/* Order matters: every optional control sits LEFT of the filter button, so opening
               (ESC) or typing (clear) never knocks the filter button sideways. */}
-          {open && query ? (
+          {(open || (isModsPage && Boolean(query))) && query ? (
             <button
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={(e) => {
                 e.stopPropagation();
-                setQuery("");
+                setArchiveQuery("");
                 if (isModsPage) setNexusQuery("");
                 setActiveIndex(0);
-                inputRef.current?.focus({ preventScroll: true });
+                if (open) inputRef.current?.focus({ preventScroll: true });
               }}
               title={t("titlebar.clearSearch")}
               aria-label={t("titlebar.clearSearch")}

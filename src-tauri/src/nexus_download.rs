@@ -12,6 +12,7 @@
 
 use std::collections::HashMap;
 use std::fs;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -233,19 +234,51 @@ pub async fn nexus_open_download_window(
         .map_err(|_| AppError::General("nexus-download-window: cancelled".into()))?
 }
 
-/// Persistent WebView2 profile for the Nexus download window.
-fn download_data_dir(app: &AppHandle) -> Option<PathBuf> {
-    app.path()
-        .app_local_data_dir()
-        .ok()
-        .map(|dir| dir.join("nexus-webview"))
+/// Append one line to the download diagnostic log. Never logs cookie values,
+/// API keys, or nxm `key` values.
+fn diag(app: &AppHandle, message: impl AsRef<str>) {
+    let Ok(dir) = app.path().app_local_data_dir() else {
+        return;
+    };
+    let _ = fs::create_dir_all(&dir);
+    let path = dir.join("nexus-download.log");
+    if fs::metadata(&path)
+        .map(|meta| meta.len() > 1_000_000)
+        .unwrap_or(false)
+    {
+        let _ = fs::remove_file(&path);
+    }
+    if let Ok(mut file) = fs::OpenOptions::new().create(true).append(true).open(&path) {
+        let _ = writeln!(
+            file,
+            "[{}] {}",
+            chrono::Local::now().format("%Y-%m-%d %H:%M:%S"),
+            message.as_ref()
+        );
+    }
+}
+
+fn redact_url(url: &Url) -> String {
+    let has_key = url.query_pairs().any(|(key, _)| key == "key");
+    let has_expires = url.query_pairs().any(|(key, _)| key == "expires");
+    let mut clean = url.clone();
+    clean.set_query(None);
+    let mut text = clean.to_string();
+    if has_key || has_expires {
+        text.push_str(&format!(" [key={has_key} expires={has_expires}]"));
+    }
+    text
 }
 
 fn spawn_nxm_handler(app: &AppHandle, inner: &Arc<DownloadInner>, link: String) {
+    if let Ok(url) = Url::parse(&link) {
+        diag(app, format!("nxm handler start: {}", redact_url(&url)));
+    }
     let app = app.clone();
     let inner = inner.clone();
     tauri::async_runtime::spawn(async move {
         if let Err(err) = handle_nxm(&app, &inner, &link).await {
+            diag(&app, format!("nxm failed: {err}"));
             let context = inner
                 .active
                 .lock()
@@ -287,6 +320,13 @@ fn open_download_window_inner(
     if parsed.scheme() != "https" {
         return Err(AppError::Validation("nexus-download-bad-url".into()));
     }
+    diag(
+        app,
+        format!(
+            "window request: {} mod_id={mod_id} mod_name={mod_name} file_id={file_id:?}",
+            redact_url(&parsed)
+        ),
+    );
 
     let title = if mod_name.trim().is_empty() {
         "Nexus 下载".to_string()
@@ -303,6 +343,7 @@ fn open_download_window_inner(
     // Reuse the window: closing and rebuilding with the same label races the
     // asynchronous destroy and can take the fresh window down with it.
     if let Some(existing) = app.get_webview_window(WINDOW_LABEL) {
+        diag(app, "window reuse: navigate existing");
         let _ = existing.set_title(&title);
         let _ = existing.navigate(parsed);
         let _ = existing.show();
@@ -326,10 +367,9 @@ fn open_download_window_inner(
         .first()
         .and_then(|window| window.additional_browser_args.clone());
 
-    // WebView2's default profile is tied to the executable location, which can
-    // be read-only or replaced on update. Keep the Nexus login in a writable,
-    // persistent profile under the app's local data so cookies survive restarts.
-    let data_dir = download_data_dir(app).filter(|dir| fs::create_dir_all(dir).is_ok());
+    // Use the app's existing WebView2 profile so the Nexus login the user
+    // already has is preserved. Never point this at a fresh temporary profile.
+    diag(app, "window create: default WebView2 profile");
 
     let mut builder = WebviewWindowBuilder::new(app, WINDOW_LABEL, WebviewUrl::External(parsed))
         .title(title)
@@ -337,15 +377,42 @@ fn open_download_window_inner(
         .min_inner_size(880.0, 600.0)
         .center()
         .incognito(false)
+        .on_page_load(move |window, payload| {
+            let app = window.app_handle();
+            diag(app, format!("page load: {}", redact_url(payload.url())));
+            if payload
+                .url()
+                .host_str()
+                .map(|host| host.ends_with("nexusmods.com"))
+                .unwrap_or(false)
+            {
+                match window.cookies() {
+                    Ok(cookies) => {
+                        let mut names: Vec<String> = cookies
+                            .iter()
+                            .map(|cookie| cookie.name().to_string())
+                            .collect();
+                        names.sort();
+                        names.dedup();
+                        diag(app, format!("cookies: [{}]", names.join(",")));
+                    }
+                    Err(err) => diag(app, format!("cookies error: {err}")),
+                }
+            }
+        })
         .on_navigation(move |url| {
+            diag(&nav_app, format!("navigation: {}", redact_url(url)));
             if url.scheme() != "nxm" {
                 return true;
             }
+            diag(&nav_app, format!("nxm navigation: {}", redact_url(url)));
             spawn_nxm_handler(&nav_app, &nav_inner, url.to_string());
             false
         })
         .on_new_window(move |url, _features| {
+            diag(&new_window_app, format!("new-window: {}", redact_url(&url)));
             if url.scheme() == "nxm" {
+                diag(&new_window_app, format!("nxm new-window: {}", redact_url(&url)));
                 spawn_nxm_handler(&new_window_app, &new_window_inner, url.to_string());
                 return NewWindowResponse::Deny;
             }
@@ -435,9 +502,6 @@ fn open_download_window_inner(
 
     if let Some(args) = browser_args {
         builder = builder.additional_browser_args(&args);
-    }
-    if let Some(dir) = data_dir {
-        builder = builder.data_directory(dir);
     }
 
     let window = builder
@@ -536,6 +600,16 @@ fn spawn_webview_progress(app: AppHandle, inner: Arc<DownloadInner>, id: String,
 
 async fn handle_nxm(app: &AppHandle, inner: &Arc<DownloadInner>, link: &str) -> AppResult<()> {
     let parsed = parse_nxm(link)?;
+    diag(
+        app,
+        format!(
+            "nxm parsed: mod_id={} file_id={} key={} expires={:?}",
+            parsed.mod_id,
+            parsed.file_id,
+            parsed.key.is_some(),
+            parsed.expires
+        ),
+    );
     let context = inner.active.lock().ok().and_then(|guard| guard.clone());
     let mod_name = context
         .as_ref()
@@ -630,7 +704,21 @@ async fn run_api_download(
     request: NexusDownloadRequest,
 ) -> AppResult<()> {
     let api_key = nexus::read_key(app)?.ok_or_else(|| AppError::Validation("nexus-invalid-key".into()))?;
-    let info = fetch_file_info(&api_key, request.mod_id, request.file_id).await?;
+    diag(
+        app,
+        format!(
+            "api download start: mod_id={} file_id={} key={}",
+            request.mod_id,
+            request.file_id,
+            request.key.is_some()
+        ),
+    );
+    let info = fetch_file_info(&api_key, request.mod_id, request.file_id)
+        .await
+        .map_err(|err| {
+            diag(app, format!("file info failed: {err}"));
+            err
+        })?;
     let link = fetch_download_link(
         &api_key,
         request.mod_id,
@@ -638,7 +726,14 @@ async fn run_api_download(
         request.key.as_deref(),
         request.expires,
     )
-    .await?;
+    .await
+    .map_err(|err| {
+        diag(app, format!("download link failed: {err}"));
+        err
+    })?;
+    if let Ok(url) = Url::parse(&link) {
+        diag(app, format!("download link ready: {}", redact_url(&url)));
+    }
 
     let http = reqwest::Client::builder()
         .user_agent(format!(
@@ -673,6 +768,7 @@ async fn run_api_download(
     let target_dir = downloads_root()?.join(folder);
     fs::create_dir_all(&target_dir)?;
     let path = unique_path(target_dir, &file_name);
+    diag(app, format!("download target: {}", path.display()));
 
     let total = response
         .content_length()

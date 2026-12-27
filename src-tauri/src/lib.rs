@@ -7,6 +7,7 @@ mod get_file_path;
 mod gpu_settings;
 pub mod mods;
 pub mod new_save;
+pub mod nexus;
 pub mod player_data;
 mod save_batch;
 
@@ -79,7 +80,11 @@ pub fn run() {
             mods::set_nsu_enabled,
             mods::uninstall_nsu,
             mods::uninstall_ue4ss,
-            mods::open_mods_folder
+            mods::open_mods_folder,
+            nexus::nexus_key_status,
+            nexus::nexus_save_key,
+            nexus::nexus_clear_key,
+            nexus::nexus_catalog
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -1,9 +1,9 @@
 {
   "description": "安裝和管理遊戲模組（UE4SS 與 Nightmare Save Unlocker）",
   "gamePath": {
-    "title": "遊戲路徑",
-    "notSet": "尚未設定遊戲根目錄",
-    "choose": "選擇遊戲資料夾",
+    "title": "遊戲目錄",
+    "notSet": "未選擇遊戲資料夾",
+    "choose": "選擇資料夾",
     "openFolder": "開啟模組目錄",
     "valid": "已識別為 Escape The Backrooms 遊戲目錄",
     "invalidPathNotFound": "該資料夾不存在",
@@ -21,19 +21,20 @@
     "done": "完成"
   },
   "common": {
+    "install": "安裝",
     "uninstall": "解除安裝"
   },
   "status": {
     "label": "狀態",
     "notInstalled": "未安裝",
     "installed": "已安裝",
-    "installedDisabled": "已安裝（未啟用）",
-    "detectedUnmanaged": "偵測到已存在（非本工具安裝）"
+    "installedDisabled": "未啟用",
+    "detectedUnmanaged": "非本工具安裝"
   },
   "ue4ss": {
     "author": "作者：EscapeTheBackroomsCommunity",
     "desc": "UE4SS 是 Unreal Engine 的 Lua 腳本注入框架，是執行各類 UE 模組的必備前置。推薦版本經過社群驗證，最新版包含最新的修復與特性。",
-    "installRecommended": "安裝推薦版 (1.3.0)",
+    "installRecommended": "安裝推薦版",
     "installLatest": "安裝最新版",
     "channelRecommended": "推薦版",
     "channelLatest": "最新版",

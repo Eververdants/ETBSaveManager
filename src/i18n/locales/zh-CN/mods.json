@@ -22,10 +22,12 @@
   },
   "common": {
     "install": "安装",
+    "installBundle": "一键安装",
     "uninstall": "卸载"
   },
   "status": {
     "label": "状态",
+    "enabled": "已启用",
     "notInstalled": "未安装",
     "installed": "已安装",
     "installedDisabled": "未启用",
@@ -51,6 +53,7 @@
     "enabled": "启用",
     "enableDesc": "启用或禁用此模组（修改 mods.txt）",
     "requiresUe4ss": "需要先安装 UE4SS",
+    "bundleIncludes": "含 {channel} UE4SS",
     "uninstallTitle": "卸载 Nightmare Save Unlocker？",
     "uninstallMessage": "将从 ue4ss/Mods 中移除此模组，并清理 mods.txt 条目。UE4SS 本体不受影响。"
   },

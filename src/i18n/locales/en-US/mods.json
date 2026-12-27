@@ -22,10 +22,12 @@
   },
   "common": {
     "install": "Install",
+    "installBundle": "Install Both",
     "uninstall": "Uninstall"
   },
   "status": {
     "label": "Status",
+    "enabled": "Enabled",
     "notInstalled": "Not Installed",
     "installed": "Installed",
     "installedDisabled": "Disabled",
@@ -51,6 +53,7 @@
     "enabled": "Enabled",
     "enableDesc": "Enable or disable this mod (edits mods.txt)",
     "requiresUe4ss": "Requires UE4SS to be installed first",
+    "bundleIncludes": "Includes {channel} UE4SS",
     "uninstallTitle": "Uninstall Nightmare Save Unlocker?",
     "uninstallMessage": "The mod will be removed from ue4ss/Mods and its mods.txt entry cleaned up. UE4SS itself is left untouched."
   },

@@ -171,7 +171,9 @@ export default function FloatingActionButton({
   const { t } = useI18n();
   const dockRef = useRef<HTMLDivElement>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
-  const dockWidthRef = useRef<number | null>(null);
+  const multiRowRef = useRef<HTMLDivElement>(null);
+  const widthRafRef = useRef<number | null>(null);
+  const widthAnimatingRef = useRef(false);
   const restingRowRef = useRef<HTMLDivElement>(null);
   const tweenApiRef = useRef<{ retarget: (height: number, duration: number) => void } | null>(null);
   const sortTriggerRef = useRef<HTMLButtonElement>(null);
@@ -267,26 +269,57 @@ export default function FloatingActionButton({
     setOpenPanel(null);
   }, [multiSelect]);
 
-  // Whichever row is on screen owns the dock width, so the batch bar is never squeezed.
-  // The class carries a width transition, but width:auto cannot tween — so measure the
-  // new natural width, pin the old one for a frame and let the transition carry it over,
-  // then hand the box back to the content.
+  // The surface is sized to the row on screen, never to whichever row happens to sit in flow:
+  // both rows are centred on it, so a panel change moves the outline along X only and the
+  // incoming content never drifts sideways while it fades in.
   useLayoutEffect(() => {
     const el = dockRef.current;
-    if (!el) return;
-    const previous = dockWidthRef.current;
-    el.style.width = "";
-    const next = el.offsetWidth;
-    dockWidthRef.current = next;
-    if (previous === null || Math.abs(previous - next) < 0.5) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    el.style.width = `${previous}px`;
-    void el.offsetWidth;
-    el.style.width = `${next}px`;
-    const timer = window.setTimeout(() => {
-      el.style.width = "";
-    }, CHROME_DURATION_MS + 60);
-    return () => window.clearTimeout(timer);
+    const row = multiSelect ? multiRowRef.current : restingRowRef.current;
+    if (!el || !row) return;
+    const to = row.offsetWidth;
+    if (to <= 0) return;
+    const from = Number.parseFloat(window.getComputedStyle(el).width) || to;
+    const settle = () => {
+      el.style.width = `${to}px`;
+      widthAnimatingRef.current = false;
+    };
+    if (Math.abs(from - to) < 0.5 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      settle();
+      return;
+    }
+    if (widthRafRef.current !== null) cancelAnimationFrame(widthRafRef.current);
+    widthAnimatingRef.current = true;
+    const start = performance.now();
+    const step = (now: number) => {
+      const progress = Math.min(1, (now - start) / CHROME_DURATION_MS);
+      el.style.width = `${from + (to - from) * easeChrome(progress)}px`;
+      if (progress < 1) {
+        widthRafRef.current = requestAnimationFrame(step);
+      } else {
+        widthRafRef.current = null;
+        settle();
+      }
+    };
+    widthRafRef.current = requestAnimationFrame(step);
+    return () => {
+      if (widthRafRef.current !== null) cancelAnimationFrame(widthRafRef.current);
+      widthRafRef.current = null;
+      widthAnimatingRef.current = false;
+    };
+  }, [multiSelect]);
+
+  // Text length changes inside the active row (selection count, locale, sort label) resize the
+  // surface straight away; the mode switch is handled by the tween above.
+  useEffect(() => {
+    const row = multiSelect ? multiRowRef.current : restingRowRef.current;
+    if (!row) return;
+    const observer = new ResizeObserver(() => {
+      const el = dockRef.current;
+      if (!el || widthAnimatingRef.current || row.offsetWidth <= 0) return;
+      el.style.width = `${row.offsetWidth}px`;
+    });
+    observer.observe(row);
+    return () => observer.disconnect();
   }, [multiSelect]);
 
   useEffect(() => {
@@ -352,8 +385,7 @@ export default function FloatingActionButton({
         ref={dockRef}
         role="toolbar"
         aria-label={t("sidebar.archiveList")}
-        className="pointer-events-auto relative h-12 w-max shrink-0 animate-[archiveDockIn_0.3s_cubic-bezier(0.32,0.72,0,1)] transition-[width] motion-reduce:transition-none"
-        style={{ transitionTimingFunction: EASE_CHROME_CSS }}
+        className="pointer-events-auto relative h-12 w-max shrink-0 animate-[archiveDockIn_0.3s_cubic-bezier(0.32,0.72,0,1)]"
       >
         <div
           ref={surfaceRef}
@@ -435,172 +467,177 @@ export default function FloatingActionButton({
           </div>
         </div>
 
-        {/* Persistent bottom toolbar row — in flow so the dock hugs its content. */}
-        <div
-          ref={restingRowRef}
-          aria-hidden={multiSelect}
-          inert={multiSelect}
-          onClickCapture={handleToolbarGapClick}
-          style={{ transitionTimingFunction: EASE_CHROME_CSS }}
-          className={cn(
-            "flex h-12 w-max cursor-pointer items-center justify-center gap-1 px-2 transition-[opacity,translate] duration-200",
-            multiSelect
-              ? "pointer-events-none absolute inset-y-0 left-0 -translate-y-1 opacity-0"
-              : "relative translate-y-0 opacity-100",
-          )}
-        >
-          <div className="flex shrink-0 items-center gap-1">
-            <button
-              ref={sortTriggerRef}
-              type="button"
-              aria-label={t("archiveSearch.sortBy")}
-              aria-expanded={openPanel === "sort"}
-              aria-controls="archive-dock-sort-panel"
-              title={`${t("archiveSearch.sortBy")}: ${sortFullLabel}`}
-              onClick={() => setOpenPanel((panel) => (panel === "sort" ? null : "sort"))}
-              onKeyDown={(event) => {
-                if (openPanel === "sort" && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
-                  event.preventDefault();
-                  focusSortItem(event.key === "ArrowDown" ? 0 : 2);
-                }
-              }}
-              className={cn(
-                "flex h-8 shrink-0 items-center justify-center gap-2 rounded-control px-3 text-[12px] font-medium whitespace-nowrap transition-[background-color,color] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)]",
-                openPanel === "sort"
-                  ? "bg-primary/[0.12] text-primary"
-                  : sortBy !== "recent"
-                    ? "text-primary hover:bg-primary/[0.08]"
-                    : "text-fg-secondary hover:bg-fg/[0.06] hover:text-fg",
-              )}
-            >
-              <DockGlyph kind="sort" className="h-4 w-4 shrink-0" />
-              <span>{sortLabel}</span>
-            </button>
-          </div>
-
-          <div className="relative flex h-8 shrink-0 items-center gap-1 rounded-group bg-fg/[0.05] p-1">
-            {/* Single sliding thumb: the selection travels between slots instead of
-             * each option fading its own background in and out. */}
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1 bottom-1 left-1 w-8 rounded-control bg-elevated shadow-[0_1px_3px_rgba(0,0,0,0.12)] transition-transform duration-[240ms] motion-reduce:transition-none"
-              style={{
-                transitionTimingFunction: EASE_CHROME_CSS,
-                transform: `translate3d(${gridDensity === "compact" ? 36 : 0}px, 0, 0)`,
-              }}
-            />
-            {(
-              [
-                ["comfortable", "archiveSearch.comfortableGrid"],
-                ["compact", "archiveSearch.compactGrid"],
-              ] as const
-            ).map(([density, labelKey]) => (
+        {/* Both rows ride a vertical track clipped by the surface: the batch bar rises into
+         * place, the resting row drops back in from above. They are centred on the surface,
+         * so the width change that comes with the swap never drags the content sideways. */}
+        <div className="absolute inset-0 overflow-hidden">
+          {/* Persistent bottom toolbar row. */}
+          <div
+            ref={restingRowRef}
+            aria-hidden={multiSelect}
+            inert={multiSelect}
+            onClickCapture={handleToolbarGapClick}
+            style={{ transitionTimingFunction: EASE_CHROME_CSS }}
+            className={cn(
+              "absolute top-0 left-1/2 flex h-12 w-max -translate-x-1/2 cursor-pointer items-center justify-center gap-1 px-2 transition-[opacity,translate] duration-[240ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+              multiSelect ? "pointer-events-none -translate-y-full opacity-0" : "translate-y-0 opacity-100",
+            )}
+          >
+            <div className="flex shrink-0 items-center gap-1">
               <button
-                key={density}
+                ref={sortTriggerRef}
                 type="button"
-                aria-label={t(labelKey)}
-                title={t(labelKey)}
-                aria-pressed={gridDensity === density}
-                onClick={() => onGridDensityChange(density)}
+                aria-label={t("archiveSearch.sortBy")}
+                aria-expanded={openPanel === "sort"}
+                aria-controls="archive-dock-sort-panel"
+                title={`${t("archiveSearch.sortBy")}: ${sortFullLabel}`}
+                onClick={() => setOpenPanel((panel) => (panel === "sort" ? null : "sort"))}
+                onKeyDown={(event) => {
+                  if (openPanel === "sort" && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+                    event.preventDefault();
+                    focusSortItem(event.key === "ArrowDown" ? 0 : 2);
+                  }
+                }}
                 className={cn(
-                  "relative z-10 flex h-6 w-8 items-center justify-center rounded-control transition-colors duration-150 ease-[cubic-bezier(0.32,0.72,0,1)]",
-                  gridDensity === density ? "text-fg" : "text-fg-tertiary hover:text-fg",
+                  "flex h-8 shrink-0 items-center justify-center gap-2 rounded-control px-3 text-[12px] font-medium whitespace-nowrap transition-[background-color,color] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)]",
+                  openPanel === "sort"
+                    ? "bg-primary/[0.12] text-primary"
+                    : sortBy !== "recent"
+                      ? "text-primary hover:bg-primary/[0.08]"
+                      : "text-fg-secondary hover:bg-fg/[0.06] hover:text-fg",
                 )}
               >
-                <DockGlyph kind={density === "comfortable" ? "grid-comfortable" : "grid-compact"} className="h-4 w-4" />
+                <DockGlyph kind="sort" className="h-4 w-4 shrink-0" />
+                <span>{sortLabel}</span>
               </button>
-            ))}
+            </div>
+
+            <div className="relative flex h-8 shrink-0 items-center gap-1 rounded-group bg-fg/[0.05] p-1">
+              {/* Single sliding thumb: the selection travels between slots instead of
+               * each option fading its own background in and out. */}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1 bottom-1 left-1 w-8 rounded-control bg-elevated shadow-[0_1px_3px_rgba(0,0,0,0.12)] transition-transform duration-[240ms] motion-reduce:transition-none"
+                style={{
+                  transitionTimingFunction: EASE_CHROME_CSS,
+                  transform: `translate3d(${gridDensity === "compact" ? 36 : 0}px, 0, 0)`,
+                }}
+              />
+              {(
+                [
+                  ["comfortable", "archiveSearch.comfortableGrid"],
+                  ["compact", "archiveSearch.compactGrid"],
+                ] as const
+              ).map(([density, labelKey]) => (
+                <button
+                  key={density}
+                  type="button"
+                  aria-label={t(labelKey)}
+                  title={t(labelKey)}
+                  aria-pressed={gridDensity === density}
+                  onClick={() => onGridDensityChange(density)}
+                  className={cn(
+                    "relative z-10 flex h-6 w-8 items-center justify-center rounded-control transition-colors duration-150 ease-[cubic-bezier(0.32,0.72,0,1)]",
+                    gridDensity === density ? "text-fg" : "text-fg-tertiary hover:text-fg",
+                  )}
+                >
+                  <DockGlyph
+                    kind={density === "comfortable" ? "grid-comfortable" : "grid-compact"}
+                    className="h-4 w-4"
+                  />
+                </button>
+              ))}
+            </div>
+
+            <div className="ml-1 flex shrink-0 items-center gap-1">
+              <DockIconButton
+                glyph="refresh"
+                label={t("floatingButton.refreshList")}
+                spinning={refreshing}
+                onClick={() => {
+                  setOpenPanel(null);
+                  onRefresh();
+                }}
+              />
+              <DockIconButton
+                glyph="folder"
+                label={t("floatingButton.openFolder")}
+                onClick={() => {
+                  setOpenPanel(null);
+                  onOpenFolder();
+                }}
+              />
+              <DockIconButton
+                glyph="select"
+                label={t("archiveSearch.multiSelect.select")}
+                onClick={() => {
+                  setOpenPanel(null);
+                  onToggleMultiSelect();
+                }}
+              />
+            </div>
           </div>
 
-          <div className="ml-1 flex shrink-0 items-center gap-1">
-            <DockIconButton
-              glyph="refresh"
-              label={t("floatingButton.refreshList")}
-              spinning={refreshing}
-              onClick={() => {
-                setOpenPanel(null);
-                onRefresh();
-              }}
-            />
-            <DockIconButton
-              glyph="folder"
-              label={t("floatingButton.openFolder")}
-              onClick={() => {
-                setOpenPanel(null);
-                onOpenFolder();
-              }}
-            />
-            <DockIconButton
-              glyph="select"
-              label={t("archiveSearch.multiSelect.select")}
-              onClick={() => {
-                setOpenPanel(null);
-                onToggleMultiSelect();
-              }}
-            />
-          </div>
-        </div>
+          {/* Multi-select mode — rises from below the surface into place. */}
+          <div
+            ref={multiRowRef}
+            aria-hidden={!multiSelect}
+            inert={!multiSelect}
+            style={{ transitionTimingFunction: EASE_CHROME_CSS }}
+            className={cn(
+              "absolute top-0 left-1/2 flex h-12 w-max -translate-x-1/2 items-center gap-2 px-2 transition-[opacity,translate] duration-[240ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+              multiSelect ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-full opacity-0",
+            )}
+          >
+            <div className="flex shrink-0 items-center gap-1">
+              <button
+                type="button"
+                onClick={onExitMultiSelect}
+                title={t("common.cancel")}
+                aria-label={t("common.cancel")}
+                className="flex h-8 w-8 items-center justify-center rounded-control text-fg-secondary transition-colors duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-fg/[0.06] hover:text-fg"
+              >
+                <DockGlyph kind="close" className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={onToggleSelectAll}
+                className="h-8 rounded-control px-2 text-[12px] font-medium whitespace-nowrap text-fg transition-colors duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-fg/[0.06]"
+              >
+                {isAllSelected ? t("archiveSearch.multiSelect.deselectAll") : t("archiveSearch.multiSelect.selectAll")}
+              </button>
+              <span className="px-2 text-[11.5px] whitespace-nowrap tabular-nums text-fg-tertiary">
+                {t("archiveSearch.selectedCompact", { count: selectedCount })}
+              </span>
+            </div>
 
-        {/* Multi-select mode — morphs in place, supports batch visibility and delete. */}
-        <div
-          aria-hidden={!multiSelect}
-          inert={!multiSelect}
-          style={{ transitionTimingFunction: EASE_CHROME_CSS }}
-          className={cn(
-            "flex w-max items-center gap-2 px-2 transition-[opacity,translate] duration-200",
-            multiSelect
-              ? "relative h-12 translate-y-0 opacity-100"
-              : "pointer-events-none absolute inset-y-0 left-0 translate-y-1 opacity-0",
-          )}
-        >
-          <div className="flex shrink-0 items-center gap-1">
-            <button
-              type="button"
-              onClick={onExitMultiSelect}
-              title={t("common.cancel")}
-              aria-label={t("common.cancel")}
-              className="flex h-8 w-8 items-center justify-center rounded-control text-fg-secondary transition-colors duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-fg/[0.06] hover:text-fg"
-            >
-              <DockGlyph kind="close" className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={onToggleSelectAll}
-              className="h-8 rounded-control px-2 text-[12px] font-medium whitespace-nowrap text-fg transition-colors duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-fg/[0.06]"
-            >
-              {isAllSelected ? t("archiveSearch.multiSelect.deselectAll") : t("archiveSearch.multiSelect.selectAll")}
-            </button>
-            <span className="px-2 text-[11.5px] whitespace-nowrap tabular-nums text-fg-tertiary">
-              {t("archiveSearch.selectedCompact", { count: selectedCount })}
-            </span>
-          </div>
+            <span aria-hidden="true" className="h-4 w-px shrink-0 bg-line" />
 
-          <span aria-hidden="true" className="h-4 w-px shrink-0 bg-line" />
-
-          <div className="flex shrink-0 items-center gap-1">
-            <button
-              type="button"
-              disabled={selectedCount === 0 || batchOperating}
-              aria-label={t(batchTargetVisible ? "archiveSearch.show" : "archiveSearch.hide")}
-              title={t(batchTargetVisible ? "archiveSearch.show" : "archiveSearch.hide")}
-              onClick={onBatchVisibility}
-              className="inline-flex h-8 items-center gap-2 rounded-control bg-fg/[0.07] px-2 text-[12px] font-medium text-fg transition-[background-color,scale] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-fg/[0.12] active:scale-[0.98] disabled:opacity-40"
-            >
-              <DockGlyph kind={batchTargetVisible ? "eye" : "eye-off"} className="h-4 w-4 text-fg-secondary" />
-              {t(batchTargetVisible ? "archiveSearch.show" : "archiveSearch.hide")}
-            </button>
-            <button
-              type="button"
-              disabled={selectedCount === 0 || batchOperating}
-              onClick={() => {
-                setOpenPanel(null);
-                onBatchDelete();
-              }}
-              className="inline-flex h-8 items-center gap-2 rounded-control bg-danger px-2 text-[12px] font-medium text-white transition-[background-color,scale] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-danger-hover active:scale-[0.98] disabled:opacity-35"
-            >
-              <DockGlyph kind="trash" className="h-3.5 w-3.5" />
-              {t("common.delete")}
-            </button>
+            <div className="flex shrink-0 items-center gap-1">
+              <button
+                type="button"
+                disabled={selectedCount === 0 || batchOperating}
+                aria-label={t(batchTargetVisible ? "archiveSearch.show" : "archiveSearch.hide")}
+                title={t(batchTargetVisible ? "archiveSearch.show" : "archiveSearch.hide")}
+                onClick={onBatchVisibility}
+                className="inline-flex h-8 items-center gap-2 rounded-control bg-fg/[0.07] px-2 text-[12px] font-medium text-fg transition-[background-color,scale] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-fg/[0.12] active:scale-[0.98] disabled:opacity-40"
+              >
+                <DockGlyph kind={batchTargetVisible ? "eye" : "eye-off"} className="h-4 w-4 text-fg-secondary" />
+                {t(batchTargetVisible ? "archiveSearch.show" : "archiveSearch.hide")}
+              </button>
+              <button
+                type="button"
+                disabled={selectedCount === 0 || batchOperating}
+                onClick={() => {
+                  setOpenPanel(null);
+                  onBatchDelete();
+                }}
+                className="inline-flex h-8 items-center gap-2 rounded-control bg-danger px-2 text-[12px] font-medium text-white transition-[background-color,scale] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-danger-hover active:scale-[0.98] disabled:opacity-35"
+              >
+                <DockGlyph kind="trash" className="h-3.5 w-3.5" />
+                {t("common.delete")}
+              </button>
+            </div>
           </div>
         </div>
       </div>

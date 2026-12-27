@@ -326,7 +326,7 @@ html.no-transition *::after {
  * ========================================== */
 .nexus-bbcode {
   color: var(--color-fg-secondary);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.75;
 }
 
@@ -339,7 +339,7 @@ html.no-transition *::after {
 }
 
 .nexus-bbcode p {
-  margin-block: 8px;
+  margin-block: 12px;
 }
 
 .nexus-bbcode strong {
@@ -351,10 +351,15 @@ html.no-transition *::after {
   color: var(--color-primary);
   text-decoration: underline;
   text-underline-offset: 2px;
+  transition: color 150ms;
+}
+
+.nexus-bbcode a:hover {
+  color: var(--color-primary-hover);
 }
 
 .nexus-bbcode ul {
-  margin-block: 8px;
+  margin-block: 12px;
   padding-inline-start: 16px;
   list-style: disc;
 }
@@ -364,9 +369,9 @@ html.no-transition *::after {
 }
 
 .nexus-bbcode h3 {
-  margin-block: 16px 8px;
+  margin-block: 24px 8px;
   color: var(--color-fg);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
 }
 
@@ -389,7 +394,7 @@ html.no-transition *::after {
   overflow-x: auto;
   border-radius: var(--radius-control, 8px);
   background: color-mix(in srgb, var(--color-fg) 5%, transparent);
-  padding: 8px;
+  padding: 12px;
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: 12px;
   line-height: 1.6;
@@ -404,7 +409,7 @@ html.no-transition *::after {
 }
 
 .nexus-bbcode .bb-sm {
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .nexus-bbcode .bb-lg {
@@ -418,10 +423,10 @@ html.no-transition *::after {
 }
 
 .nexus-bbcode .bb-spoiler {
-  margin-block: 8px;
+  margin-block: 12px;
   border-radius: var(--radius-control, 8px);
   background: color-mix(in srgb, var(--color-fg) 4%, transparent);
-  padding: 8px;
+  padding: 12px;
 }
 
 .nexus-bbcode .bb-spoiler summary {

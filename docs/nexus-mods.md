@@ -79,11 +79,13 @@ Nexus 的 `category` 对这个游戏只有一个值（Miscellaneous），当筛�
   相对更新时间）；实体卡底栏 `h-14`（加粗标题 + 主题色主标签与作者，右侧收藏按钮）。无图或封面失效时显示双字母几何海报。
   整张卡是一个按钮：封面、统计条、标题区任何一处都进同一个模组页，只有收藏按钮是独立目标（`z-20` 压住整卡按钮的
   `z-10`）。外部打开只由模组页的「前往 Nexus 下载」触发。
-- **每个模组有自己的页面**（`/mods/:modId`，`src/views/ModDetail.tsx`）：左上返回、标题与作者/版本/相对更新、收藏与
-  前往 Nexus；顶部封面保留原比例（`object-contain`，背后垫一张压暗的铺满副本填满留白，不裁切封面上的字）；下面是正文
-  （Nexus BBCode 渲染）、文件表（文件名 / 版本 / 大小 / 上传日期，Nexus 标为 MAIN 的置顶并标「本体」）与右侧信息栏
-  （版本、下载、点赞、发布/更新、前置模组）。前置模组若在本库里，
-  点击直接进它的页面；标签可点，回到网格并按该标签筛选。
+- **每个模组有自己的页面**（`/mods/:modId`，`src/views/ModDetail.tsx`）：开放式首屏——左侧封面保留原比例
+  （`object-contain`，背后垫一张局部模糊副本填满留白，不裁切封面上的字），右侧放标签（可点回网格筛选）、标题、作者/版本/相对更新、
+  摘要、下载·点赞·大小三项指标和胶囊操作（主按钮与「打开文件页」都直达 Nexus `?tab=files`），不叠外描边与重复信息卡。
+  前置模组在首屏下方单独成行（库内进对应详情、库外打开外链、无链接只读展示；详情页挂载时预热共享目录保证库内判定准确）。
+  下方工具行放「简介 / 文件」分段切换栏（默认简介，`group` 12 = `control` 8 滑块 + `p-1` 4，宽度 216 = 2×104 + 2×4），
+  内容面板只承载当前页签：简介为 BBCode 排版，文件页列出全部文件（版本/大小/上传日期，MAIN 置顶高亮标「本体」）。发布/更新日期与
+  Nexus 主页入口收在页脚；会话内存缓存详情避免回访闪骨架，按模组 id 重置默认「简介」页签。
 - **详情数据一次请求、按模组落盘**：`mod(modId, gameId)` 与 `modFiles(modId, gameId)` 放在同一个 GraphQL 文档里（一次 HTTP），
   结果写到 `nexus-mod-<id>.json` 缓存 24h，重复进入不耗额度；`gameId` 每进程解析一次并记忆。失败仍按
   `nexus-quota-low` / `nexus-invalid-key` / `nexus-offline` 三码提示。
@@ -105,7 +107,7 @@ Nexus 的 `category` 对这个游戏只有一个值（Miscellaneous），当筛�
 
 Personal API key 非 Premium 时，`download_link.json` 返回 403；直链下载属于 Premium 权益。
 非 Premium 只能走 `nxm://` 协议，而该链接由网页生成、带时效签名，无法程序化获取。所以模组页的
-「前往 Nexus 下载」跳到模组网页，由用户在网页下载。
+「前往 Nexus 下载」「打开文件页」直接跳到模组网页的文件页（`?tab=files`），由用户在网页下载。
 
 Premium 账号可以在此基础上加：`download_link.json` → 下载压缩包 → 解压到
 `EscapeTheBackrooms/Binaries/Win64/ue4ss/Mods` → 写入 `mods.txt`。
@@ -115,7 +117,8 @@ Premium 账号可以在此基础上加：`download_link.json` → 下载压缩�
 - `src-tauri/src/nexus.rs` — 目录拉取、缓存、额度闸门、密钥读写、单模组详情（含文件与前置）缓存
 - `src/services/nexusService.ts` — 前端桥接与错误码映射
 - `src/stores/nexusStore.ts` — 模组库与标题栏搜索共用的状态（目录、查询词、标签、排序、收藏）
-- `src/views/ModDetail.tsx` — 单个模组页（封面、正文、信息栏、前置与文件）
+- `src/views/ModDetail.tsx` — 单个模组页（开放首屏、前置条、「简介 / 文件」滑块切换面板）
+- `src/utils/nexusDetail.ts` — 详情页纯函数（文件排序与本体选取、KB/MB/GB 大小格式化、`?tab=files` 链接）
 - `src/utils/nexusBbcode.ts` — Nexus BBCode → 安全 HTML（先转义再加白名单标签）
 - `src/utils/nexusCatalog.ts` — 本地筛选、排序、标签计数与主标签选择的纯函数
 - `src/components/mods/NexusLibrary.tsx` — 单行工具带（标签、排序、收藏筛选、游戏目录入口、刷新、密钥弹层）与连续网格

@@ -9,6 +9,7 @@ import modService, { GAME_ROOT_KEY } from "@/services/modService";
 import { GAME_PATH_REASON_KEYS, extractModErrorMessage } from "@/utils/modsUi";
 import { cn } from "@/lib/utils";
 import Icon from "@/components/ui/Icon";
+import PopoverPanel from "@/components/ui/PopoverPanel";
 import NexusLibrary from "@/components/mods/NexusLibrary";
 
 export default function Mods() {
@@ -144,8 +145,8 @@ export default function Mods() {
         />
       </button>
 
-      {menuOpen && (
-        <div className="absolute top-full right-0 z-40 mt-2 w-80 rounded-surface border border-line bg-elevated p-3 shadow-card-hover">
+      <PopoverPanel open={menuOpen} className="w-80">
+        <div className="rounded-surface border border-fg/12 bg-elevated p-3 shadow-card-hover">
           <div className="flex items-start gap-2.5 rounded-control bg-fg/[0.035] p-2.5">
             <Icon icon={Folder} className="mt-0.5 h-4 w-4 shrink-0 text-fg-tertiary" />
             <p
@@ -180,7 +181,7 @@ export default function Mods() {
             </button>
           </div>
         </div>
-      )}
+      </PopoverPanel>
     </div>
   );
 

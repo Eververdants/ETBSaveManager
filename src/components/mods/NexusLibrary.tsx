@@ -24,6 +24,7 @@ import { nexusTagLabel } from "@/utils/nexusTags";
 import { useGridFlow } from "@/hooks/useGridFlow";
 import { cn } from "@/lib/utils";
 import Icon from "@/components/ui/Icon";
+import PopoverPanel from "@/components/ui/PopoverPanel";
 import { ModCard, MOD_CARD_EXTRA_HEIGHT, ModCardSkeleton } from "./ModCard";
 import ModPreviewDialog from "./ModPreviewDialog";
 
@@ -331,10 +332,10 @@ export default function NexusLibrary({ pathControl }: { pathControl?: ReactNode 
                 />
               </button>
 
-              {moreOpen && (
+              <PopoverPanel open={moreOpen} className="w-60" align="left">
                 <div
                   role="listbox"
-                  className="search-scrollbar absolute top-full right-0 z-40 mt-2 max-h-72 w-60 overflow-y-auto overscroll-contain rounded-surface border border-line bg-elevated p-1 shadow-card-hover"
+                  className="search-scrollbar max-h-72 overflow-y-auto overscroll-contain rounded-surface border border-fg/12 bg-elevated p-1 shadow-card-hover"
                 >
                   {tagOptions.map((option) => {
                     const selected = tag === option.name;
@@ -362,7 +363,7 @@ export default function NexusLibrary({ pathControl }: { pathControl?: ReactNode 
                     );
                   })}
                 </div>
-              )}
+              </PopoverPanel>
             </div>
 
             <div className="min-w-2 flex-1" aria-hidden="true" />
@@ -396,8 +397,8 @@ export default function NexusLibrary({ pathControl }: { pathControl?: ReactNode 
                       <Icon icon={KeyRound} className="h-4 w-4" />
                     </button>
 
-                    {keyBar && (
-                      <div className="absolute top-full right-0 z-40 mt-2 w-80 rounded-surface border border-line bg-elevated p-3 shadow-card-hover">
+                    <PopoverPanel open={keyBar} className="w-80">
+                      <div className="rounded-surface border border-fg/12 bg-elevated p-3 shadow-card-hover">
                         <p className="px-0.5 text-xs text-fg-tertiary">
                           {keyStatus?.key_hint
                             ? t("mods.nexus.keyHint", { hint: keyStatus.key_hint })
@@ -446,7 +447,7 @@ export default function NexusLibrary({ pathControl }: { pathControl?: ReactNode 
                           </div>
                         </div>
                       </div>
-                    )}
+                    </PopoverPanel>
                   </div>
                 </>
               )}

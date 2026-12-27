@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef } from "react";
 import type { RefObject } from "react";
 import { CHROME_DURATION_MS } from "@/components/layout/chromeLayout";
 import { computeGridFlow, naturalGridWidth, type GridFlowOptions } from "@/utils/gridFlowLayout";
-import { MOTION_SPRING, createTween, easeChrome, retargetTween, sampleTweensFrame } from "@/utils/motion";
+import { MOTION_SPRING, createTween, easeChrome, easeInOutCubic, retargetTween, sampleTweensFrame } from "@/utils/motion";
 import { advanceSpring, createSpring, isSpringSettled, type SpringValue } from "@/utils/springMotion";
 import { cardExitDurationMs, cardExitVisual } from "@/utils/deleteMotion";
 
@@ -232,7 +232,7 @@ export function useGridFlow(
               slideX: createTween(0, easeChrome),
               slideY: createTween(0, easeChrome),
               opacity: createSpring(0, MOTION_SPRING.fade),
-              exitProgress: createTween(0, easeChrome),
+              exitProgress: createTween(0, easeInOutCubic),
               exiting: false,
               targetX: 0,
               targetY: 0,

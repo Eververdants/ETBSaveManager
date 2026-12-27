@@ -290,3 +290,31 @@ html.no-transition *::after {
 .search-scrollbar::-webkit-scrollbar-thumb:hover {
   background-color: color-mix(in srgb, currentColor 42%, transparent);
 }
+
+/* 菜单类浮层的竖向滚动条：
+ * 轨道固定预留 8px 且贴在浮层的 padding 边缘外，滑块的可见宽度只有 4px，
+ * 所以列表右侧不需要再留 padding —— 行宽对称，滚动与否都不跳宽。 */
+.menu-scrollbar {
+  scrollbar-width: auto;
+  scrollbar-gutter: stable;
+}
+
+.menu-scrollbar::-webkit-scrollbar {
+  width: 8px;
+}
+
+.menu-scrollbar::-webkit-scrollbar-track {
+  margin-block: 8px;
+  background: transparent;
+}
+
+.menu-scrollbar::-webkit-scrollbar-thumb {
+  border-radius: var(--radius-pill, 999px);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  background-color: color-mix(in srgb, currentColor 30%, transparent);
+}
+
+.menu-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in srgb, currentColor 46%, transparent);
+}

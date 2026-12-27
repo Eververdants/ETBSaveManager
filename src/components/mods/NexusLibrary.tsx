@@ -339,7 +339,7 @@ export default function NexusLibrary({ pathControl }: { pathControl?: ReactNode 
               <PopoverPanel open={moreOpen} className="w-60" align="left">
                 <div
                   role="listbox"
-                  className="search-scrollbar max-h-72 overflow-y-auto overscroll-contain rounded-surface border border-fg/12 bg-elevated p-2 shadow-card-hover"
+                  className="menu-scrollbar max-h-72 overflow-y-auto overscroll-contain rounded-surface border border-fg/12 bg-elevated py-2 pl-2 shadow-card-hover"
                 >
                   {tagOptions.map((option) => {
                     const selected = tag === option.name;

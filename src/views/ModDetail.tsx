@@ -65,12 +65,18 @@ function ModDetailPage({ id }: { id: number }) {
   const favorite = useNexusStore((s) => s.favorites.includes(id));
   const toggleFavorite = useNexusStore((s) => s.toggleFavorite);
   const setTag = useNexusStore((s) => s.setTag);
+  const initialize = useNexusStore((s) => s.initialize);
 
   const [detail, setDetail] = useState<NexusModDetail | null>(() => (validId ? (detailCache.get(id) ?? null) : null));
   const [error, setError] = useState<unknown>(() => (validId ? null : new Error("invalid-mod-id")));
   const [loading, setLoading] = useState(() => validId && !detailCache.has(id));
   const [attempt, setAttempt] = useState(0);
   const [failedCover, setFailedCover] = useState<string | null>(null);
+
+  useEffect(() => {
+    // Warm the shared catalog so in-library prerequisites resolve to in-app routes.
+    void initialize();
+  }, [initialize]);
 
   useEffect(() => {
     if (!validId) return;

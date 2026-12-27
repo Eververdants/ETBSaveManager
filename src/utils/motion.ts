@@ -15,6 +15,12 @@ export const MOTION_SPRING = {
   press: { response: 0.22, dampingFraction: 0.68 } satisfies SpringConfig,
   /** Opacity-only fades: no overshoot. */
   fade: { response: 0.16, dampingFraction: 1 } satisfies SpringConfig,
+  /** Toast banner presence: gentle overshoot, velocity-preserving reversal. */
+  toast: { response: 0.32, dampingFraction: 0.86 } satisfies SpringConfig,
+  /** Toast stack reflow when siblings enter, leave, or resize. */
+  toastStack: { response: 0.28, dampingFraction: 0.88 } satisfies SpringConfig,
+  /** Horizontal drag release snap-back. */
+  toastDrag: { response: 0.22, dampingFraction: 0.78 } satisfies SpringConfig,
 } as const;
 
 /** Spring-like cubic-bezier curves for compositor-driven CSS entrances. */

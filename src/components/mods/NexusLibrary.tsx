@@ -136,6 +136,9 @@ export default function NexusLibrary({ pathControl }: { pathControl?: ReactNode 
   );
 
   const favoriteSet = useMemo(() => new Set(favorites), [favorites]);
+  const openPreview = useCallback((modId: number) => setPreviewModId(modId), [setPreviewModId]);
+  const toggleModFavorite = useCallback((modId: number) => toggleFavorite(modId), [toggleFavorite]);
+
   const previewMod = useMemo(
     () => catalog?.mods.find((mod) => mod.mod_id === previewModId) ?? null,
     [catalog, previewModId],
@@ -143,7 +146,7 @@ export default function NexusLibrary({ pathControl }: { pathControl?: ReactNode 
 
   // Continuous card geometry: sidebar glides and tag/sort changes never resize
   // a card through a non-monotonic CSS auto-fill reflow.
-  useGridFlow(gridRef, [visible], { minColumnWidth: 236, gap: 16, ratio: 0.9 });
+  useGridFlow(gridRef, [visible], { minColumnWidth: 236, gap: 16, ratio: 0.625 });
 
   const handleSaveKey = async () => {
     const key = keyDraft.trim();
@@ -477,13 +480,17 @@ export default function NexusLibrary({ pathControl }: { pathControl?: ReactNode 
                 key={mod.mod_id}
                 data-card-slot={String(mod.mod_id)}
                 className="absolute top-0 left-0"
-                style={{ aspectRatio: "10 / 9" }}
+                style={{
+                  aspectRatio: "16 / 10",
+                  contentVisibility: "auto",
+                  containIntrinsicSize: "auto 174px",
+                }}
               >
                 <ModCard
                   mod={mod}
                   favorite={favoriteSet.has(mod.mod_id)}
-                  onOpen={() => setPreviewModId(mod.mod_id)}
-                  onToggleFavorite={() => toggleFavorite(mod.mod_id)}
+                  onOpen={openPreview}
+                  onToggleFavorite={toggleModFavorite}
                 />
               </div>
             ))}

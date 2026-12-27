@@ -102,17 +102,23 @@ export const ModCard = memo(function ModCard({
       className="group relative flex h-full w-full flex-col overflow-hidden rounded-surface bg-surface-2 shadow-media transition-shadow duration-150 hover:shadow-media-hover"
       style={{ contain: "layout" }}
     >
-      {/* Cover stage: `rounded-none` cancels the global 8px button radius so the art's
-          bottom edge stays square inside the card's rounded surface. */}
+      {/* One hit area for the whole card: the cover, the stats strip and the title row are the
+          same target, so there is no dead band in the middle. It is a real button, so keyboard,
+          middle-click and screen readers keep working. z-10 because the cover stage is itself
+          positioned and would otherwise paint over it; the favourite stays a separate target at z-20. */}
       <button
         type="button"
         onClick={() => onOpen(mod.mod_id)}
         title={hint}
         aria-label={`${mod.name} · ${t("mods.nexus.viewDetails")}`}
-        className="relative min-h-0 w-full flex-1 overflow-hidden rounded-none text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
-      >
+        className="absolute inset-0 z-10 rounded-surface focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+      />
+
+      {/* Cover stage: the art's bottom edge stays square inside the card's rounded surface,
+          because the stage (and the img) never set a radius of their own. */}
+      <div className="relative min-h-0 w-full flex-1 overflow-hidden">
         <ModCover mod={mod} />
-      </button>
+      </div>
 
       {/* Attached stats strip below the cover — separated from the art by a solid border. */}
       <div className="flex h-8 shrink-0 items-center justify-between gap-3 border-y border-fg/10 bg-fg/[0.055] px-4 text-[11px] tabular-nums text-fg-secondary">
@@ -135,12 +141,7 @@ export const ModCard = memo(function ModCard({
 
       {/* Solid card body: title, accent category + author, and the single favorite action. */}
       <div className="flex h-14 shrink-0 items-center gap-2 px-4">
-        <button
-          type="button"
-          onClick={() => onOpen(mod.mod_id)}
-          title={hint}
-          className="min-w-0 flex-1 rounded-control text-left focus-visible:outline-2 focus-visible:outline-primary"
-        >
+        <div className="min-w-0 flex-1 text-left">
           <p className="truncate text-[13px] leading-5 font-semibold text-fg transition-colors duration-150 group-hover:text-primary">
             {mod.name}
           </p>
@@ -157,7 +158,7 @@ export const ModCard = memo(function ModCard({
               !tag && updatedLabel && <span className="truncate text-fg-tertiary">{updatedLabel}</span>
             )}
           </div>
-        </button>
+        </div>
 
         <button
           type="button"
@@ -166,7 +167,7 @@ export const ModCard = memo(function ModCard({
           aria-label={favorite ? t("mods.nexus.unfavorite") : t("mods.nexus.favorite")}
           title={favorite ? t("mods.nexus.unfavorite") : t("mods.nexus.favorite")}
           className={cn(
-            "flex h-8 w-8 shrink-0 items-center justify-center rounded-control transition-colors duration-150",
+            "relative z-20 flex h-8 w-8 shrink-0 items-center justify-center rounded-control transition-colors duration-150",
             favorite ? "bg-primary/10 text-primary" : "text-fg-tertiary hover:bg-fg/[0.06] hover:text-fg",
           )}
         >

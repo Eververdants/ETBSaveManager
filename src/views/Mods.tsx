@@ -13,7 +13,7 @@ import modService, {
   type Ue4ssChannel,
 } from "@/services/modService";
 import { cn } from "@/lib/utils";
-import { ConfirmModal } from "@/components/ui/EmptyState";
+import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import Icon from "@/components/ui/Icon";
 
 const PATH_ERROR_KEYS: Record<string, string> = {

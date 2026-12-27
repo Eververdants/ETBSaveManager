@@ -6,7 +6,8 @@ import { tauriArchiveAdapter } from "@/adapters/tauri/archiveAdapter";
 import type { TrashedArchive } from "@/domain/archive/models";
 import { formatFileSize } from "@/utils/formatFileSize";
 import { cn } from "@/lib/utils";
-import EmptyState, { ConfirmModal } from "@/components/ui/EmptyState";
+import EmptyState from "@/components/ui/EmptyState";
+import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import Icon from "@/components/ui/Icon";
 
 export default function Trash() {
@@ -247,8 +248,7 @@ export default function Trash() {
       <ConfirmModal
         show={Boolean(deleteTarget)}
         title={t("trash.delete.confirmTitle")}
-        message={t("trash.delete.confirmMessage", { name: deleteTarget?.name ?? "" })}
-        description={t("trash.delete.confirmDescription")}
+        preview={{ title: deleteTarget?.name ?? "" }}
         type="danger"
         confirmText={t("trash.delete.confirm")}
         cancelText={t("confirmModal.cancel")}
@@ -264,7 +264,6 @@ export default function Trash() {
         show={showEmptyConfirm}
         title={t("trash.emptyTrashConfirm.title")}
         message={t("trash.emptyTrashConfirm.message", { count: items.length })}
-        description={t("trash.emptyTrashConfirm.description")}
         type="danger"
         confirmText={t("trash.emptyTrashConfirm.confirm")}
         cancelText={t("confirmModal.cancel")}
@@ -276,7 +275,7 @@ export default function Trash() {
       <ConfirmModal
         show={Boolean(overwriteTarget)}
         title={t("trash.restore.conflictTitle")}
-        message={t("trash.restore.conflictMessage", { name: overwriteTarget?.name ?? "" })}
+        preview={{ title: overwriteTarget?.name ?? "" }}
         description={t("trash.restore.conflictDescription")}
         type="warning"
         confirmText={t("trash.restore.conflictConfirm")}

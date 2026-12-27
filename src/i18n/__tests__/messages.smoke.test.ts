@@ -38,5 +38,11 @@ describe("i18n keys used by archive actions", () => {
   it("keeps confirmModal delete dialog keys resolvable", () => {
     useI18nStore.setState({ locale: "zh-CN" });
     expect(t("confirmModal.deleteArchiveTitle")).not.toBe("confirmModal.deleteArchiveTitle");
+    for (const locale of ["zh-CN", "zh-TW", "en-US"]) {
+      useI18nStore.setState({ locale });
+      for (const key of ["confirmModal.moveToTrash", "confirmModal.selectedCount"]) {
+        expect(t(key, { count: 3 })).not.toBe(key);
+      }
+    }
   });
 });

@@ -110,6 +110,10 @@ export const CHROME_TRANSITION = "duration-[240ms] ease-[cubic-bezier(0.32,0.72,
 export const CHROME_DURATION_MS = 240;
 export const CHROME_EASING = "cubic-bezier(0.32,0.72,0,1)";
 
+/** Modal overlay/panel transitions in animations.css; exits are shorter than entries. */
+export const MODAL_ENTER_MS = 240;
+export const MODAL_EXIT_MS = 160;
+
 /**
  * The one chrome surface shared by the sidebar and the titlebar.
  *

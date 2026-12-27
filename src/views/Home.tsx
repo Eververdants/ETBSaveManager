@@ -13,11 +13,12 @@ import FloatingActionButton, {
   type ArchiveSortMode,
 } from "@/components/feature/FloatingActionButton";
 import SidebarGlyph from "@/components/layout/SidebarGlyph";
-import { ConfirmModal } from "@/components/ui/EmptyState";
+import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import BaseModal from "@/components/ui/BaseModal";
 import { Plus, Trash2 } from "lucide-react";
 import Icon from "@/components/ui/Icon";
 import { useGridFlow } from "@/hooks/useGridFlow";
+import { getLevelImage } from "@/utils/levelUtils";
 import { cn } from "@/lib/utils";
 
 const FILTER_STORAGE_KEY = "archive-list-filters";
@@ -525,13 +526,19 @@ export default function Home() {
       <ConfirmModal
         show={Boolean(archiveToDelete)}
         title={t("confirmModal.deleteArchiveTitle")}
-        message={t("confirmModal.deleteArchiveMessage", { name: archiveToDelete?.name ?? "" })}
-        description={t("confirmModal.deleteArchiveDescription")}
+        preview={
+          archiveToDelete
+            ? {
+                title: archiveToDelete.displayName || archiveToDelete.name,
+                subtitle: t(`LevelName_Display.${archiveToDelete.currentLevel}`, archiveToDelete.currentLevel),
+                image: getLevelImage(archiveToDelete.currentLevel),
+              }
+            : null
+        }
         type="danger"
-        confirmText={t("confirmModal.confirm")}
+        confirmText={t("confirmModal.moveToTrash")}
         cancelText={t("confirmModal.cancel")}
         loading={isDeleting}
-        archiveDetails={archiveToDelete}
         onConfirm={() => void confirmDelete()}
         onCancel={() => setArchiveToDelete(null)}
       />
@@ -539,10 +546,9 @@ export default function Home() {
       <ConfirmModal
         show={showBatchConfirm}
         title={t("confirmModal.batchDeleteTitle")}
-        message={t("confirmModal.batchDeleteMessage", { count: selected.size })}
-        description={t("confirmModal.batchDeleteDescription")}
+        message={t("confirmModal.selectedCount", { count: selected.size })}
         type="danger"
-        confirmText={t("confirmModal.confirm")}
+        confirmText={t("confirmModal.moveToTrash")}
         cancelText={t("confirmModal.cancel")}
         loading={isBatchDeleting}
         onConfirm={() => void confirmBatchDelete()}

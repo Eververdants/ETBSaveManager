@@ -218,5 +218,19 @@
   },
   "languageSwitchFailed": "語言切換失敗",
   "languageInitFailed": "語言初始化失敗",
-  "themeChangeFailed": "主題切換失敗：{error}"
+  "themeChangeFailed": "主題切換失敗：{error}",
+  "navAppearance": "外觀",
+  "navSystem": "系統",
+  "navTools": "存檔工具",
+  "navDeveloper": "開發者",
+  "sidebarPinned": "固定側邊欄",
+  "gpuAcceleration": "GPU 加速",
+  "gpuRestartDescription": "更改後需重新啟動應用程式生效",
+  "restartPrompt": "立即重新啟動以套用變更？",
+  "currentVersionLabel": "目前版本 v{version}",
+  "download": "下載",
+  "retry": "重試",
+  "parseSav": "解析存檔",
+  "packSav": "打包存檔",
+  "chooseFile": "選擇檔案"
 }

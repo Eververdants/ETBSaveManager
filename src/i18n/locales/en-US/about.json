@@ -10,5 +10,13 @@
   "contact": "Contact",
   "authorName": "Eververdants",
   "licenseName": "MIT License",
-  "developerModeActivated": "Developer mode activated!"
+  "developerModeActivated": "Developer mode activated!",
+  "tabOverview": "Overview",
+  "infoSection": "Information",
+  "linksSection": "Links",
+  "platform": "Platform",
+  "sourceCode": "Source Code",
+  "releasesDownload": "Downloads",
+  "developerBadge": "Developer",
+  "openLinkFailed": "Unable to open link"
 }

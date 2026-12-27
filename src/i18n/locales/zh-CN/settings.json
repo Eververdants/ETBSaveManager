@@ -218,5 +218,19 @@
   },
   "languageSwitchFailed": "语言切换失败",
   "languageInitFailed": "语言初始化失败",
-  "themeChangeFailed": "主题切换失败：{error}"
+  "themeChangeFailed": "主题切换失败：{error}",
+  "navAppearance": "外观",
+  "navSystem": "系统",
+  "navTools": "存档工具",
+  "navDeveloper": "开发者",
+  "sidebarPinned": "固定侧边栏",
+  "gpuAcceleration": "GPU 加速",
+  "gpuRestartDescription": "更改后需重启应用生效",
+  "restartPrompt": "立即重启以应用更改？",
+  "currentVersionLabel": "当前版本 v{version}",
+  "download": "下载",
+  "retry": "重试",
+  "parseSav": "解析存档",
+  "packSav": "打包存档",
+  "chooseFile": "选择文件"
 }

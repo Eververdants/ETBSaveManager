@@ -218,5 +218,19 @@
   },
   "languageSwitchFailed": "Failed to switch language",
   "languageInitFailed": "Failed to initialize language",
-  "themeChangeFailed": "Theme change failed: {error}"
+  "themeChangeFailed": "Theme change failed: {error}",
+  "navAppearance": "Appearance",
+  "navSystem": "System",
+  "navTools": "Save Tools",
+  "navDeveloper": "Developer",
+  "sidebarPinned": "Pin Sidebar",
+  "gpuAcceleration": "GPU Acceleration",
+  "gpuRestartDescription": "Takes effect after restarting the app",
+  "restartPrompt": "Restart now to apply the change?",
+  "currentVersionLabel": "Current version v{version}",
+  "download": "Download",
+  "retry": "Retry",
+  "parseSav": "Parse Save",
+  "packSav": "Pack Save",
+  "chooseFile": "Choose File"
 }

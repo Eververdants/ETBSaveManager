@@ -42,7 +42,7 @@
   "playerManagement": "Player Management",
   "steamIdInfo": "This step is optional, you can save an archive without adding Steam ID",
   "steamIdPlaceholder": "Enter Steam ID",
-  "steamIdInvalid": "Steam ID can only contain numbers!",
+  "steamIdInvalid": "Enter 17 digits, or offline format (5 digits-15 digits)",
   "steamIdDuplicate": "Steam ID {steamId} already exists, please do not add it repeatedly!",
   "steamIdRequired": "Please enter a valid Steam ID",
   "steamIdValidationError": "Steam ID validation failed: {error}",
@@ -71,7 +71,7 @@
   "saveErrorFileInUse": "Save failed: Save file is being used by another program. Please close the game and try again.",
   "canProceed": "Ready to proceed",
   "cannotProceed": "Please complete required fields",
-  "noPlayersHint": "Please add a player Steam ID to manage inventory",
+  "noPlayersHint": "Add a player to edit their sanity and inventory.",
   "loadingUsername": "Loading username...",
   "saveFailed": "Save failed:",
   "parseFailed": "Failed to parse archive data:",
@@ -100,5 +100,12 @@
   "unsavedMessage": "Leaving now will discard all unsaved changes to this archive. Leave anyway?",
   "unsavedConfirm": "Discard and leave",
   "unsavedCancel": "Keep editing",
-  "unlockMainBadge": "Main ending unlocked"
+  "unlockMainBadge": "Main ending unlocked",
+  "steamIdFormatHint": "17-digit Steam ID, or offline ID (xxxxx-xxxxxxxxxxxxxxx)",
+  "unsavedBadge": "Unsaved",
+  "revertChanges": "Revert changes",
+  "revertConfirmMessage": "Discard unsaved changes and restore the original values?",
+  "currentLevelLabel": "Current level",
+  "changeLevel": "Change level",
+  "applySuggestion": "Use “{suggestion}”"
 }

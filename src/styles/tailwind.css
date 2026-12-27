@@ -433,3 +433,25 @@ html.no-transition *::after {
   cursor: pointer;
   color: var(--color-fg-tertiary);
 }
+
+/* Content swap inside the About / Files switch: opacity + 4px rise, radius untouched. */
+@keyframes mod-detail-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.mod-detail-panel {
+  animation: mod-detail-panel-in 180ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mod-detail-panel {
+    animation: none;
+  }
+}

@@ -50,6 +50,65 @@ function formatUnixDate(tsSeconds: number, formatter: Intl.DateTimeFormat): stri
 
 const FOCUS_RING = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
+type DetailTab = "about" | "files";
+
+function ContentSwitch({
+  value,
+  onChange,
+  aboutLabel,
+  filesLabel,
+  fileCount,
+}: {
+  value: DetailTab;
+  onChange: (next: DetailTab) => void;
+  aboutLabel: string;
+  filesLabel: string;
+  fileCount: number;
+}) {
+  // Track width is derived: 2 × 104 (column) + 2 × 4 (inset) = 216; height 40 = 32 + 2 × 4.
+  // Concentric radius: group 12 = control 8 thumb + p-1 (4px).
+  return (
+    <div
+      role="group"
+      aria-label={`${aboutLabel} / ${filesLabel}`}
+      className="relative grid h-10 w-[216px] shrink-0 grid-cols-2 rounded-group bg-fg/[0.055] p-1"
+    >
+      <span
+        aria-hidden="true"
+        className={cn(
+          "pointer-events-none absolute top-1 left-1 h-8 w-[104px] rounded-control bg-elevated shadow-sm transition-transform duration-200 ease-[cubic-bezier(0.32,0.72,0,1)]",
+          value === "about" ? "translate-x-0" : "translate-x-full",
+        )}
+      />
+      <button
+        type="button"
+        aria-pressed={value === "about"}
+        onClick={() => onChange("about")}
+        className={cn(
+          "relative z-10 flex h-8 items-center justify-center rounded-control text-xs font-medium transition-colors duration-150",
+          FOCUS_RING,
+          value === "about" ? "text-fg" : "text-fg-secondary hover:text-fg",
+        )}
+      >
+        {aboutLabel}
+      </button>
+      <button
+        type="button"
+        aria-pressed={value === "files"}
+        onClick={() => onChange("files")}
+        className={cn(
+          "relative z-10 flex h-8 items-center justify-center gap-1 rounded-control text-xs font-medium transition-colors duration-150",
+          FOCUS_RING,
+          value === "files" ? "text-fg" : "text-fg-secondary hover:text-fg",
+        )}
+      >
+        <span>{filesLabel}</span>
+        {fileCount > 0 && <span className="tabular-nums text-fg-tertiary">{fileCount}</span>}
+      </button>
+    </div>
+  );
+}
+
 export default function ModDetail() {
   const { modId } = useParams<{ modId: string }>();
   const id = Number(modId);
@@ -72,6 +131,7 @@ function ModDetailPage({ id }: { id: number }) {
   const [loading, setLoading] = useState(() => validId && !detailCache.has(id));
   const [attempt, setAttempt] = useState(0);
   const [failedCover, setFailedCover] = useState<string | null>(null);
+  const [contentTab, setContentTab] = useState<DetailTab>("about");
 
   useEffect(() => {
     // Warm the shared catalog so in-library prerequisites resolve to in-app routes.
@@ -417,33 +477,48 @@ function ModDetailPage({ id }: { id: number }) {
         </section>
       )}
 
-      {/* All files on one full-width surface; the MAIN file is visually pinned. */}
-      {sortedFiles.length > 0 && (
-        <section className="mt-8 rounded-surface bg-surface p-4 shadow-media sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-4 px-2">
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-base font-semibold text-fg">{t("mods.nexus.detail.files")}</h2>
-                <span className="inline-flex items-center rounded-pill bg-fg/[0.06] px-2 py-1 text-xs font-medium tabular-nums text-fg-secondary">
-                  {sortedFiles.length}
-                </span>
-              </div>
-              <p className="mt-1 text-xs text-fg-tertiary">{t("mods.nexus.detail.filesHint")}</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => void openExternal(filesUrl)}
-              className={cn(
-                "inline-flex h-8 items-center gap-1 rounded-control bg-primary/10 px-3 text-xs font-medium text-primary transition-colors duration-150 hover:bg-primary/15",
-                FOCUS_RING,
-              )}
-            >
-              {t("mods.nexus.detail.openFiles")}
-              <Icon icon={ArrowUpRight} className="h-4 w-4" />
-            </button>
+      {/* One reading surface, switched by a sliding-thumb track. About is always the default. */}
+      <section className="mt-8 rounded-surface bg-surface p-4 shadow-media sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <ContentSwitch
+            value={contentTab}
+            onChange={setContentTab}
+            aboutLabel={t("mods.nexus.detail.about")}
+            filesLabel={t("mods.nexus.detail.files")}
+            fileCount={sortedFiles.length}
+          />
+          <div className="flex h-8 items-center">
+            {contentTab === "files" && (
+              <button
+                type="button"
+                onClick={() => void openExternal(filesUrl)}
+                className={cn(
+                  "inline-flex h-8 items-center gap-1 rounded-control bg-primary/10 px-3 text-xs font-medium text-primary transition-colors duration-150 hover:bg-primary/15",
+                  FOCUS_RING,
+                )}
+              >
+                {t("mods.nexus.detail.openFiles")}
+                <Icon icon={ArrowUpRight} className="h-4 w-4" />
+              </button>
+            )}
           </div>
+        </div>
 
-          <div className="mt-4 overflow-x-auto">
+        {contentTab === "about" ? (
+          descriptionHtml ? (
+            <div
+              key="about"
+              className="nexus-bbcode mod-detail-panel mt-4 max-w-4xl"
+              // Author-written BBCode, escaped and whitelisted by renderNexusBbcode.
+              dangerouslySetInnerHTML={{ __html: descriptionHtml }}
+            />
+          ) : (
+            <p key="about-empty" className="mod-detail-panel py-12 text-center text-xs text-fg-tertiary">
+              {t("mods.nexus.detail.aboutEmpty")}
+            </p>
+          )
+        ) : sortedFiles.length > 0 ? (
+          <div key="files" className="mod-detail-panel mt-4 overflow-x-auto">
             <div className="min-w-[640px]">
               <div
                 className={cn(
@@ -493,16 +568,12 @@ function ModDetailPage({ id }: { id: number }) {
               </ul>
             </div>
           </div>
-        </section>
-      )}
-
-      {descriptionHtml && (
-        <section className="mt-8 rounded-surface bg-surface p-6 shadow-media">
-          <h2 className="text-base font-semibold text-fg">{t("mods.nexus.detail.about")}</h2>
-          {/* Author-written BBCode, escaped and whitelisted by renderNexusBbcode. */}
-          <div className="nexus-bbcode mt-4 max-w-4xl" dangerouslySetInnerHTML={{ __html: descriptionHtml }} />
-        </section>
-      )}
+        ) : (
+          <p key="files-empty" className="mod-detail-panel py-12 text-center text-xs text-fg-tertiary">
+            {t("mods.nexus.detail.noFiles")}
+          </p>
+        )}
+      </section>
 
       <footer className="mt-8 flex flex-wrap items-center justify-between gap-4 px-2 text-xs text-fg-tertiary">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-1">

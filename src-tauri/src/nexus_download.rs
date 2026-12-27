@@ -180,6 +180,10 @@ pub async fn nexus_download_file(
     let mod_id = request.mod_id;
     let mod_name = request.mod_name.clone();
     let file_id = request.file_id;
+    let fallback_name = request
+        .file_name
+        .clone()
+        .unwrap_or_else(|| format!("file-{file_id}"));
 
     tauri::async_runtime::spawn(async move {
         if let Err(err) = run_api_download(&app_handle, &inner, &task_id, request).await {
@@ -190,7 +194,7 @@ pub async fn nexus_download_file(
                     mod_id,
                     mod_name,
                     file_id,
-                    file_name: String::new(),
+                    file_name: fallback_name,
                     received: 0,
                     total: 0,
                     state: "failed".into(),
@@ -244,7 +248,7 @@ pub async fn nexus_open_download_window(
         format!("下载 · {mod_name}")
     };
 
-    WebviewWindowBuilder::new(&app, WINDOW_LABEL, WebviewUrl::External(parsed))
+    let window = WebviewWindowBuilder::new(&app, WINDOW_LABEL, WebviewUrl::External(parsed))
         .title(title)
         .inner_size(1100.0, 820.0)
         .min_inner_size(880.0, 600.0)
@@ -366,6 +370,40 @@ pub async fn nexus_open_download_window(
         })
         .build()
         .map_err(|err| AppError::General(format!("nexus-download-window: {err}")))?;
+
+    let close_inner = inner.clone();
+    let close_app = app.clone();
+    window.on_window_event(move |event| {
+        if !matches!(event, tauri::WindowEvent::Destroyed) {
+            return;
+        }
+        let jobs: Vec<WebviewJob> = close_inner
+            .webview_jobs
+            .lock()
+            .map(|mut guard| guard.drain().map(|(_, job)| job).collect())
+            .unwrap_or_default();
+        for job in jobs {
+            emit_update(
+                &close_app,
+                NexusDownloadUpdate {
+                    id: job.id,
+                    mod_id: job.mod_id,
+                    mod_name: job.mod_name,
+                    file_id: job.file_id,
+                    file_name: job
+                        .path
+                        .file_name()
+                        .map(|name| name.to_string_lossy().to_string())
+                        .unwrap_or_default(),
+                    received: 0,
+                    total: 0,
+                    state: "cancelled".into(),
+                    path: None,
+                    error: None,
+                },
+            );
+        }
+    });
 
     Ok(())
 }
@@ -664,7 +702,7 @@ struct FileInfo {
 
 async fn fetch_file_info(api_key: &str, mod_id: i64, file_id: i64) -> AppResult<FileInfo> {
     let url = format!("{API_BASE}/games/{GAME_DOMAIN}/mods/{mod_id}/files/{file_id}.json");
-    let response = reqwest::Client::new()
+    let response = api_client()?
         .get(url)
         .header("apikey", api_key)
         .header("Accept", "application/json")
@@ -707,7 +745,7 @@ async fn fetch_download_link(
         }
     }
 
-    let response = reqwest::Client::new()
+    let response = api_client()?
         .get(url)
         .header("apikey", api_key)
         .header("Accept", "application/json")
@@ -747,6 +785,18 @@ fn downloads_root() -> AppResult<PathBuf> {
     let dir = base.join(DOWNLOAD_SUBDIR);
     fs::create_dir_all(&dir)?;
     Ok(dir)
+}
+
+fn api_client() -> AppResult<reqwest::Client> {
+    reqwest::Client::builder()
+        .user_agent(format!(
+            "ETBSaveManager/{} (Windows; personal use)",
+            env!("CARGO_PKG_VERSION")
+        ))
+        .connect_timeout(Duration::from_secs(30))
+        .timeout(Duration::from_secs(60))
+        .build()
+        .map_err(|err| AppError::General(format!("nexus-download-client: {err}")))
 }
 
 fn safe_component(input: &str, fallback: &str) -> String {

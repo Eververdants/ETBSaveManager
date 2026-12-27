@@ -12,6 +12,8 @@ import PerformanceMonitor from "@/components/system/PerformanceMonitor";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import NotificationPopup from "@/components/ui/NotificationPopup";
 import PromptPopup from "@/components/modal/PromptPopup";
+import DownloadTray from "@/components/mods/DownloadTray";
+import { disposeDownloadEvents, initDownloadEvents } from "@/stores/downloadStore";
 import Home from "@/views/Home";
 
 const About = lazy(() => import("@/views/About"));
@@ -77,6 +79,20 @@ export default function App() {
     if (op) scheduler.beginOperation(op);
     if (mainRef.current) mainRef.current.scrollTop = 0;
   }, [location.pathname]);
+
+  // Downloads keep running while the user navigates; the tray is global.
+  useEffect(() => {
+    let alive = true;
+    let stop: (() => void) | undefined;
+    void initDownloadEvents().then((unlisten) => {
+      if (alive) stop = unlisten;
+      else unlisten();
+    });
+    return () => {
+      alive = false;
+      disposeDownloadEvents(stop);
+    };
+  }, []);
 
   // One global search palette on every route; list filtering lives in Home's floating dock.
   useEffect(() => {
@@ -154,6 +170,7 @@ export default function App() {
       </div>
       <NotificationPopup />
       <PromptPopup />
+      <DownloadTray />
     </div>
   );
 }

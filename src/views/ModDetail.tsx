@@ -15,7 +15,9 @@ import {
 } from "lucide-react";
 import { useI18n } from "@/i18n/loader";
 import notify from "@/services/notificationService";
-import { resolveNexusError, nexusService, type NexusModDetail } from "@/services/nexusService";
+import { resolveNexusError, nexusService, type NexusFileEntry, type NexusModDetail } from "@/services/nexusService";
+import { openNexusFilesPage } from "@/stores/downloadStore";
+import DownloadSheet from "@/components/mods/DownloadSheet";
 import { useNexusStore } from "@/stores/nexusStore";
 import { formatNexusRelativeTime, primaryNexusTag } from "@/utils/nexusCatalog";
 import { formatNexusFileSize, mainNexusFile, nexusFilesUrl, sortNexusFiles } from "@/utils/nexusDetail";
@@ -28,7 +30,7 @@ import { CoverPlaceholder } from "@/components/mods/ModCard";
 /** Session memory for instant revisits on top of the backend's 24h disk cache. */
 const detailCache = new Map<number, NexusModDetail>();
 const MAX_MEMORY_DETAILS = 16;
-const FILE_GRID = "grid-cols-[minmax(0,1fr)_88px_88px_120px]";
+const FILE_GRID = "grid-cols-[minmax(0,1fr)_88px_88px_120px_40px]";
 
 function rememberDetail(detail: NexusModDetail) {
   if (!detailCache.has(detail.mod_id) && detailCache.size >= MAX_MEMORY_DETAILS) {
@@ -132,6 +134,11 @@ function ModDetailPage({ id }: { id: number }) {
   const [attempt, setAttempt] = useState(0);
   const [failedCover, setFailedCover] = useState<string | null>(null);
   const [contentTab, setContentTab] = useState<DetailTab>("about");
+  const [downloadOpen, setDownloadOpen] = useState(false);
+  const [downloadFile, setDownloadFile] = useState<NexusFileEntry | null>(null);
+  const keyStatus = useNexusStore((s) => s.keyStatus);
+  const hasKey = Boolean(keyStatus?.configured && keyStatus.valid);
+  const isPremium = Boolean(keyStatus?.is_premium);
 
   useEffect(() => {
     // Warm the shared catalog so in-library prerequisites resolve to in-app routes.
@@ -250,6 +257,14 @@ function ModDetailPage({ id }: { id: number }) {
   const summary = detail.summary?.replace(/\s+/g, " ").trim() ?? "";
   const coverBroken = Boolean(detail.cover_url) && failedCover === detail.cover_url;
   const filesUrl = nexusFilesUrl(detail.page_url);
+  const openFilesInApp = async (file?: NexusFileEntry | null) => {
+    const url = file ? `${filesUrl}&file_id=${file.file_id}` : filesUrl;
+    try {
+      await openNexusFilesPage(url, detail.mod_id, detail.name, file?.file_id);
+    } catch (err) {
+      notify.error(resolveNexusError(err, t));
+    }
+  };
   const visibleTags = orderedTags.slice(0, 4);
   const extraTags = orderedTags.slice(4);
   const publishedDate = formatIsoDate(detail.created_at, shortDate);
@@ -397,14 +412,19 @@ function ModDetailPage({ id }: { id: number }) {
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <button
               type="button"
-              onClick={() => void openExternal(filesUrl)}
+              onClick={() => {
+                setDownloadFile(mainFile);
+                setDownloadOpen(true);
+              }}
+              disabled={!mainFile}
               className={cn(
                 "inline-flex h-12 items-center justify-center gap-2 rounded-pill bg-primary px-6 text-sm font-semibold text-white transition-colors duration-150 hover:bg-primary-hover",
+                !mainFile && "cursor-not-allowed opacity-50",
                 FOCUS_RING,
               )}
             >
               <Icon icon={Download} className="h-4 w-4" />
-              {t("mods.nexus.openOnNexus")}
+              {t("mods.nexus.download.action")}
             </button>
             <button
               type="button"
@@ -490,7 +510,7 @@ function ModDetailPage({ id }: { id: number }) {
           {contentTab === "files" && (
             <button
               type="button"
-              onClick={() => void openExternal(filesUrl)}
+              onClick={() => void openFilesInApp()}
               className={cn(
                 "inline-flex h-8 items-center gap-1 rounded-control bg-primary/10 px-3 text-xs font-medium text-primary transition-colors duration-150 hover:bg-primary/15",
                 FOCUS_RING,
@@ -530,6 +550,7 @@ function ModDetailPage({ id }: { id: number }) {
                 <span>{t("mods.nexus.detail.version")}</span>
                 <span className="text-right">{t("mods.nexus.detail.size")}</span>
                 <span className="text-right">{t("mods.nexus.detail.uploaded")}</span>
+                <span aria-hidden="true" />
               </div>
               <ul className="mt-2 flex flex-col gap-1">
                 {sortedFiles.map((file) => {
@@ -561,6 +582,23 @@ function ModDetailPage({ id }: { id: number }) {
                       </span>
                       <span className="text-right tabular-nums text-fg-secondary">
                         {formatUnixDate(file.uploaded_ts, shortDate)}
+                      </span>
+                      <span className="flex justify-end">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDownloadFile(file);
+                            setDownloadOpen(true);
+                          }}
+                          aria-label={t("mods.nexus.download.action")}
+                          title={t("mods.nexus.download.action")}
+                          className={cn(
+                            "flex h-8 w-8 items-center justify-center rounded-control text-fg-tertiary transition-colors duration-150 hover:bg-primary/12 hover:text-primary",
+                            FOCUS_RING,
+                          )}
+                        >
+                          <Icon icon={Download} className="h-4 w-4" />
+                        </button>
                       </span>
                     </li>
                   );
@@ -600,6 +638,15 @@ function ModDetailPage({ id }: { id: number }) {
           <Icon icon={ArrowUpRight} className="h-4 w-4" />
         </button>
       </footer>
+
+      <DownloadSheet
+        open={downloadOpen}
+        onClose={() => setDownloadOpen(false)}
+        detail={detail}
+        file={downloadFile}
+        isPremium={isPremium}
+        hasKey={hasKey}
+      />
     </div>
   );
 }

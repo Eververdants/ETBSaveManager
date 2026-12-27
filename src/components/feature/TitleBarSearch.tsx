@@ -12,7 +12,7 @@ import { CornerDownLeft, EyeOff, Layers, ListFilter, X, type LucideIcon } from "
 import SidebarGlyph from "@/components/layout/SidebarGlyph";
 import { Icon } from "@/components/ui/Icon";
 import { CHROME_DURATION_MS, SEARCH_LAYOUT, SIDEBAR_LAYOUT, TITLEBAR_HEIGHT } from "@/components/layout/chromeLayout";
-import { getDockWidth, publishDockSearchOpen, subscribeDockState } from "@/components/layout/dockGeometry";
+import { getDockWidth, subscribeDockWidth } from "@/components/layout/dockGeometry";
 import { useAppStore } from "@/stores/appStore";
 
 const CLOSED_HEIGHT = SEARCH_LAYOUT.closedHeight;
@@ -753,17 +753,12 @@ export default function TitleBarSearch() {
   useLayoutEffect(() => {
     const applyWidth = () => controllerRef.current?.setDockWidth(getDockWidth());
     applyWidth();
-    return subscribeDockState(applyWidth);
+    return subscribeDockWidth(applyWidth);
   }, []);
 
   useLayoutEffect(() => {
     controllerRef.current?.setSidebarOffset(sidebarOffset);
   }, [sidebarOffset]);
-
-  // Tell the dock to park at the window centre while the capsule is unfolded.
-  useLayoutEffect(() => {
-    publishDockSearchOpen(open);
-  }, [open]);
 
   // Row entrance on the closing→opening edge only. The rows stay mounted (their thumbnails are
   // already decoded), so the stagger is replayed on the existing nodes instead of remounting the

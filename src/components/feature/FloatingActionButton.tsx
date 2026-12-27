@@ -3,7 +3,6 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  useSyncExternalStore,
   type CSSProperties,
   type MouseEvent as ReactMouseEvent,
 } from "react";
@@ -28,7 +27,7 @@ import {
 import { Icon } from "@/components/ui/Icon";
 import { useAppStore } from "@/stores/appStore";
 import { CHROME_TRANSITION, DOCK_LAYOUT, SIDEBAR_LAYOUT } from "@/components/layout/chromeLayout";
-import { getDockSearchOpen, publishDockWidth, subscribeDockState } from "@/components/layout/dockGeometry";
+import { publishDockWidth } from "@/components/layout/dockGeometry";
 import { easeChrome } from "@/utils/motion";
 import { cn } from "@/lib/utils";
 
@@ -180,12 +179,6 @@ export default function FloatingActionButton({
   const sidebarVisible = useAppStore((s) => s.sidebarVisible);
   const sidebarPinned = useAppStore((s) => s.sidebarPinned);
   const sidebarOffset = sidebarVisible ? (sidebarPinned ? SIDEBAR_LAYOUT.expanded : SIDEBAR_LAYOUT.collapsed) : 0;
-  // Opening the search parks the dock at the window centre, closing sends it back under the
-  // capsule. Only worth the travel when the sidebar pushes the dock off centre: collapsed it
-  // is already within 32px, so it stays put and the search opens over it.
-  const searchOpen = useSyncExternalStore(subscribeDockState, getDockSearchOpen, () => false);
-  const parkForSearch = searchOpen && sidebarOffset > SIDEBAR_LAYOUT.collapsed;
-  const dockInset = parkForSearch ? 0 : sidebarOffset;
 
   // Publish the dock's measured width so the titlebar capsule can match it exactly.
   // Placement is not published: the search derives the centre from the sidebar offset
@@ -325,7 +318,7 @@ export default function FloatingActionButton({
 
   return (
     <div
-      style={{ left: dockInset, right: 0 }}
+      style={{ left: sidebarOffset, right: 0 }}
       className={cn(
         "pointer-events-none fixed bottom-4 z-[85] flex justify-center transition-[left]",
         CHROME_TRANSITION,

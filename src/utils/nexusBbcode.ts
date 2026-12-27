@@ -1,25 +1,52 @@
 /**
  * Nexus mod descriptions arrive as BBCode with a few HTML leftovers mixed in
- * (`<br />`, `&gt;`) and the odd bit of Markdown (`**bold**`). This converts the
- * subset that actually shows up in the Escape the Backrooms library into safe
- * HTML: everything is escaped first, media/links are stashed behind placeholders
- * so their URLs are never re-processed, and only `http(s)` targets survive.
+ * (`<br />`, raw `<a>`/`<img>`, numeric entities such as `&#92;`) and the odd bit
+ * of Markdown (`**bold**`). This converts what actually shows up in the Escape
+ * the Backrooms library into safe HTML: everything is escaped first, media/links
+ * are stashed behind placeholders so their URLs are never re-processed, and only
+ * `http(s)` targets survive.
  */
 
 const PLACEHOLDER = "\u0000";
+
+const NAMED_ENTITIES: Record<string, string> = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+  nbsp: " ",
+  ndash: "–",
+  mdash: "—",
+  hellip: "…",
+  laquo: "«",
+  raquo: "»",
+  copy: "©",
+  reg: "®",
+  trade: "™",
+  times: "×",
+  middot: "·",
+};
 
 function escapeHtml(text: string): string {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
+/** Decode named *and* numeric references (`&#92;` is a backslash — Nexus uses it a lot). */
 function decodeEntities(text: string): string {
-  return text
-    .replace(/&nbsp;/gi, " ")
-    .replace(/&lt;/gi, "<")
-    .replace(/&gt;/gi, ">")
-    .replace(/&quot;/gi, '"')
-    .replace(/&#0?39;/g, "'")
-    .replace(/&amp;/gi, "&");
+  return text.replace(/&(#\d+|#x[0-9a-f]+|[a-z][a-z0-9]{1,10});/gi, (match, body: string) => {
+    if (body.startsWith("#")) {
+      const hex = body[1] === "x" || body[1] === "X";
+      const code = Number.parseInt(hex ? body.slice(2) : body.slice(1), hex ? 16 : 10);
+      if (!Number.isFinite(code) || code <= 0 || code > 0x10ffff) return match;
+      try {
+        return String.fromCodePoint(code);
+      } catch {
+        return match;
+      }
+    }
+    return NAMED_ENTITIES[body.toLowerCase()] ?? match;
+  });
 }
 
 /** Only http(s) links and images are allowed through. */
@@ -43,7 +70,10 @@ function sizeClass(raw: string): string {
 
 function colorStyle(raw: string): string {
   const value = raw.trim();
-  return /^#[0-9a-f]{3,8}$/i.test(value) ? ` style="color:${value}"` : "";
+  if (/^#[0-9a-f]{3,8}$/i.test(value)) return ` style="color:${value}"`;
+  // A few authors use plain names instead of hex.
+  if (/^[a-z]{3,20}$/i.test(value)) return ` style="color:${value}"`;
+  return "";
 }
 
 export function renderNexusBbcode(raw: string): string {
@@ -64,6 +94,22 @@ export function renderNexusBbcode(raw: string): string {
   ).replace(/\n{3,}/g, "\n\n");
 
   // Media and links first: their payload must not be escaped or linkified again.
+  // Raw HTML anchors/images are handled here too — authors paste them as often as BBCode.
+  text = text.replace(/<img\s[^>]*src=["']([^"']+)["'][^>]*>/gi, (_, url: string) => {
+    const src = safeUrl(url);
+    return src ? keep(`<img src="${src}" alt="" loading="lazy" decoding="async" />`) : "";
+  });
+
+  text = text.replace(
+    /<a\s[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi,
+    (_, url: string, label: string) => {
+      const href = safeUrl(url);
+      const inner = escapeHtml(decodeEntities(label.replace(/<[^>]+>/g, "").trim())) || href || "";
+      if (!href) return inner;
+      return keep(`<a href="${href}" target="_blank" rel="noreferrer noopener">${inner}</a>`);
+    },
+  );
+
   text = text.replace(/\[img(?:=[^\]]*)?\]([\s\S]*?)\[\/img\]/gi, (_, url: string) => {
     const src = safeUrl(url);
     return src ? keep(`<img src="${src}" alt="" loading="lazy" decoding="async" />`) : "";
@@ -94,11 +140,26 @@ export function renderNexusBbcode(raw: string): string {
     { tag: "quote", open: "<blockquote>", close: "</blockquote>" },
     { tag: "code", open: "<pre>", close: "</pre>" },
     { tag: "heading", open: "<h3>", close: "</h3>" },
+    // `[font=Arial]` has no meaning outside the author's machine: keep the text, drop the face.
+    { tag: "font", open: "<span>", close: "</span>" },
+    { tag: "sub", open: "<sub>", close: "</sub>" },
+    { tag: "sup", open: "<sup>", close: "</sup>" },
     { tag: "spoiler", open: '<details class="bb-spoiler"><summary>…</summary><div>', close: "</div></details>" },
   ];
   for (const { tag, open, close } of wrappers) {
     text = text.replace(new RegExp(`\\[${tag}(?:=[^\\]]*)?\\]`, "gi"), open);
     text = text.replace(new RegExp(`\\[\\/${tag}\\]`, "gi"), close);
+  }
+
+  // Same tags pasted as HTML (`<b>`, `<u>`…) — normalise them to the same output.
+  const htmlAliases: Array<{ open: RegExp; close: RegExp; openTag: string; closeTag: string }> = [
+    { open: /<(?:b|strong)>/gi, close: /<\/(?:b|strong)>/gi, openTag: "<strong>", closeTag: "</strong>" },
+    { open: /<(?:i|em)>/gi, close: /<\/(?:i|em)>/gi, openTag: "<em>", closeTag: "</em>" },
+    { open: /<u>/gi, close: /<\/u>/gi, openTag: '<span class="bb-u">', closeTag: "</span>" },
+    { open: /<s>/gi, close: /<\/s>/gi, openTag: "<s>", closeTag: "</s>" },
+  ];
+  for (const { open, close, openTag, closeTag } of htmlAliases) {
+    text = text.replace(open, openTag).replace(close, closeTag);
   }
 
   text = text.replace(/\[size=([^\]]+)\]/gi, (_, size: string) => {
@@ -110,11 +171,18 @@ export function renderNexusBbcode(raw: string): string {
   text = text.replace(/\[color=([^\]]+)\]/gi, (_, color: string) => `<span${colorStyle(color)}>`);
   text = text.replace(/\[\/color\]/gi, "</span>");
 
-  // Lists: `[*]` opens an item, a new one closes the previous.
+  // Lists: `[*]` opens an item, a new one closes the previous; `[/*]` closes one
+  // explicitly and carries no content of its own.
   text = text.replace(/\[list(?:=[^\]]*)?\]/gi, "<ul>");
   text = text.replace(/\[\/list\]/gi, "</ul>");
+  text = text.replace(/\[\/\*\]/gi, "");
   text = text.replace(/\[\*\]\s*/gi, "</li><li>");
   text = text.replace(/<ul>(\s*)<\/li>/gi, "<ul>$1");
+  // Whichever way the author ended the last item, close it before the list does.
+  text = text
+    .replace(/(?<!<\/li>)(\s*?)<\/ul>/gi, "$1</li></ul>")
+    .replace(/<li>\s*<\/li>/g, "")
+    .replace(/<ul>\s*<\/ul>/g, "");
 
   // Markdown-ish bold that authors mix in.
   text = text.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");

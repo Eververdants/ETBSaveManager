@@ -36,4 +36,33 @@ describe("renderNexusBbcode", () => {
     expect(renderNexusBbcode("[img]https://cdn.example.com/a.png[/img]")).toContain("<img");
     expect(renderNexusBbcode("[img]file:///C:/a.png[/img]")).not.toContain("<img");
   });
+
+  it("decodes numeric entities instead of printing them", () => {
+    const html = renderNexusBbcode('"EscapeTheBackrooms&#92;Content&#92;Paks" &amp; &#39;quoted&#39; &#x41;');
+    expect(html).toContain("EscapeTheBackrooms\\Content\\Paks");
+    expect(html).toContain("&amp; 'quoted' A");
+    expect(html).not.toContain("&#");
+  });
+
+  it("drops font faces, named colours survive, [/*] closes items", () => {
+    const html = renderNexusBbcode(
+      "[font=Arial][color=red]red text[/color][/font][list][*]one[/*][*]two[/list]",
+    );
+    expect(html).toContain("red text");
+    expect(html).not.toContain("[font");
+    expect(html).toContain('style="color:red"');
+    expect(html).not.toContain("[/*]");
+    expect(html.match(/<li>/g)).toHaveLength(2);
+    expect(html).not.toContain("</li></li>");
+  });
+
+  it("accepts raw html anchors and drops raw images with bad schemes", () => {
+    const html = renderNexusBbcode(
+      'Read <a href="https://example.com/doc">the doc</a> <img src="javascript:alert(1)" />',
+    );
+    expect(html).toContain('<a href="https://example.com/doc"');
+    expect(html).toContain("the doc</a>");
+    expect(html).not.toContain("<img");
+    expect(renderNexusBbcode('<img src="https://cdn.example.com/b.png" />')).toContain("<img");
+  });
 });

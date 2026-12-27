@@ -180,10 +180,12 @@ export default function FloatingActionButton({
   const sidebarVisible = useAppStore((s) => s.sidebarVisible);
   const sidebarPinned = useAppStore((s) => s.sidebarPinned);
   const sidebarOffset = sidebarVisible ? (sidebarPinned ? SIDEBAR_LAYOUT.expanded : SIDEBAR_LAYOUT.collapsed) : 0;
-  // Opening the search parks the dock at the window centre; closing sends it back under
-  // the capsule. Both go through the same `left` transition, so the move is one gesture.
+  // Opening the search parks the dock at the window centre, closing sends it back under the
+  // capsule. Only worth the travel when the sidebar pushes the dock off centre: collapsed it
+  // is already within 32px, so it stays put and the search opens over it.
   const searchOpen = useSyncExternalStore(subscribeDockState, getDockSearchOpen, () => false);
-  const dockInset = searchOpen ? 0 : sidebarOffset;
+  const parkForSearch = searchOpen && sidebarOffset > SIDEBAR_LAYOUT.collapsed;
+  const dockInset = parkForSearch ? 0 : sidebarOffset;
 
   // Publish the dock's measured width so the titlebar capsule can match it exactly.
   // Placement is not published: the search derives the centre from the sidebar offset

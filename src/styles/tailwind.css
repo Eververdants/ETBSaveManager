@@ -456,15 +456,46 @@ html.no-transition *::after {
   }
 }
 
-/* Floating notification material: tonal lift + soft depth, no outer hairline. */
+/* Floating notification material: frosted tonal surface, no outer hairline. */
 .toast-surface {
-  background-color: color-mix(in srgb, var(--bg-elevated) 94%, white 6%);
+  background-color: color-mix(in srgb, var(--bg-elevated) 88%, transparent);
+  backdrop-filter: blur(24px) saturate(1.35);
+  -webkit-backdrop-filter: blur(24px) saturate(1.35);
   box-shadow:
-    0 20px 48px -18px rgba(0, 0, 0, 0.26),
-    0 4px 12px -4px rgba(0, 0, 0, 0.1);
+    0 8px 20px -10px rgba(0, 0, 0, 0.22),
+    0 2px 6px -2px rgba(0, 0, 0, 0.08);
 }
 
 :root[data-theme="light"] .toast-surface {
-  background-color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.86);
 }
 
+.toast-tone-success {
+  background-color: color-mix(in srgb, var(--color-success) 15%, transparent);
+  color: color-mix(in srgb, var(--color-success) 85%, var(--text-primary));
+}
+.toast-tone-error {
+  background-color: color-mix(in srgb, var(--color-error) 15%, transparent);
+  color: color-mix(in srgb, var(--color-error) 85%, var(--text-primary));
+}
+.toast-tone-warning {
+  background-color: color-mix(in srgb, var(--color-warning) 16%, transparent);
+  color: color-mix(in srgb, var(--color-warning) 85%, var(--text-primary));
+}
+.toast-tone-info {
+  background-color: color-mix(in srgb, var(--primary) 13%, transparent);
+  color: var(--primary);
+}
+
+.toast-bar-success {
+  background-color: color-mix(in srgb, var(--color-success) 80%, transparent);
+}
+.toast-bar-error {
+  background-color: color-mix(in srgb, var(--color-error) 80%, transparent);
+}
+.toast-bar-warning {
+  background-color: color-mix(in srgb, var(--color-warning) 80%, transparent);
+}
+.toast-bar-info {
+  background-color: color-mix(in srgb, var(--primary) 80%, transparent);
+}

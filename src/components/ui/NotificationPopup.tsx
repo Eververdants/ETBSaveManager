@@ -30,10 +30,10 @@ import Icon from "./Icon";
 const DEFAULT_DURATION = 3500;
 
 const TONE_CLASS: Record<ToastTone, { badge: string; bar: string }> = {
-  success: { badge: "bg-ok-soft text-ok", bar: "bg-ok/75" },
-  error: { badge: "bg-danger-soft text-danger", bar: "bg-danger/75" },
-  warning: { badge: "bg-warn-soft text-warn", bar: "bg-warn/75" },
-  info: { badge: "bg-info-soft text-info", bar: "bg-info/75" },
+  success: { badge: "toast-tone-success", bar: "toast-bar-success" },
+  error: { badge: "toast-tone-error", bar: "toast-bar-error" },
+  warning: { badge: "toast-tone-warning", bar: "toast-bar-warning" },
+  info: { badge: "toast-tone-info", bar: "toast-bar-info" },
 };
 
 const TONE_ICON: Record<ToastTone, LucideIcon> = {
@@ -177,6 +177,7 @@ function useToastStackMotion(items: readonly { id: string; closing: boolean }[])
 
 interface ToastCardRuntime {
   presence: SpringValue;
+  alpha: SpringValue;
   drag: SpringValue;
   rafId: number | null;
   lastTime: number;
@@ -222,6 +223,7 @@ function ToastCard({ item }: { item: ToastItem }) {
     if (!runtimeRef.current) {
       runtimeRef.current = {
         presence: createSpring(0, MOTION_SPRING.toast),
+        alpha: createSpring(0, MOTION_SPRING.toastFade),
         drag: createSpring(0, MOTION_SPRING.toastDrag),
         rafId: null,
         lastTime: 0,
@@ -243,7 +245,7 @@ function ToastCard({ item }: { item: ToastItem }) {
     const card = cardRef.current;
     if (!card) return;
     const p = rt.presence.value;
-    const opacity = Math.max(0, Math.min(1, p)).toFixed(3);
+    const opacity = Math.max(0, Math.min(1, rt.alpha.value)).toFixed(3);
     const direction = rt.drag.target < -1 ? -1 : 1;
     const x = rt.drag.value + (1 - p) * 32 * direction;
     const scale = 0.96 + 0.04 * p;
@@ -288,12 +290,15 @@ function ToastCard({ item }: { item: ToastItem }) {
       const dtSec = Math.min(0.05, dtMs / 1000);
       rt.lastTime = now;
       setSpringTarget(rt.presence, rt.closing ? 0 : 1);
+      setSpringTarget(rt.alpha, rt.closing ? 0 : 1);
 
       if (reducedMotion()) {
         snapSpring(rt.presence);
+        snapSpring(rt.alpha);
         snapSpring(rt.drag);
       } else {
         advanceSpring(rt.presence, dtSec);
+        advanceSpring(rt.alpha, dtSec);
         advanceSpring(rt.drag, dtSec);
       }
       applyVisuals();
@@ -304,16 +309,20 @@ function ToastCard({ item }: { item: ToastItem }) {
         if (rt.remainingMs <= 0) {
           rt.closing = true;
           setSpringTarget(rt.presence, 0);
+          setSpringTarget(rt.alpha, 0);
           remove(item.id);
         }
       }
 
       const settled =
-        Math.abs(rt.presence.value - rt.presence.target) <= 0.004 &&
-        Math.abs(rt.presence.velocity) <= 0.04 &&
+        Math.abs(rt.presence.value - rt.presence.target) <= 0.006 &&
+        Math.abs(rt.presence.velocity) <= 0.05 &&
+        Math.abs(rt.alpha.value - rt.alpha.target) <= 0.003 &&
+        Math.abs(rt.alpha.velocity) <= 0.04 &&
         isSpringSettled(rt.drag, 0.05);
       if (rt.closing && (settled || reducedMotion())) {
         snapSpring(rt.presence, 0);
+        snapSpring(rt.alpha, 0);
         snapSpring(rt.drag, rt.drag.value);
         applyVisuals();
         rt.rafId = null;
@@ -324,6 +333,7 @@ function ToastCard({ item }: { item: ToastItem }) {
 
       if (settled && (rt.paused || rt.duration <= 0)) {
         snapSpring(rt.presence);
+        snapSpring(rt.alpha);
         snapSpring(rt.drag);
         applyVisuals();
         rt.rafId = null;
@@ -347,6 +357,7 @@ function ToastCard({ item }: { item: ToastItem }) {
     rt.closing = item.closing;
     rt.paused = paused || rt.duration <= 0;
     setSpringTarget(rt.presence, rt.closing ? 0 : 1);
+    setSpringTarget(rt.alpha, rt.closing ? 0 : 1);
     startLoop();
   }, [duration, getRuntime, item.closing, item.createdAt, paused, startLoop]);
 
@@ -356,6 +367,7 @@ function ToastCard({ item }: { item: ToastItem }) {
     const rt = getRuntime();
     rt.closing = true;
     setSpringTarget(rt.presence, 0);
+    setSpringTarget(rt.alpha, 0);
     remove(item.id);
     startLoop();
   }, [getRuntime, item.id, remove, startLoop]);
@@ -449,64 +461,68 @@ function ToastCard({ item }: { item: ToastItem }) {
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
       className={cn(
-        "toast-surface group relative w-full cursor-default overflow-hidden rounded-sheet p-4 text-fg select-none [touch-action:pan-y]",
+        "toast-surface group relative w-full cursor-default overflow-hidden rounded-surface p-2 text-fg select-none [touch-action:pan-y]",
         item.closing ? "pointer-events-none" : "pointer-events-auto",
       )}
     >
-      <div className="flex items-start gap-3">
+      <div className="flex items-center gap-4">
         <span
-          aria-hidden="true"
-          className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-control", TONE_CLASS[tone].badge)}
+          className={cn(
+            "relative flex h-10 w-10 shrink-0 items-center justify-center rounded-control",
+            TONE_CLASS[tone].badge,
+          )}
         >
-          <Icon icon={icon} className="h-4 w-4" strokeWidth={1.9} />
+          <Icon icon={icon} className="h-5 w-5" strokeWidth={1.9} />
+          {item.count > 1 && (
+            <span
+              aria-hidden="true"
+              className="absolute -top-1 -right-2 flex h-5 min-w-5 items-center justify-center rounded-pill bg-primary px-1 text-[11px] leading-4 font-semibold text-white shadow-[0_2px_6px_rgba(0,0,0,0.18)]"
+            >
+              ×{item.count}
+            </span>
+          )}
         </span>
 
-        <div className="flex min-h-8 min-w-0 flex-1 items-center">
-          <p className="break-words text-[13px] leading-5 font-medium text-fg">{item.message}</p>
-        </div>
+        <p className="min-w-0 flex-1 break-words text-sm leading-5 font-medium text-fg">{item.message}</p>
 
-        {item.count > 1 && (
-          <span
-            aria-hidden="true"
-            className="flex h-5 min-w-6 shrink-0 self-center items-center justify-center rounded-pill bg-primary/10 px-1 text-[11px] leading-4 font-semibold text-primary"
-          >
-            ×{item.count}
-          </span>
+        {hasActions && (
+          <div className="flex shrink-0 items-center gap-2">
+            {item.actions!.map((action, index) => (
+              <button
+                key={`${action.text}-${index}`}
+                type="button"
+                onClick={() => {
+                  try {
+                    action.onClick(item.id);
+                  } finally {
+                    requestClose();
+                  }
+                }}
+                className={cn(
+                  "inline-flex h-8 items-center justify-center rounded-control px-3 text-xs font-medium transition-[background-color,scale] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.97]",
+                  index === 0
+                    ? "bg-primary text-white hover:bg-primary-hover"
+                    : "bg-fg/[0.07] text-fg hover:bg-fg/[0.12]",
+                )}
+              >
+                {action.text}
+              </button>
+            ))}
+          </div>
         )}
 
         <button
           type="button"
           onClick={requestClose}
           aria-label={t("common.close")}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control text-fg-tertiary opacity-0 transition-[opacity,background-color,color] duration-150 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 hover:bg-fg/[0.07] hover:text-fg"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control text-fg-tertiary opacity-70 transition-[opacity,background-color,color] duration-150 hover:bg-fg/[0.08] hover:text-fg hover:opacity-100"
         >
-          <Icon icon={X} className="h-4 w-4" />
+          <Icon icon={X} className="h-3.5 w-3.5" />
         </button>
       </div>
 
-      {hasActions && (
-        <div className="mt-3 flex flex-wrap gap-2 pl-11">
-          {item.actions!.map((action, index) => (
-            <button
-              key={`${action.text}-${index}`}
-              type="button"
-              onClick={() => {
-                try {
-                  action.onClick(item.id);
-                } finally {
-                  requestClose();
-                }
-              }}
-              className="inline-flex h-8 items-center justify-center rounded-control bg-primary/10 px-3 text-xs font-medium text-primary transition-[background-color,scale] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-primary/15 active:scale-[0.97]"
-            >
-              {action.text}
-            </button>
-          ))}
-        </div>
-      )}
-
       {duration > 0 && (
-        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-1 bg-fg/[0.05]">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px]">
           <div
             ref={progressRef}
             style={{ transform: "scaleX(1)" }}
@@ -551,7 +567,7 @@ export default function NotificationPopup() {
   return createPortal(
     <div
       data-toast-stack="true"
-      className="pointer-events-none fixed right-6 z-[500] w-[352px]"
+      className="pointer-events-none fixed right-6 z-[500] w-[360px]"
       style={{ top: titleBarVisible ? TITLEBAR_HEIGHT + 12 : 12 }}
     >
       <div className="relative w-full" style={{ height: stageHeight }}>

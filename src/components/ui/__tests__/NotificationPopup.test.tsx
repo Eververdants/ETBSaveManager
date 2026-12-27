@@ -92,7 +92,7 @@ describe("NotificationPopup", () => {
 
     const card = document.querySelector<HTMLElement>("[data-toast-card]")!;
     expect(card).not.toBeNull();
-    expect(card.className).toContain("rounded-sheet");
+    expect(card.className).toContain("rounded-surface");
     expect(card.className).not.toContain("animate-[");
     expect(Number(card.style.opacity)).toBeGreaterThan(0.99);
     expect(card.textContent?.trim()).toBe("已移到回收站撤销");

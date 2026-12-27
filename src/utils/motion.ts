@@ -17,6 +17,8 @@ export const MOTION_SPRING = {
   fade: { response: 0.16, dampingFraction: 1 } satisfies SpringConfig,
   /** Toast banner presence: gentle overshoot, velocity-preserving reversal. */
   toast: { response: 0.32, dampingFraction: 0.86 } satisfies SpringConfig,
+  /** Toast opacity fade: critically damped so alpha never clips to zero early. */
+  toastFade: { response: 0.24, dampingFraction: 1 } satisfies SpringConfig,
   /** Toast stack reflow when siblings enter, leave, or resize. */
   toastStack: { response: 0.28, dampingFraction: 0.88 } satisfies SpringConfig,
   /** Horizontal drag release snap-back. */

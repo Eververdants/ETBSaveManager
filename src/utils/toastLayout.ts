@@ -1,4 +1,4 @@
-export const TOAST_GAP = 8;
+export const TOAST_GAP = 12;
 export const TOAST_FALLBACK_HEIGHT = 64;
 export const MAX_ACTIVE_TOASTS = 4;
 export const TOAST_SWIPE_THRESHOLD = 72;

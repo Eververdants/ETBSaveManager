@@ -542,11 +542,15 @@ export default function TitleBarSearch() {
       const w = Math.max(32, closedW + (fullW - closedW) * p);
       const h = Math.max(16, CLOSED_HEIGHT + (targetH - CLOSED_HEIGHT) * p);
       const y = CLOSED_TOP + (OPEN_TOP - CLOSED_TOP) * p;
-      // The right edge is the anchor. Closed, it IS the dock's right edge; opening unfolds
-      // leftward from it, so the right-hand controls never travel and the capsule grows out
-      // of the dock instead of sliding sideways first.
+      // Closed, the capsule's right edge IS the dock's right edge. Open, it meets the
+      // right edge of a window-centred capsule — so the open capsule always sits on the
+      // window centre line. Interpolating the EDGE (not the centre) keeps the
+      // expanded-sidebar case reading as "grow leftward": there the edge only creeps 14px,
+      // while the collapsed case recentres by walking the edge right as the left unfolds.
       const offset = offsetTween.value;
-      const rightEdge = vw / 2 + offset / 2 + closedW / 2;
+      const dockRight = vw / 2 + offset / 2 + closedW / 2;
+      const openRight = vw / 2 + fullW / 2;
+      const rightEdge = dockRight + (openRight - dockRight) * p;
       const x = rightEdge - w;
       const capsuleBottom = y + h;
       const clipW = Math.max(0, w - 2);

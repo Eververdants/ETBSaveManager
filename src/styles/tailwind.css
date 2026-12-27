@@ -255,3 +255,33 @@ html.no-transition *::after {
     -webkit-backdrop-filter: none !important;
   }
 }
+
+/* ==========================================
+ * 可见滚动条 (Visible scrollbar)
+ * 全局滚动条是隐藏的；只有需要滚动提示的表面（搜索下拉）显式开启。
+ * 颜色跟着主题的 --scrollbar-* 走，不用浏览器默认样式。
+ * ========================================== */
+.search-scrollbar {
+  /* Reset the global `scrollbar-width: none`; Chromium then honors the pseudo-element styling below. */
+  scrollbar-width: auto;
+}
+
+.search-scrollbar::-webkit-scrollbar {
+  width: 9px;
+}
+
+.search-scrollbar::-webkit-scrollbar-track {
+  margin-block: 6px;
+  background: transparent;
+}
+
+.search-scrollbar::-webkit-scrollbar-thumb {
+  border-radius: var(--radius-pill, 999px);
+  border: 2.5px solid transparent;
+  background-clip: padding-box;
+  background-color: color-mix(in srgb, currentColor 26%, transparent);
+}
+
+.search-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in srgb, currentColor 42%, transparent);
+}

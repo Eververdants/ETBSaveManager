@@ -31,6 +31,12 @@ const RESULT_ROW_HEIGHT = SEARCH_LAYOUT.resultRowHeight;
 const RESULT_LIST_PADDING = SEARCH_LAYOUT.resultListPadding;
 const RESULT_GAP = SEARCH_LAYOUT.resultGap;
 const EMPTY_INNER_HEIGHT = SEARCH_LAYOUT.emptyInnerHeight;
+const RESULT_VIEWPORT_HEIGHT =
+  SEARCH_LAYOUT.resultRowHeight * SEARCH_LAYOUT.maxResults +
+  SEARCH_LAYOUT.resultGap * (SEARCH_LAYOUT.maxResults - 1) +
+  SEARCH_LAYOUT.resultListPadding * 2;
+const RESULT_STEP = SEARCH_LAYOUT.resultRowHeight + SEARCH_LAYOUT.resultGap;
+const VIRTUAL_OVERSCAN = 3;
 const CLUSTER_WIDTH = SEARCH_LAYOUT.clusterWidth;
 const OPEN_WIDTH_CSS = `min(${SEARCH_LAYOUT.maxWidth}px, calc(100vw - 32px))`;
 const MAX_RESULTS = SEARCH_LAYOUT.maxResults;
@@ -169,17 +175,24 @@ const SearchResultRow = memo(function SearchResultRow({
       tabIndex={-1}
       title={archive.displayName ? `${archive.displayName} · ${archive.name}` : archive.name}
       onMouseDown={(e) => e.preventDefault()}
-      onMouseEnter={() => onHover(index)}
+      onMouseMove={() => {
+        if (!active) onHover(index);
+      }}
       onClick={() => onOpen(archive)}
       style={{ animationDelay: `${delay}ms`, animationFillMode: "backwards" }}
       className={cn(
-        "relative flex h-14 w-full items-center gap-3 overflow-hidden rounded-control px-2 text-left transition-colors duration-100",
+        "relative flex h-14 w-full items-center gap-3 overflow-hidden rounded-control px-2 text-left transition-colors duration-200 ease-out",
         animateIn && "animate-[searchResultIn_0.28s_cubic-bezier(0.32,0.72,0,1)]",
-        active ? "bg-primary/[0.1]" : "bg-transparent",
+        active ? "bg-primary/[0.08]" : "bg-transparent",
       )}
     >
-      {active && <span className="absolute top-2 bottom-2 left-0 w-[3px] rounded-r-full bg-primary" />}
-
+      <span
+        aria-hidden="true"
+        className={cn(
+          "absolute top-2 bottom-2 left-0 w-[3px] rounded-r-full bg-primary transition-opacity duration-200",
+          active ? "opacity-100" : "opacity-0",
+        )}
+      />
       <span className="relative h-10 w-16 shrink-0 overflow-hidden rounded-control bg-surface-2 ring-1 ring-fg/[0.07]">
         <span className="absolute inset-0 flex items-center justify-center text-fg-tertiary/70">
           <InlineIcon kind="layers" className="h-4 w-4" />
@@ -250,6 +263,7 @@ const SearchResultRow = memo(function SearchResultRow({
 interface ModResultRowProps {
   mod: NexusMod;
   index: number;
+  top: number;
   query: string;
   active: boolean;
   animateIn: boolean;
@@ -262,6 +276,7 @@ interface ModResultRowProps {
 const ModResultRow = memo(function ModResultRow({
   mod,
   index,
+  top,
   query,
   active,
   animateIn,
@@ -286,17 +301,24 @@ const ModResultRow = memo(function ModResultRow({
       tabIndex={-1}
       title={mod.name}
       onMouseDown={(e) => e.preventDefault()}
-      onMouseEnter={() => onHover(index)}
+      onMouseMove={() => {
+        if (!active) onHover(index);
+      }}
       onClick={() => onOpen(mod)}
-      style={{ animationDelay: `${delay}ms`, animationFillMode: "backwards" }}
+      style={{ top, animationDelay: `${delay}ms`, animationFillMode: "backwards" }}
       className={cn(
-        "relative flex h-14 w-full items-center gap-3 overflow-hidden rounded-control px-2 text-left transition-colors duration-100",
+        "absolute inset-x-0 flex h-14 items-center gap-3 overflow-hidden rounded-control px-2 text-left transition-colors duration-200 ease-out",
         animateIn && "animate-[searchResultIn_0.28s_cubic-bezier(0.32,0.72,0,1)]",
-        active ? "bg-primary/[0.1]" : "bg-transparent",
+        active ? "bg-primary/[0.08]" : "bg-transparent",
       )}
     >
-      {active && <span className="absolute top-2 bottom-2 left-0 w-[3px] rounded-r-full bg-primary" />}
-
+      <span
+        aria-hidden="true"
+        className={cn(
+          "absolute top-2 bottom-2 left-0 w-[3px] rounded-r-full bg-primary transition-opacity duration-200",
+          active ? "opacity-100" : "opacity-0",
+        )}
+      />
       <span className="relative h-10 w-16 shrink-0 overflow-hidden rounded-control bg-surface-2 ring-1 ring-fg/[0.07]">
         <span className="absolute inset-0 flex items-center justify-center text-fg-tertiary/70">
           <InlineIcon kind="layers" className="h-4 w-4" />
@@ -305,7 +327,7 @@ const ModResultRow = memo(function ModResultRow({
           <img
             src={mod.cover_url}
             alt=""
-            loading="eager"
+            loading="lazy"
             decoding="async"
             draggable={false}
             onError={(e) => {
@@ -521,6 +543,11 @@ export default function TitleBarSearch() {
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
   const [loadingData, setLoadingData] = useState(false);
+  // Virtualised mod list: only the rows inside the viewport (plus overscan) are mounted.
+  const [listScrollTop, setListScrollTop] = useState(0);
+  const [listScrolled, setListScrolled] = useState(false);
+  const scrollRafRef = useRef<number | null>(null);
+  const lastWindowStartRef = useRef(-1);
 
   const sidebarVisible = useAppStore((s) => s.sidebarVisible);
   const sidebarPinned = useAppStore((s) => s.sidebarPinned);
@@ -984,7 +1011,7 @@ export default function TitleBarSearch() {
           (mod) => mod.name.toLowerCase().includes(needle) || (mod.author ?? "").toLowerCase().includes(needle),
         )
       : list;
-    return filtered.slice(0, MAX_RESULTS);
+    return filtered;
   }, [isModsPage, nexusCatalog, query]);
 
   const resultCount = isModsPage ? modResults.length : results.length;
@@ -992,7 +1019,74 @@ export default function TitleBarSearch() {
   const showSkeleton = isModsPage ? nexusLoading && !nexusCatalog : loadingData && results.length === 0;
 
   // Original height formula for results; compact fixed height only while the filter panel is shown.
-  const itemCount = showSkeleton ? MAX_RESULTS : resultCount;
+  const itemCount = showSkeleton ? MAX_RESULTS : Math.min(resultCount, MAX_RESULTS);
+
+  // --- Mod list virtualisation -------------------------------------------------
+  // A full Nexus catalog is ~130 rows; mounting them all makes the capsule scroll janky and
+  // decodes every cover. Only the window under the viewport (plus overscan) is rendered.
+  const modListHeight = Math.max(0, modResults.length * RESULT_STEP - RESULT_GAP);
+  const clampedScrollTop = Math.min(
+    listScrollTop,
+    Math.max(0, modListHeight + RESULT_LIST_PADDING * 2 - RESULT_VIEWPORT_HEIGHT),
+  );
+  const modStartIndex = isModsPage ? Math.max(0, Math.floor(clampedScrollTop / RESULT_STEP) - VIRTUAL_OVERSCAN) : 0;
+  const modEndIndex = isModsPage
+    ? Math.min(
+        modResults.length,
+        Math.ceil((clampedScrollTop + RESULT_VIEWPORT_HEIGHT) / RESULT_STEP) + VIRTUAL_OVERSCAN,
+      )
+    : modResults.length;
+  const visibleMods = isModsPage ? modResults.slice(modStartIndex, modEndIndex) : [];
+
+  const handleListScroll = useCallback((event: React.UIEvent<HTMLDivElement>) => {
+    const element = event.currentTarget;
+    if (scrollRafRef.current !== null) return;
+    scrollRafRef.current = window.requestAnimationFrame(() => {
+      scrollRafRef.current = null;
+      setListScrolled(true);
+      // Re-render only when the window actually moves (every RESULT_STEP px), not on every pixel.
+      const nextStart = Math.max(0, Math.floor(element.scrollTop / RESULT_STEP) - VIRTUAL_OVERSCAN);
+      if (nextStart === lastWindowStartRef.current) return;
+      lastWindowStartRef.current = nextStart;
+      setListScrollTop(element.scrollTop);
+    });
+  }, []);
+
+  useEffect(() => {
+    lastWindowStartRef.current = -1;
+    setListScrollTop(0);
+    setListScrolled(false);
+    if (listboxRef.current) listboxRef.current.scrollTop = 0;
+  }, [query, isModsPage, open]);
+
+  useEffect(
+    () => () => {
+      if (scrollRafRef.current !== null) window.cancelAnimationFrame(scrollRafRef.current);
+    },
+    [],
+  );
+
+  // Keyboard navigation walks the full mod list, so keep the active row inside the viewport.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const list = listboxRef.current;
+    if (!list) return;
+    const row = list.querySelector<HTMLElement>('[data-search-row][aria-selected="true"]');
+    if (!row) {
+      // The row is outside the rendered window — jump straight to it and let the next frame render it.
+      if (selectedIndex >= 0 && list.scrollHeight > list.clientHeight) {
+        list.scrollTop = Math.max(0, selectedIndex * RESULT_STEP - RESULT_LIST_PADDING);
+      }
+      return;
+    }
+    const listRect = list.getBoundingClientRect();
+    const rowRect = row.getBoundingClientRect();
+    if (rowRect.top < listRect.top) {
+      list.scrollTop -= listRect.top - rowRect.top + RESULT_LIST_PADDING;
+    } else if (rowRect.bottom > listRect.bottom) {
+      list.scrollTop += rowRect.bottom - listRect.bottom + RESULT_LIST_PADDING;
+    }
+  }, [open, selectedIndex, resultCount, isModsPage]);
   const openCardHeight = filterMode
     ? ROW_HEIGHT + FILTER_PANEL_HEIGHT
     : itemCount === 0
@@ -1267,36 +1361,57 @@ export default function TitleBarSearch() {
                   </div>
                 </div>
               ) : isModsPage ? (
-                <div ref={listboxRef} id="titlebar-search-listbox" role="listbox" className="space-y-2 p-2">
-                  {modResults.map((mod, index) => (
-                    <ModResultRow
-                      key={mod.mod_id}
-                      mod={mod}
-                      index={index}
-                      query={query}
-                      active={index === selectedIndex}
-                      animateIn={!skipRowAnim}
-                      delay={index * 20}
-                      onHover={setActiveIndex}
-                      onOpen={openMod}
-                    />
-                  ))}
+                <div
+                  ref={listboxRef}
+                  id="titlebar-search-listbox"
+                  role="listbox"
+                  onScroll={handleListScroll}
+                  style={{ maxHeight: RESULT_VIEWPORT_HEIGHT }}
+                  className="search-scrollbar relative overflow-y-auto overscroll-contain p-2"
+                >
+                  <div className="relative" style={{ height: modListHeight }}>
+                    {visibleMods.map((mod, offset) => {
+                      const index = modStartIndex + offset;
+                      return (
+                        <ModResultRow
+                          key={mod.mod_id}
+                          mod={mod}
+                          index={index}
+                          top={index * RESULT_STEP}
+                          query={query}
+                          active={index === selectedIndex}
+                          animateIn={!skipRowAnim && !listScrolled && index < MAX_RESULTS}
+                          delay={Math.min(index, MAX_RESULTS) * 20}
+                          onHover={setActiveIndex}
+                          onOpen={openMod}
+                        />
+                      );
+                    })}
+                  </div>
                 </div>
               ) : (
-                <div ref={listboxRef} id="titlebar-search-listbox" role="listbox" className="space-y-2 p-2">
-                  {results.map((archive, index) => (
-                    <SearchResultRow
-                      key={`${archive.id}-${archive.path}`}
-                      archive={archive}
-                      index={index}
-                      query={query}
-                      active={index === selectedIndex}
-                      animateIn={!skipRowAnim}
-                      delay={index * 20}
-                      onHover={setActiveIndex}
-                      onOpen={openArchive}
-                    />
-                  ))}
+                <div
+                  ref={listboxRef}
+                  id="titlebar-search-listbox"
+                  role="listbox"
+                  style={{ maxHeight: RESULT_VIEWPORT_HEIGHT }}
+                  className="search-scrollbar relative overflow-y-auto overscroll-contain p-2"
+                >
+                  <div className="space-y-2">
+                    {results.map((archive, index) => (
+                      <SearchResultRow
+                        key={`${archive.id}-${archive.path}`}
+                        archive={archive}
+                        index={index}
+                        query={query}
+                        active={index === selectedIndex}
+                        animateIn={!skipRowAnim}
+                        delay={index * 20}
+                        onHover={setActiveIndex}
+                        onOpen={openArchive}
+                      />
+                    ))}
+                  </div>
                 </div>
               )}
             </div>

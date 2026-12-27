@@ -85,8 +85,6 @@ pub fn run() {
             nexus_download::nexus_download_file,
             nexus_download::nexus_cancel_download,
             nexus_download::nexus_open_download_window,
-            nexus_download::nexus_auto_click_result,
-            nexus_download::nexus_nxm_seen,
             nexus_download::nexus_downloads_dir
         ])
         .run(tauri::generate_context!())

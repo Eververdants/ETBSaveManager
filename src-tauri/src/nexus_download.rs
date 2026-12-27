@@ -14,7 +14,6 @@ use std::collections::HashMap;
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -83,7 +82,6 @@ struct DownloadInner {
     cancelled: Mutex<Vec<String>>,
     webview_jobs: Mutex<HashMap<String, WebviewJob>>,
     active: Mutex<Option<WebviewContext>>,
-    nxm_seen: AtomicBool,
 }
 
 /// Cloneable handle used by commands and WebView callbacks.
@@ -234,16 +232,6 @@ pub async fn nexus_open_download_window(
     });
     rx.await
         .map_err(|_| AppError::General("nexus-download-window: cancelled".into()))?
-} 
-
-#[tauri::command]
-pub fn nexus_auto_click_result(app: AppHandle, result: String) {
-    diag(&app, format!("auto-click: {result}"));
-}
-
-#[tauri::command]
-pub fn nexus_nxm_seen(manager: State<'_, DownloadManager>) -> bool {
-    manager.inner.nxm_seen.load(Ordering::SeqCst)
 }
 
 /// Append one line to the download diagnostic log. Never logs cookie values,
@@ -280,65 +268,6 @@ fn redact_url(url: &Url) -> String {
         text.push_str(&format!(" [key={has_key} expires={has_expires}]"));
     }
     text
-}
-
-/// Best-effort page automation: click the file's Mod Manager Download button,
-/// then fall back to Slow download when Nexus only offers the manual page.
-fn auto_click_script(file_id: i64) -> String {
-    r#"
-(async () => {
-  const norm = (value) => (value || '').replace(/\s+/g, ' ').trim().toLowerCase();
-  const fileId = __FILE_ID__;
-  const scope = () => {
-    if (!fileId) return document;
-    return document.querySelector(`[data-file-id="${fileId}"]`) ||
-           document.querySelector(`#file-${fileId}`) ||
-           document;
-  };
-  const findButton = (text) => [...scope().querySelectorAll('a,button')]
-    .find((element) => norm(element.innerText).includes(text));
-  const click = (element) => {
-    try {
-      element.scrollIntoView({ block: 'center' });
-      element.click();
-    } catch (_) {}
-  };
-  const report = (result) => {
-    try {
-      window.__TAURI_INTERNALS__.invoke('nexus_auto_click_result', { result });
-    } catch (_) {}
-  };
-  const manager = findButton('mod manager download');
-  if (manager) {
-    click(manager);
-    report('manager');
-    setTimeout(async () => {
-      try {
-        if (await window.__TAURI_INTERNALS__.invoke('nexus_nxm_seen')) {
-          report('slow-skipped');
-          return;
-        }
-      } catch (_) {}
-      const slow = findButton('slow download');
-      if (slow) {
-        click(slow);
-        report('slow-after-manager');
-      } else {
-        report('no-slow');
-      }
-    }, 2500);
-    return;
-  }
-  const slow = findButton('slow download');
-  if (slow) {
-    click(slow);
-    report('slow');
-    return;
-  }
-  report('none');
-})();
-"#
-    .replace("__FILE_ID__", &file_id.to_string())
 }
 
 fn spawn_nxm_handler(app: &AppHandle, inner: &Arc<DownloadInner>, link: String) {
@@ -405,7 +334,6 @@ fn open_download_window_inner(
         format!("下载 · {mod_name}")
     };
 
-    manager.inner.nxm_seen.store(false, Ordering::SeqCst);
     manager.set_active(WebviewContext {
         mod_id,
         mod_name: mod_name.clone(),
@@ -450,33 +378,10 @@ fn open_download_window_inner(
         .center()
         .incognito(false)
         .on_page_load(move |window, payload| {
-            let app = window.app_handle();
-            diag(app, format!("page load: {}", redact_url(payload.url())));
-            let is_nexus = payload
-                .url()
-                .host_str()
-                .map(|host| host.ends_with("nexusmods.com"))
-                .unwrap_or(false);
-            let has_file = payload
-                .url()
-                .query()
-                .map(|query| query.contains("tab=files") || query.contains("file_id="))
-                .unwrap_or(false);
-            if !is_nexus || !has_file {
-                return;
-            }
-            let file_id = payload
-                .url()
-                .query_pairs()
-                .find(|(key, _)| key.as_ref() == "file_id")
-                .and_then(|(_, value)| value.as_ref().parse::<i64>().ok())
-                .unwrap_or(0);
-            let script = auto_click_script(file_id);
-            let window_for_click = window.clone();
-            tauri::async_runtime::spawn(async move {
-                tokio::time::sleep(Duration::from_millis(1500)).await;
-                let _ = window_for_click.eval(&script);
-            });
+            diag(
+                window.app_handle(),
+                format!("page load: {}", redact_url(payload.url())),
+            );
         })
         .on_navigation(move |url| {
             diag(&nav_app, format!("navigation: {}", redact_url(url)));
@@ -694,7 +599,6 @@ fn spawn_webview_progress(app: AppHandle, inner: Arc<DownloadInner>, id: String,
 }
 
 async fn handle_nxm(app: &AppHandle, inner: &Arc<DownloadInner>, link: &str) -> AppResult<()> {
-    inner.nxm_seen.store(true, Ordering::SeqCst);
     let parsed = parse_nxm(link)?;
     diag(
         app,

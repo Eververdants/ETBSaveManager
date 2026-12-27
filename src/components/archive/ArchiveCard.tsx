@@ -227,13 +227,17 @@ function ArchiveCardImpl({
     <>
       <article
         ref={rootRef}
-        data-archive-id={archive.id}
+        data-archive-key={archive.path}
         tabIndex={0}
         role="button"
         aria-pressed={multiSelectMode ? selected : undefined}
         aria-label={title}
         title={hoverTitle}
-        style={{ perspective: "1050px" }}
+        // `contain: layout` keeps a frame's internal reflow — and it reflows on every
+        // frame while the grid resizes it — from invalidating anything outside the
+        // card. Not `paint`: the hover parallax scales past the frame and must not be
+        // clipped.
+        style={{ perspective: "1050px", contain: "layout" }}
         onClick={activateCard}
         {...(multiSelectMode ? {} : handlers)}
         onContextMenu={(e) => {
@@ -270,22 +274,26 @@ function ArchiveCardImpl({
                 : "shadow-[0_2px_6px_-1px_rgba(0,0,0,0.12),0_8px_20px_-8px_rgba(0,0,0,0.16)] ring-1 ring-fg/[0.08] group-hover:shadow-[0_22px_46px_-14px_rgba(0,0,0,0.34),0_8px_20px_-8px_rgba(0,0,0,0.2)]",
           )}
         >
-          <img
-            ref={imageRef}
-            src={getLevelImage(archive.currentLevel)}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            draggable={false}
-            style={{ transform: "scale(1.04)" }}
-            className={cn(
-              "absolute inset-0 h-full w-full object-cover transition-[filter] duration-500 ease-out",
-              archive.isVisible ? "saturate-105 brightness-100" : "saturate-[0.2] brightness-[0.72]",
-            )}
-            onError={(e) => {
-              e.currentTarget.style.opacity = "0";
-            }}
-          />
+          {/* Cover. The frame resizes in the compositor, so the artwork simply scales
+              with it — no inner counter-motion of its own. */}
+          <div className="archive-card-media absolute inset-0">
+            <img
+              ref={imageRef}
+              src={getLevelImage(archive.currentLevel)}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              draggable={false}
+              style={{ transform: "scale(1.04)" }}
+              className={cn(
+                "absolute inset-0 h-full w-full object-cover transition-[filter] duration-500 ease-out",
+                archive.isVisible ? "saturate-105 brightness-100" : "saturate-[0.2] brightness-[0.72]",
+              )}
+              onError={(e) => {
+                e.currentTarget.style.opacity = "0";
+              }}
+            />
+          </div>
 
           {/* Multi-stop eased bottom scrim (pure gradient, no glass slab) */}
           <div
@@ -317,7 +325,7 @@ function ArchiveCardImpl({
           {/* Difficulty tag: architectural rounded-square frosted chip */}
           <div
             title={t(`archiveCard.${archive.archiveDifficulty}`, archive.archiveDifficulty)}
-            className="pointer-events-none absolute top-3 left-3 flex items-center gap-1 rounded-control bg-black/42 px-2 py-1 text-[10.5px] leading-none font-medium text-white/92 ring-1 ring-white/15 backdrop-blur-xl"
+            className="archive-card-difficulty pointer-events-none absolute top-3 left-3 flex items-center gap-1 rounded-control bg-black/42 px-2 py-1 text-[10.5px] leading-none font-medium text-white/92 ring-1 ring-white/15 backdrop-blur-xl"
           >
             <span
               className={cn("h-1.5 w-1.5 rounded-full", DIFFICULTY_DOT[archive.archiveDifficulty] ?? "bg-white/60")}
@@ -394,7 +402,7 @@ function ArchiveCardImpl({
           )}
 
           {/* Typography set directly on the image scrim */}
-          <div className="absolute inset-x-0 bottom-0 z-10 px-4 pt-10 pb-4">
+          <div className="archive-card-content absolute inset-x-0 bottom-0 z-10 px-4 pt-10 pb-4">
             <div className="flex items-baseline justify-between gap-2">
               <h3 className="min-w-0 flex-1 truncate text-[15px] leading-5 font-semibold tracking-[-0.015em] text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.4)]">
                 <Highlighted text={title} query={searchQuery} onDark />

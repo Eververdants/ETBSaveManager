@@ -118,3 +118,7 @@
     transform: translate3d(0, 0, 0);
   }
 }
+
+/* Card frames are re-sized for real while the grid reflows, so nothing here has to
+   counter-scale type or artwork: the cover art is resampled at every width on the
+   way, and the title keeps its own font size for the whole glide. */

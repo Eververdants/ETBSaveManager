@@ -8,7 +8,7 @@ import { getLevelImage } from "@/utils/levelUtils";
 import { searchArchives, splitHighlightSegments } from "@/utils/archiveSearch";
 import type { ArchiveSearchLabels, HighlightSegment } from "@/utils/archiveSearch";
 import { createTween, easeChrome, easeOut, retargetTween, sampleTweensFrame } from "@/utils/motion";
-import { CornerDownLeft, EyeOff, Layers, ListFilter, X, type LucideIcon } from "lucide-react";
+import { CornerDownLeft, EyeOff, FileArchive, Layers, ListFilter, X, type LucideIcon } from "lucide-react";
 import SidebarGlyph from "@/components/layout/SidebarGlyph";
 import { Icon } from "@/components/ui/Icon";
 import { CHROME_DURATION_MS, SEARCH_LAYOUT, SIDEBAR_LAYOUT, TITLEBAR_HEIGHT } from "@/components/layout/chromeLayout";
@@ -17,12 +17,17 @@ import { useAppStore } from "@/stores/appStore";
 import { useNexusStore } from "@/stores/nexusStore";
 import type { NexusMod } from "@/services/nexusService";
 import { filterNexusMods } from "@/utils/nexusCatalog";
+import { useTrashStore } from "@/stores/trashStore";
+import type { TrashedArchive } from "@/domain/archive/models";
+import { compactTrashDate, filterTrashArchives, normalizeTrashDifficulty } from "@/utils/trashArchive";
+import { formatFileSize } from "@/utils/formatFileSize";
 
 const CLOSED_HEIGHT = SEARCH_LAYOUT.closedHeight;
 const ROW_HEIGHT = SEARCH_LAYOUT.rowHeight;
 const ROW_SCREEN_TOP = (TITLEBAR_HEIGHT - ROW_HEIGHT) / 2;
 const RESULTS_TOP = ROW_SCREEN_TOP + ROW_HEIGHT;
 const FILTER_PANEL_HEIGHT = 160;
+const TRASH_FILTER_PANEL_HEIGHT = 88;
 const CLOSED_TOP = (TITLEBAR_HEIGHT - CLOSED_HEIGHT) / 2;
 const OPEN_TOP = ROW_SCREEN_TOP;
 const CONTENT_INSET = SEARCH_LAYOUT.contentInset; // equal visual inset on all four sides of the capsule
@@ -107,7 +112,8 @@ const INLINE_GLYPHS = {
   layers: Layers,
   enter: CornerDownLeft,
   filter: ListFilter,
-} satisfies Record<"close" | "eye-off" | "layers" | "enter" | "filter", LucideIcon>;
+  file: FileArchive,
+} satisfies Record<string, LucideIcon>;
 
 function InlineIcon({ kind, className }: { kind: keyof typeof INLINE_GLYPHS; className?: string }) {
   return <Icon icon={INLINE_GLYPHS[kind]} className={className} />;
@@ -363,11 +369,115 @@ const ModResultRow = memo(function ModResultRow({
   );
 });
 
+const TrashResultRow = memo(function TrashResultRow({
+  item,
+  index,
+  query,
+  active,
+  animateIn,
+  delay,
+  onHover,
+  onOpen,
+}: {
+  item: TrashedArchive;
+  index: number;
+  query: string;
+  active: boolean;
+  animateIn: boolean;
+  delay: number;
+  onHover: (index: number) => void;
+  onOpen: (item: TrashedArchive) => void;
+}) {
+  const { t, locale } = useI18n();
+  const nameSegments = useMemo(() => splitHighlightSegments(item.name, query), [item.name, query]);
+  const difficultyKey = normalizeTrashDifficulty(item.difficulty);
+  const difficultyLabel = difficultyKey ? t(`createArchive.difficultyLevels.${difficultyKey}`, item.difficulty) : "";
+  const shortDate = compactTrashDate(item.date, locale, t("archiveCard.today"), t("archiveCard.yesterday"));
+
+  return (
+    <button
+      id={`titlebar-search-trash-${item.id}`}
+      data-search-row=""
+      type="button"
+      role="option"
+      aria-selected={active}
+      tabIndex={-1}
+      title={item.name}
+      onMouseDown={(e) => e.preventDefault()}
+      onMouseMove={() => {
+        if (!active) onHover(index);
+      }}
+      onClick={() => onOpen(item)}
+      style={{ animationDelay: `${delay}ms`, animationFillMode: "backwards" }}
+      className={cn(
+        "relative flex h-14 w-full items-center gap-3 overflow-hidden rounded-control px-2 text-left transition-colors duration-200 ease-out",
+        animateIn && "animate-[searchResultIn_0.28s_cubic-bezier(0.32,0.72,0,1)]",
+        active ? "bg-primary/[0.08]" : "bg-transparent",
+      )}
+    >
+      <span
+        aria-hidden="true"
+        className={cn(
+          "absolute top-2 bottom-2 left-0 w-[3px] rounded-r-full bg-primary transition-opacity duration-200",
+          active ? "opacity-100" : "opacity-0",
+        )}
+      />
+      <span className="relative flex h-10 w-16 shrink-0 items-center justify-center overflow-hidden rounded-control bg-surface-2 text-fg-tertiary ring-1 ring-fg/[0.07]">
+        <InlineIcon kind="file" className="h-4 w-4" />
+        {difficultyKey && DIFFICULTY_DOT[difficultyKey] && (
+          <span
+            className={cn(
+              "absolute bottom-1 right-1 h-1.5 w-1.5 rounded-full ring-1 ring-surface-2",
+              DIFFICULTY_DOT[difficultyKey],
+            )}
+          />
+        )}
+      </span>
+
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[13px] font-medium text-fg">
+          <HighlightedText segments={nameSegments} />
+        </span>
+        <span className="mt-1 flex items-center gap-1 text-[11px] text-fg-tertiary">
+          {difficultyLabel && (
+            <>
+              <span className="truncate">{difficultyLabel}</span>
+              <span aria-hidden="true" className="shrink-0 opacity-50">
+                ·
+              </span>
+            </>
+          )}
+          <span className="shrink-0 tabular-nums">{formatFileSize(item.fileSize)}</span>
+          {shortDate && (
+            <>
+              <span aria-hidden="true" className="shrink-0 opacity-50">
+                ·
+              </span>
+              <span className="shrink-0">{shortDate}</span>
+            </>
+          )}
+        </span>
+      </span>
+
+      <span
+        aria-hidden="true"
+        className={cn(
+          "flex h-6 w-6 shrink-0 items-center justify-center rounded-control transition-opacity duration-100",
+          active ? "bg-primary/15 text-primary opacity-100" : "opacity-0",
+        )}
+      >
+        <InlineIcon kind="enter" className="h-3.5 w-3.5" />
+      </span>
+    </button>
+  );
+});
+
 interface SearchFilterPanelProps {
   open: boolean;
   filterMode: boolean;
   difficulty: string;
   visibility: string;
+  showVisibility: boolean;
   activeFilterCount: number;
   onClear: () => void;
   onSelectDifficulty: (value: string) => void;
@@ -444,6 +554,7 @@ const SearchFilterPanel = memo(function SearchFilterPanel({
   filterMode,
   difficulty,
   visibility,
+  showVisibility,
   activeFilterCount,
   onClear,
   onSelectDifficulty,
@@ -463,7 +574,7 @@ const SearchFilterPanel = memo(function SearchFilterPanel({
     <div
       aria-hidden={!open || !filterMode}
       inert={!open || !filterMode}
-      style={{ height: FILTER_PANEL_HEIGHT }}
+      style={{ height: showVisibility ? FILTER_PANEL_HEIGHT : TRASH_FILTER_PANEL_HEIGHT }}
       className="px-4 py-3 text-fg"
     >
       <div className="flex h-6 items-center justify-between">
@@ -487,15 +598,19 @@ const SearchFilterPanel = memo(function SearchFilterPanel({
         onChange={onSelectDifficulty}
       />
 
-      <div className="mt-4 flex h-4 items-center text-[11px] leading-4 font-medium text-fg-tertiary">
-        {t("archiveSearch.status")}
-      </div>
-      <FilterSegmented
-        label={t("archiveSearch.status")}
-        options={visibilityOptions}
-        value={visibility}
-        onChange={onSelectVisibility}
-      />
+      {showVisibility && (
+        <>
+          <div className="mt-4 flex h-4 items-center text-[11px] leading-4 font-medium text-fg-tertiary">
+            {t("archiveSearch.status")}
+          </div>
+          <FilterSegmented
+            label={t("archiveSearch.status")}
+            options={visibilityOptions}
+            value={visibility}
+            onChange={onSelectVisibility}
+          />
+        </>
+      )}
     </div>
   );
 });
@@ -504,8 +619,10 @@ export default function TitleBarSearch() {
   const { t, locale } = useI18n();
   const navigate = useNavigate();
   const location = useLocation();
-  // On the mods page the capsule searches the Nexus library instead of archives.
+  // Search context is route-scoped: Mods binds nexusStore, Trash binds trashStore,
+  // and archive pages keep their own local palette query.
   const isModsPage = location.pathname.startsWith("/mods");
+  const isTrashPage = location.pathname === "/trash";
   const nexusCatalog = useNexusStore((s) => s.catalog);
   const nexusLoading = useNexusStore((s) => s.loading);
   const nexusTag = useNexusStore((s) => s.tag);
@@ -520,7 +637,17 @@ export default function TitleBarSearch() {
   const setArchiveDifficulty = useArchiveStore((s) => s.setArchiveDifficulty);
   const setVisibility = useArchiveStore((s) => s.setVisibility);
 
-  const activeFilterCount = Number(Boolean(archiveDifficulty)) + Number(Boolean(visibility));
+  const trashItems = useTrashStore((s) => s.items);
+  const trashLoading = useTrashStore((s) => s.loading);
+  const trashQuery = useTrashStore((s) => s.query);
+  const trashDifficulty = useTrashStore((s) => s.difficulty);
+  const setTrashQuery = useTrashStore((s) => s.setQuery);
+  const setTrashDifficulty = useTrashStore((s) => s.setDifficulty);
+
+  const activeDifficulty = isTrashPage ? trashDifficulty : archiveDifficulty;
+  const activeFilterCount = isTrashPage
+    ? Number(Boolean(trashDifficulty))
+    : Number(Boolean(archiveDifficulty)) + Number(Boolean(visibility));
 
   const rootRef = useRef<HTMLDivElement>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
@@ -595,10 +722,11 @@ export default function TitleBarSearch() {
   // Stable handlers keep the memoized filter panel out of the typing render path.
   const handleSelectDifficulty = useCallback(
     (value: string) => {
-      setArchiveDifficulty(value);
+      if (isTrashPage) setTrashDifficulty(value);
+      else setArchiveDifficulty(value);
       setActiveIndex(0);
     },
-    [setArchiveDifficulty],
+    [isTrashPage, setArchiveDifficulty, setTrashDifficulty],
   );
 
   const handleSelectVisibility = useCallback(
@@ -610,10 +738,14 @@ export default function TitleBarSearch() {
   );
 
   const handleClearFilters = useCallback(() => {
-    setArchiveDifficulty("");
-    setVisibility("");
+    if (isTrashPage) {
+      setTrashDifficulty("");
+    } else {
+      setArchiveDifficulty("");
+      setVisibility("");
+    }
     setActiveIndex(0);
-  }, [setArchiveDifficulty, setVisibility]);
+  }, [isTrashPage, setArchiveDifficulty, setTrashDifficulty, setVisibility]);
 
   // Single Apple chrome ease-out (CHROME_TRANSITION) drives the capsule outline:
   // one-direction deceleration, no S-loop or bounce, interruptible mid-flight.
@@ -970,12 +1102,20 @@ export default function TitleBarSearch() {
   }, [open, closeSearch]);
 
   useEffect(() => {
-    if (!open || dataLoadComplete || isModsPage) return;
+    if (!open || dataLoadComplete || isModsPage || isTrashPage) return;
     setLoadingData(true);
     void loadArchives({ silent: true }).finally(() => setLoadingData(false));
-  }, [open, dataLoadComplete, isModsPage, loadArchives]);
+  }, [open, dataLoadComplete, isModsPage, isTrashPage, loadArchives]);
 
-  const query = isModsPage ? nexusQuery : archiveQuery;
+  // Leaving Trash releases its filters so another route never inherits them.
+  useEffect(() => {
+    if (!isTrashPage) {
+      const trashState = useTrashStore.getState();
+      if (trashState.query || trashState.difficulty || trashState.spotlightPath) trashState.resetSearch();
+    }
+  }, [isTrashPage]);
+
+  const query = isModsPage ? nexusQuery : isTrashPage ? trashQuery : archiveQuery;
 
   // Nexus results are read from the shared store; make sure it is warm when the capsule opens.
   useEffect(() => {
@@ -991,6 +1131,7 @@ export default function TitleBarSearch() {
   // Facet pass and token pass are separate memos: typing no longer re-filters the whole list,
   // and changing a filter never re-runs the previous query against stale facets.
   const facetMatched = useMemo(() => {
+    if (isTrashPage) return [];
     if (!archiveDifficulty && !visibility) return archives;
     return archives.filter((a) => {
       if (archiveDifficulty && a.archiveDifficulty !== archiveDifficulty) return false;
@@ -998,7 +1139,7 @@ export default function TitleBarSearch() {
       if (visibility === "hidden" && a.isVisible) return false;
       return true;
     });
-  }, [archives, archiveDifficulty, visibility]);
+  }, [archives, archiveDifficulty, isTrashPage, visibility]);
 
   const results = useMemo(
     () => searchArchives(facetMatched, query, (archive) => getArchiveLabels(archive, locale), MAX_RESULTS),
@@ -1011,9 +1152,21 @@ export default function TitleBarSearch() {
     return filterNexusMods(nexusCatalog?.mods ?? [], { query, tag: nexusTag, sort: "downloads" });
   }, [isModsPage, nexusCatalog, query, nexusTag]);
 
-  const resultCount = isModsPage ? modResults.length : results.length;
+  const trashResults = useMemo(() => {
+    if (!isTrashPage) return [];
+    return filterTrashArchives(trashItems, { query, difficulty: trashDifficulty, sortBy: "recent", locale }).slice(
+      0,
+      MAX_RESULTS,
+    );
+  }, [isTrashPage, locale, query, trashDifficulty, trashItems]);
+
+  const resultCount = isModsPage ? modResults.length : isTrashPage ? trashResults.length : results.length;
   const selectedIndex = resultCount === 0 ? -1 : Math.min(activeIndex, resultCount - 1);
-  const showSkeleton = isModsPage ? nexusLoading && !nexusCatalog : loadingData && results.length === 0;
+  const showSkeleton = isModsPage
+    ? nexusLoading && !nexusCatalog
+    : isTrashPage
+      ? trashLoading && trashItems.length === 0
+      : loadingData && results.length === 0;
 
   // Original height formula for results; compact fixed height only while the filter panel is shown.
   const itemCount = showSkeleton ? MAX_RESULTS : Math.min(resultCount, MAX_RESULTS);
@@ -1084,8 +1237,9 @@ export default function TitleBarSearch() {
       list.scrollTop += rowRect.bottom - listRect.bottom + RESULT_LIST_PADDING;
     }
   }, [open, selectedIndex, resultCount, isModsPage]);
+  const filterPanelHeight = isTrashPage ? TRASH_FILTER_PANEL_HEIGHT : FILTER_PANEL_HEIGHT;
   const openCardHeight = filterMode
-    ? ROW_HEIGHT + FILTER_PANEL_HEIGHT
+    ? ROW_HEIGHT + filterPanelHeight
     : itemCount === 0
       ? ROW_HEIGHT + EMPTY_INNER_HEIGHT + RESULT_LIST_PADDING * 2
       : ROW_HEIGHT + RESULT_LIST_PADDING * 2 + RESULT_ROW_HEIGHT * itemCount + RESULT_GAP * (itemCount - 1);
@@ -1119,6 +1273,14 @@ export default function TitleBarSearch() {
     [closeSearch, navigate],
   );
 
+  const openTrash = useCallback(
+    (item: TrashedArchive) => {
+      useTrashStore.getState().spotlight(item.originalPath);
+      closeSearch();
+    },
+    [closeSearch],
+  );
+
   const handleInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.nativeEvent.isComposing) return;
 
@@ -1145,6 +1307,12 @@ export default function TitleBarSearch() {
           event.preventDefault();
           openMod(mod);
         }
+      } else if (isTrashPage) {
+        const item = trashResults[selectedIndex];
+        if (item) {
+          event.preventDefault();
+          openTrash(item);
+        }
       } else if (selectedIndex >= 0 && results[selectedIndex]) {
         event.preventDefault();
         openArchive(results[selectedIndex]);
@@ -1160,6 +1328,12 @@ export default function TitleBarSearch() {
     if (typeof window === "undefined") return SEARCH_LAYOUT.closedWidth;
     return Math.max(96, Math.min(getDockWidth() || SEARCH_LAYOUT.closedWidth, window.innerWidth - 32));
   });
+
+  const searchPlaceholder = isModsPage
+    ? t("titlebar.searchMods")
+    : isTrashPage
+      ? t("titlebar.searchTrash")
+      : t("titlebar.searchPlaceholder");
 
   return (
     <>
@@ -1264,11 +1438,19 @@ export default function TitleBarSearch() {
             aria-activedescendant={
               open && selectedIndex >= 0
                 ? isModsPage
-                  ? `titlebar-search-mod-${modResults[selectedIndex]?.mod_id}`
-                  : `titlebar-search-option-${results[selectedIndex].id}`
+                  ? modResults[selectedIndex]
+                    ? `titlebar-search-mod-${modResults[selectedIndex].mod_id}`
+                    : undefined
+                  : isTrashPage
+                    ? trashResults[selectedIndex]
+                      ? `titlebar-search-trash-${trashResults[selectedIndex].id}`
+                      : undefined
+                    : results[selectedIndex]
+                      ? `titlebar-search-option-${results[selectedIndex].id}`
+                      : undefined
                 : undefined
             }
-            aria-label={isModsPage ? t("titlebar.searchMods") : t("titlebar.searchPlaceholder")}
+            aria-label={searchPlaceholder}
             value={query}
             readOnly={!open}
             onFocus={() => {
@@ -1278,12 +1460,14 @@ export default function TitleBarSearch() {
               if (!openRef.current) openSearch();
             }}
             onChange={(e) => {
-              setArchiveQuery(e.target.value);
-              if (isModsPage) setNexusQuery(e.target.value);
+              const value = e.target.value;
+              if (isModsPage) setNexusQuery(value);
+              else if (isTrashPage) setTrashQuery(value);
+              else setArchiveQuery(value);
               setActiveIndex(0);
             }}
             onKeyDown={handleInputKeyDown}
-            placeholder={isModsPage ? t("titlebar.searchMods") : t("titlebar.searchPlaceholder")}
+            placeholder={searchPlaceholder}
             spellCheck={false}
             autoComplete="off"
             className={cn(
@@ -1315,8 +1499,9 @@ export default function TitleBarSearch() {
             <SearchFilterPanel
               open={open}
               filterMode={filterMode}
-              difficulty={archiveDifficulty}
-              visibility={visibility}
+              difficulty={activeDifficulty}
+              visibility={isTrashPage ? "" : visibility}
+              showVisibility={!isTrashPage}
               activeFilterCount={activeFilterCount}
               onClear={handleClearFilters}
               onSelectDifficulty={handleSelectDifficulty}
@@ -1387,6 +1572,30 @@ export default function TitleBarSearch() {
                     })}
                   </div>
                 </div>
+              ) : isTrashPage ? (
+                <div
+                  ref={listboxRef}
+                  id="titlebar-search-listbox"
+                  role="listbox"
+                  style={{ maxHeight: RESULT_VIEWPORT_HEIGHT }}
+                  className="search-scrollbar relative overflow-y-auto overscroll-contain p-2"
+                >
+                  <div className="space-y-2">
+                    {trashResults.map((item, index) => (
+                      <TrashResultRow
+                        key={item.originalPath}
+                        item={item}
+                        index={index}
+                        query={query}
+                        active={index === selectedIndex}
+                        animateIn={!skipRowAnim}
+                        delay={index * 20}
+                        onHover={setActiveIndex}
+                        onOpen={openTrash}
+                      />
+                    ))}
+                  </div>
+                </div>
               ) : (
                 <div
                   ref={listboxRef}
@@ -1423,14 +1632,15 @@ export default function TitleBarSearch() {
         >
           {/* Order matters: every optional control sits LEFT of the filter button, so opening
               (ESC) or typing (clear) never knocks the filter button sideways. */}
-          {(open || (isModsPage && Boolean(query))) && query ? (
+          {query && (open || isModsPage || isTrashPage) ? (
             <button
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={(e) => {
                 e.stopPropagation();
-                setArchiveQuery("");
                 if (isModsPage) setNexusQuery("");
+                else if (isTrashPage) setTrashQuery("");
+                else setArchiveQuery("");
                 setActiveIndex(0);
                 if (open) inputRef.current?.focus({ preventScroll: true });
               }}
@@ -1452,7 +1662,7 @@ export default function TitleBarSearch() {
             </kbd>
           ) : null}
 
-          {/* Mods have no archive facets, so the filter entry point is archive-only. */}
+          {/* Mods use tag filters instead; Trash exposes difficulty only. */}
           {!isModsPage && (
             <button
               type="button"

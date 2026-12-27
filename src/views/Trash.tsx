@@ -5,13 +5,13 @@ import ConfirmModal from "@/components/ui/ConfirmModal";
 import Icon from "@/components/ui/Icon";
 import TrashCard from "@/components/trash/TrashCard";
 import TrashDock from "@/components/trash/TrashDock";
-import TrashSearch from "@/components/trash/TrashSearch";
 import { SIDEBAR_LAYOUT } from "@/components/layout/chromeLayout";
 import type { TrashedArchive } from "@/domain/archive/models";
 import { useI18n } from "@/i18n/loader";
 import { useToast } from "@/hooks/useToast";
 import { useGridFlow } from "@/hooks/useGridFlow";
 import { useArchiveStore } from "@/stores/archiveStore";
+import { useTrashStore } from "@/stores/trashStore";
 import { cardExitDurationMs } from "@/utils/deleteMotion";
 import { formatFileSize } from "@/utils/formatFileSize";
 import {
@@ -66,16 +66,20 @@ export default function Trash() {
   const toast = useToast();
   const [initialPrefs] = useState(readViewPreferences);
 
-  const [items, setItems] = useState<TrashedArchive[]>([]);
-  const [initialLoading, setInitialLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [loadError, setLoadError] = useState(false);
+  const items = useTrashStore((s) => s.items);
+  const storeLoading = useTrashStore((s) => s.loading);
+  const refreshing = useTrashStore((s) => s.refreshing);
+  const loadError = useTrashStore((s) => s.loadError);
+  const query = useTrashStore((s) => s.query);
+  const difficulty = useTrashStore((s) => s.difficulty);
+  const spotlightPath = useTrashStore((s) => s.spotlightPath);
+  const loadFromStore = useTrashStore((s) => s.load);
+  const updateItems = useTrashStore((s) => s.setItems);
+  const resetSearch = useTrashStore((s) => s.resetSearch);
+
   const [leavingPaths, setLeavingPaths] = useState<ReadonlySet<string>>(() => new Set());
   const [batchBusy, setBatchBusy] = useState(false);
   const [progress, setProgress] = useState<{ current: number; total: number } | null>(null);
-
-  const [query, setQuery] = useState("");
-  const [difficulty, setDifficulty] = useState("");
   const [sortBy, setSortBy] = useState<TrashSortMode>(initialPrefs.sortBy);
   const [density, setDensity] = useState<TrashGridDensity>(initialPrefs.density);
 
@@ -89,49 +93,23 @@ export default function Trash() {
   const gridRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const mountedRef = useRef(true);
-  const loadSeqRef = useRef(0);
   const batchBusyRef = useRef(false);
   const inFlightRef = useRef(new Set<string>());
   const undoStackRef = useRef<TrashUndoEntry[]>([]);
 
-  const load = useCallback(
-    async (silent = false) => {
-      if (batchBusyRef.current) return;
-      const seq = ++loadSeqRef.current;
-      if (!silent) {
-        setInitialLoading(true);
-        setLoadError(false);
-      } else {
-        setRefreshing(true);
-      }
-      try {
-        const result = await adapter.loadTrashedArchives();
-        if (!mountedRef.current || seq !== loadSeqRef.current) return;
-        if (!result.success) throw new Error(result.error || "load trash failed");
-        setItems(result.data ?? []);
-        setLoadError(false);
-      } catch {
-        if (!mountedRef.current || seq !== loadSeqRef.current) return;
-        if (silent) toast.showError(t("trash.loadFailed"));
-        else setLoadError(true);
-      } finally {
-        if (mountedRef.current && seq === loadSeqRef.current) {
-          setInitialLoading(false);
-          setRefreshing(false);
-        }
-      }
-    },
-    [t, toast],
-  );
-
   useEffect(() => {
     mountedRef.current = true;
-    void load(false);
+    void loadFromStore({ silent: useTrashStore.getState().items.length > 0 });
     return () => {
       mountedRef.current = false;
-      loadSeqRef.current += 1;
     };
-  }, [load]);
+  }, [loadFromStore]);
+
+  const handleRefresh = useCallback(async () => {
+    if (batchBusyRef.current) return;
+    const ok = await loadFromStore({ silent: true });
+    if (!ok && mountedRef.current) toast.showError(t("trash.loadFailed"));
+  }, [loadFromStore, t, toast]);
 
   useEffect(() => {
     try {
@@ -164,7 +142,6 @@ export default function Trash() {
     extraHeight: GRID_EXTRA_HEIGHT,
   });
 
-  const totalBytes = useMemo(() => items.reduce((sum, item) => sum + item.fileSize, 0), [items]);
   const selectableVisible = useMemo(
     () => visibleItems.filter((item) => !leavingPaths.has(item.originalPath)),
     [leavingPaths, visibleItems],
@@ -206,21 +183,24 @@ export default function Trash() {
     });
   }, [selectableVisible]);
 
-  const removeSucceeded = useCallback((succeeded: TrashedArchive[]) => {
-    if (!succeeded.length) return;
-    const paths = new Set(succeeded.map((item) => item.originalPath));
-    setItems((prev) => prev.filter((item) => !paths.has(item.originalPath)));
-    setSelectedPaths((prev) => {
-      const next = new Set(prev);
-      paths.forEach((path) => next.delete(path));
-      return next;
-    });
-    setLeavingPaths((prev) => {
-      const next = new Set(prev);
-      paths.forEach((path) => next.delete(path));
-      return next;
-    });
-  }, []);
+  const removeSucceeded = useCallback(
+    (succeeded: TrashedArchive[]) => {
+      if (!succeeded.length) return;
+      const paths = new Set(succeeded.map((item) => item.originalPath));
+      updateItems((prev) => prev.filter((item) => !paths.has(item.originalPath)));
+      setSelectedPaths((prev) => {
+        const next = new Set(prev);
+        paths.forEach((path) => next.delete(path));
+        return next;
+      });
+      setLeavingPaths((prev) => {
+        const next = new Set(prev);
+        paths.forEach((path) => next.delete(path));
+        return next;
+      });
+    },
+    [updateItems],
+  );
 
   const createRestoreUndo = useCallback(
     (restored: TrashedArchive[]) => {
@@ -252,7 +232,7 @@ export default function Trash() {
               }
             }
             if (reTrashed.length) {
-              setItems((prev) => {
+              updateItems((prev) => {
                 const existing = new Set(prev.map((item) => item.originalPath));
                 return [...prev, ...reTrashed.filter((item) => !existing.has(item.originalPath))];
               });
@@ -269,7 +249,7 @@ export default function Trash() {
       undoStackRef.current = [...undoStackRef.current.slice(-19), entry];
       return entry;
     },
-    [t],
+    [t, updateItems],
   );
 
   const triggerUndo = useCallback(
@@ -483,6 +463,8 @@ export default function Trash() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [batchBusy, exitMultiSelect, hasModalOpen, multiSelect, triggerUndo]);
 
+  const initialLoading = storeLoading && items.length === 0;
+
   const hasCards =
     !(initialLoading && items.length === 0) &&
     !(loadError && items.length === 0) &&
@@ -503,6 +485,25 @@ export default function Trash() {
     };
   }, [density, hasCards, visibleItems.length]);
 
+  useEffect(() => {
+    if (!spotlightPath) return;
+    const frame = window.requestAnimationFrame(() => {
+      const slot = gridRef.current?.querySelector<HTMLElement>(`[data-card-slot="${CSS.escape(spotlightPath)}"]`);
+      slot?.scrollIntoView({
+        block: "center",
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+      });
+    });
+    const timer = window.setTimeout(() => {
+      const state = useTrashStore.getState();
+      if (state.spotlightPath === spotlightPath) state.spotlight(null);
+    }, 1400);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+    };
+  }, [spotlightPath]);
+
   const showEmptyTrash = !initialLoading && !loadError && items.length === 0;
   const showNoResults =
     !initialLoading && !loadError && items.length > 0 && visibleItems.length === 0 && leavingPaths.size === 0;
@@ -510,26 +511,6 @@ export default function Trash() {
 
   return (
     <div ref={rootRef} className="flex min-h-full flex-col px-6 pt-6 pb-24">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex min-w-0 items-center gap-3">
-          <h1 className="text-xl font-semibold tracking-tight text-fg">{t("trash.title")}</h1>
-          {!initialLoading && !loadError && (
-            <span className="flex h-6 items-center rounded-pill bg-surface-2 px-2 text-[11px] font-medium tabular-nums text-fg-secondary">
-              {items.length}
-              <span className="mx-1 text-fg-tertiary">·</span>
-              {formatFileSize(totalBytes)}
-            </span>
-          )}
-        </div>
-
-        <TrashSearch
-          query={query}
-          onQueryChange={setQuery}
-          difficulty={difficulty}
-          onDifficultyChange={setDifficulty}
-        />
-      </div>
-
       <div ref={gridRef} className={cn("relative", !hasCards && "flex-1")}>
         {initialLoading && items.length === 0 ? (
           <div
@@ -554,7 +535,7 @@ export default function Trash() {
             <p className="mt-4 text-sm font-medium text-fg-secondary">{t("trash.loadFailed")}</p>
             <button
               type="button"
-              onClick={() => void load(true)}
+              onClick={() => void loadFromStore({ silent: false })}
               className="mt-4 flex h-8 items-center gap-2 rounded-control bg-fg/[0.06] px-3 text-xs font-medium text-fg transition-colors hover:bg-fg/[0.1]"
             >
               <Icon icon={RotateCcw} className="h-3.5 w-3.5" />
@@ -576,10 +557,7 @@ export default function Trash() {
             <p className="mt-4 text-sm font-medium text-fg-secondary">{t("archiveSearch.noResults")}</p>
             <button
               type="button"
-              onClick={() => {
-                setQuery("");
-                setDifficulty("");
-              }}
+              onClick={resetSearch}
               className="mt-4 h-8 rounded-control bg-fg/[0.06] px-3 text-xs font-medium text-fg transition-colors hover:bg-fg/[0.1]"
             >
               {t("archiveSearch.clearFilters")}
@@ -600,6 +578,7 @@ export default function Trash() {
                   item={item}
                   compact={density === "compact"}
                   selected={selectedPaths.has(item.originalPath)}
+                  spotlighted={spotlightPath === item.originalPath}
                   multiSelect={multiSelect}
                   disabled={batchBusy || exiting}
                   searchQuery={query}
@@ -644,7 +623,7 @@ export default function Trash() {
         onToggleSelectAll={handleToggleSelectAll}
         onRestoreSelected={handleRestoreSelected}
         onDeleteSelected={handleDeleteSelected}
-        onRefresh={() => void load(true)}
+        onRefresh={() => void handleRefresh()}
         refreshing={refreshing}
         onEmptyTrash={() => setEmptyConfirm(true)}
         busy={batchBusy}

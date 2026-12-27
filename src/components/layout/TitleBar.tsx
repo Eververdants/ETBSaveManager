@@ -6,6 +6,7 @@ import { useAppStore } from "@/stores/appStore";
 import { cn } from "@/lib/utils";
 import SidebarGlyph from "./SidebarGlyph";
 import TitleBarSearch from "@/components/feature/TitleBarSearch";
+import TrashTitleBarMeta from "@/components/trash/TrashTitleBarMeta";
 import { CHROME_MATERIAL, CHROME_TRANSITION, SIDEBAR_LAYOUT, TITLEBAR_HEIGHT } from "./chromeLayout";
 
 type AppWindow = ReturnType<typeof getCurrentWindow>;
@@ -151,6 +152,8 @@ export default function TitleBar() {
         </div>
 
         <div className="h-full min-w-3 flex-1" />
+
+        {location.pathname === "/trash" && <TrashTitleBarMeta />}
 
         <div data-tauri-drag-region="false" className="flex h-full shrink-0 items-stretch">
           <button

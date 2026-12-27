@@ -26,6 +26,7 @@ interface TrashCardProps {
   item: TrashedArchive;
   compact?: boolean;
   selected?: boolean;
+  spotlighted?: boolean;
   multiSelect?: boolean;
   disabled?: boolean;
   searchQuery?: string;
@@ -56,6 +57,7 @@ function TrashCardImpl({
   item,
   compact = false,
   selected = false,
+  spotlighted = false,
   multiSelect = false,
   disabled = false,
   searchQuery = "",
@@ -192,7 +194,9 @@ function TrashCardImpl({
           ref={tiltRef}
           className={cn(
             "flex h-full w-full flex-col overflow-hidden rounded-surface bg-card text-fg shadow-media transition-[box-shadow] duration-300 ease-out",
-            multiSelect && selected ? "ring-2 ring-primary" : "ring-1 ring-fg/[0.06] group-hover:shadow-media-hover",
+            (multiSelect && selected) || spotlighted
+              ? "ring-2 ring-primary"
+              : "ring-1 ring-fg/[0.06] group-hover:shadow-media-hover",
             disabled && "opacity-70",
           )}
         >

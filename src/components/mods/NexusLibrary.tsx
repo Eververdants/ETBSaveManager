@@ -24,7 +24,7 @@ import { nexusTagLabel } from "@/utils/nexusTags";
 import { useGridFlow } from "@/hooks/useGridFlow";
 import { cn } from "@/lib/utils";
 import Icon from "@/components/ui/Icon";
-import { ModCard, ModCardSkeleton } from "./ModCard";
+import { ModCard, MOD_CARD_EXTRA_HEIGHT, ModCardSkeleton } from "./ModCard";
 import ModPreviewDialog from "./ModPreviewDialog";
 
 const QUICK_TAG_COUNT = 6;
@@ -32,11 +32,11 @@ const QUICK_TAG_COUNT = 6;
 function SortTrack({ value, onChange }: { value: NexusSortMode; onChange: (mode: NexusSortMode) => void }) {
   const { t } = useI18n();
   return (
-    <div className="relative grid w-[152px] shrink-0 grid-cols-2 rounded-group bg-fg/[0.055] p-1" role="group">
+    <div className="relative grid h-8 w-[136px] shrink-0 grid-cols-2 rounded-group bg-fg/[0.055] p-0.5" role="group">
       <span
         aria-hidden="true"
         className={cn(
-          "pointer-events-none absolute top-1 left-1 h-7 w-[72px] rounded-control bg-elevated shadow-sm transition-transform duration-200 ease-[cubic-bezier(0.32,0.72,0,1)]",
+          "pointer-events-none absolute top-0.5 left-0.5 h-7 w-[66px] rounded-control bg-elevated shadow-sm transition-transform duration-200 ease-[cubic-bezier(0.32,0.72,0,1)]",
           value === "downloads" ? "translate-x-0" : "translate-x-full",
         )}
       />
@@ -145,8 +145,13 @@ export default function NexusLibrary({ pathControl }: { pathControl?: ReactNode 
   );
 
   // Continuous card geometry: sidebar glides and tag/sort changes never resize
-  // a card through a non-monotonic CSS auto-fill reflow.
-  useGridFlow(gridRef, [visible], { minColumnWidth: 236, gap: 16, ratio: 0.625 });
+  // a card through a non-monotonic CSS auto-fill reflow. Cover is exact 16:9.
+  useGridFlow(gridRef, [visible], {
+    minColumnWidth: 248,
+    gap: 16,
+    ratio: 9 / 16,
+    extraHeight: MOD_CARD_EXTRA_HEIGHT,
+  });
 
   const handleSaveKey = async () => {
     const key = keyDraft.trim();
@@ -200,114 +205,18 @@ export default function NexusLibrary({ pathControl }: { pathControl?: ReactNode 
   const fieldClass =
     "h-9 rounded-control border border-line bg-surface px-3 text-xs text-fg placeholder:text-fg-tertiary focus:border-primary/40 focus:outline-none";
   const iconButton =
-    "flex h-9 w-9 items-center justify-center rounded-control text-fg-secondary transition-colors duration-150 hover:bg-fg/[0.06] hover:text-fg disabled:opacity-40";
+    "flex h-8 w-8 shrink-0 items-center justify-center rounded-control text-fg-secondary transition-colors duration-150 hover:bg-fg/[0.06] hover:text-fg disabled:opacity-40";
   const tagButton = (active: boolean) =>
     cn(
       "h-8 shrink-0 rounded-control px-2.5 text-xs font-medium transition-colors duration-150",
-      active ? "bg-fg/[0.08] text-fg" : "text-fg-secondary hover:bg-fg/[0.045] hover:text-fg",
+      active ? "bg-fg/[0.09] text-fg" : "text-fg-secondary hover:bg-fg/[0.045] hover:text-fg",
     );
 
   return (
     <section className="flex flex-col">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-baseline gap-2.5">
-          <h2 className="text-xl leading-7 font-semibold tracking-tight text-fg">{t("mods.nexus.title")}</h2>
-          {showControls && (
-            <span className="text-xs tabular-nums text-fg-tertiary">
-              {t("mods.nexus.count", { count: visible.length })}
-            </span>
-          )}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5">
-          {pathControl}
-          {showControls && (
-            <>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void handleRefresh()}
-                title={t("mods.nexus.refresh")}
-                aria-label={t("mods.nexus.refresh")}
-                className={iconButton}
-              >
-                <Icon icon={RotateCw} className="h-4 w-4" spin={busy} />
-              </button>
-              <div ref={keyRef} className="relative">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMoreOpen(false);
-                    setKeyBar((open) => !open);
-                  }}
-                  title={t("mods.nexus.settings")}
-                  aria-label={t("mods.nexus.settings")}
-                  aria-expanded={keyBar}
-                  className={cn(iconButton, keyBar && "bg-fg/[0.08] text-fg")}
-                >
-                  <Icon icon={KeyRound} className="h-4 w-4" />
-                </button>
-
-                {keyBar && (
-                  <div className="absolute top-full right-0 z-40 mt-2 w-80 rounded-surface border border-line bg-elevated p-3 shadow-card-hover">
-                    <p className="px-0.5 text-xs text-fg-tertiary">
-                      {keyStatus?.key_hint
-                        ? t("mods.nexus.keyHint", { hint: keyStatus.key_hint })
-                        : t("mods.nexus.keyMissingHint")}
-                      {keyStatus?.user_name ? ` · ${keyStatus.user_name}` : ""}
-                    </p>
-                    <input
-                      type="password"
-                      value={keyDraft}
-                      onChange={(e) => setKeyDraft(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") void handleSaveKey();
-                      }}
-                      placeholder={t("mods.nexus.keyReplace")}
-                      aria-label={t("mods.nexus.keyReplace")}
-                      className={cn(fieldClass, "mt-2.5 w-full font-mono")}
-                      autoComplete="off"
-                      spellCheck={false}
-                    />
-                    <div className="mt-3 flex items-center justify-between gap-2">
-                      <button
-                        type="button"
-                        onClick={() => void openLink("https://www.nexusmods.com/users/myaccount?tab=api%20access")}
-                        className="inline-flex h-8 items-center gap-1 rounded-control px-2 text-xs text-fg-tertiary transition-colors duration-150 hover:text-fg"
-                      >
-                        {t("mods.nexus.getKey")}
-                        <Icon icon={ArrowUpRight} className="h-3 w-3" />
-                      </button>
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => void handleClearKey()}
-                          className="inline-flex h-8 items-center rounded-control px-2 text-xs text-fg-tertiary transition-colors duration-150 hover:bg-danger-soft hover:text-danger"
-                        >
-                          {t("mods.nexus.clear")}
-                        </button>
-                        <button
-                          type="button"
-                          disabled={!keyDraft.trim() || savingKey}
-                          onClick={() => void handleSaveKey()}
-                          className="inline-flex h-8 items-center justify-center gap-1 rounded-control bg-primary px-3 text-xs font-medium text-white transition-colors duration-150 hover:bg-primary-hover disabled:opacity-40"
-                        >
-                          {savingKey && <Icon icon={LoaderCircle} className="h-3 w-3" spin />}
-                          {t("mods.nexus.save")}
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </>
-          )}
-        </div>
-      </header>
-
       {showLoading ? (
         <div
-          className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(min(100%,240px),1fr))] gap-4"
+          className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,248px),1fr))] gap-4"
           aria-busy="true"
           aria-label={t("mods.nexus.loading")}
         >
@@ -316,7 +225,7 @@ export default function NexusLibrary({ pathControl }: { pathControl?: ReactNode 
           ))}
         </div>
       ) : failed && !catalog ? (
-        <div className="mt-6 flex items-center justify-center gap-3 rounded-surface border border-line bg-surface py-16 text-xs text-fg-secondary">
+        <div className="flex items-center justify-center gap-3 rounded-surface border border-line bg-surface py-16 text-xs text-fg-secondary">
           <span>{t("mods.nexus.error")}</span>
           <button
             type="button"
@@ -328,7 +237,7 @@ export default function NexusLibrary({ pathControl }: { pathControl?: ReactNode 
           </button>
         </div>
       ) : needsKey ? (
-        <div className="mx-auto mt-8 flex w-full max-w-md flex-col rounded-surface border border-line bg-surface p-6 shadow-card">
+        <div className="mx-auto mt-6 flex w-full max-w-md flex-col rounded-surface border border-line bg-surface p-6 shadow-card">
           <span className="flex h-10 w-10 items-center justify-center rounded-control bg-primary/10 text-primary">
             <Icon icon={KeyRound} className="h-5 w-5" />
           </span>
@@ -371,8 +280,10 @@ export default function NexusLibrary({ pathControl }: { pathControl?: ReactNode 
         </div>
       ) : (
         <>
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto py-0.5">
+          {/* Single compact toolbar: tags on the left, path/sort/favorites/refresh/key on the right.
+              No page-level duplicate header (the titlebar already names the page). */}
+          <div className="flex items-center gap-2.5">
+            <div className="search-scrollbar flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto py-0.5">
               <button
                 type="button"
                 aria-pressed={tag === null}
@@ -454,7 +365,89 @@ export default function NexusLibrary({ pathControl }: { pathControl?: ReactNode 
               </div>
             </div>
 
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex shrink-0 items-center gap-1">
+              {pathControl}
+              {showControls && (
+                <>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void handleRefresh()}
+                    title={t("mods.nexus.refresh")}
+                    aria-label={t("mods.nexus.refresh")}
+                    className={iconButton}
+                  >
+                    <Icon icon={RotateCw} className="h-4 w-4" spin={busy} />
+                  </button>
+                  <div ref={keyRef} className="relative">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMoreOpen(false);
+                        setKeyBar((open) => !open);
+                      }}
+                      title={t("mods.nexus.settings")}
+                      aria-label={t("mods.nexus.settings")}
+                      aria-expanded={keyBar}
+                      className={cn(iconButton, keyBar && "bg-fg/[0.08] text-fg")}
+                    >
+                      <Icon icon={KeyRound} className="h-4 w-4" />
+                    </button>
+
+                    {keyBar && (
+                      <div className="absolute top-full right-0 z-40 mt-2 w-80 rounded-surface border border-line bg-elevated p-3 shadow-card-hover">
+                        <p className="px-0.5 text-xs text-fg-tertiary">
+                          {keyStatus?.key_hint
+                            ? t("mods.nexus.keyHint", { hint: keyStatus.key_hint })
+                            : t("mods.nexus.keyMissingHint")}
+                          {keyStatus?.user_name ? ` · ${keyStatus.user_name}` : ""}
+                        </p>
+                        <input
+                          type="password"
+                          value={keyDraft}
+                          onChange={(e) => setKeyDraft(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") void handleSaveKey();
+                          }}
+                          placeholder={t("mods.nexus.keyReplace")}
+                          aria-label={t("mods.nexus.keyReplace")}
+                          className={cn(fieldClass, "mt-2.5 w-full font-mono")}
+                          autoComplete="off"
+                          spellCheck={false}
+                        />
+                        <div className="mt-3 flex items-center justify-between gap-2">
+                          <button
+                            type="button"
+                            onClick={() => void openLink("https://www.nexusmods.com/users/myaccount?tab=api%20access")}
+                            className="inline-flex h-8 items-center gap-1 rounded-control px-2 text-xs text-fg-tertiary transition-colors duration-150 hover:text-fg"
+                          >
+                            {t("mods.nexus.getKey")}
+                            <Icon icon={ArrowUpRight} className="h-3 w-3" />
+                          </button>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => void handleClearKey()}
+                              className="inline-flex h-8 items-center rounded-control px-2 text-xs text-fg-tertiary transition-colors duration-150 hover:bg-danger-soft hover:text-danger"
+                            >
+                              {t("mods.nexus.clear")}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={!keyDraft.trim() || savingKey}
+                              onClick={() => void handleSaveKey()}
+                              className="inline-flex h-8 items-center justify-center gap-1 rounded-control bg-primary px-3 text-xs font-medium text-white transition-colors duration-150 hover:bg-primary-hover disabled:opacity-40"
+                            >
+                              {savingKey && <Icon icon={LoaderCircle} className="h-3 w-3" spin />}
+                              {t("mods.nexus.save")}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </>
+              )}
               <button
                 type="button"
                 onClick={toggleFavoritesOnly}
@@ -462,10 +455,8 @@ export default function NexusLibrary({ pathControl }: { pathControl?: ReactNode 
                 title={t("mods.nexus.favoritesOnly")}
                 aria-label={t("mods.nexus.favoritesOnly")}
                 className={cn(
-                  "flex h-9 w-9 items-center justify-center rounded-control border transition-colors duration-150",
-                  favoritesOnly
-                    ? "border-primary/30 bg-primary/12 text-primary"
-                    : "border-line bg-surface text-fg-secondary hover:text-fg",
+                  iconButton,
+                  favoritesOnly ? "bg-primary/12 text-primary hover:bg-primary/16 hover:text-primary" : "",
                 )}
               >
                 <Icon icon={Bookmark} className={cn("h-4 w-4", favoritesOnly && "fill-current")} />
@@ -481,9 +472,8 @@ export default function NexusLibrary({ pathControl }: { pathControl?: ReactNode 
                 data-card-slot={String(mod.mod_id)}
                 className="absolute top-0 left-0"
                 style={{
-                  aspectRatio: "16 / 10",
                   contentVisibility: "auto",
-                  containIntrinsicSize: "auto 174px",
+                  containIntrinsicSize: "auto 246px",
                 }}
               >
                 <ModCard

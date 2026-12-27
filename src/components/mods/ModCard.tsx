@@ -1,8 +1,8 @@
 import { memo, useMemo, useState } from "react";
-import { Bookmark, ChevronRight, Download } from "lucide-react";
+import { Bookmark, Download, ThumbsUp } from "lucide-react";
 import { useI18n } from "@/i18n/loader";
 import type { NexusMod } from "@/services/nexusService";
-import { primaryNexusTag } from "@/utils/nexusCatalog";
+import { formatNexusRelativeTime, primaryNexusTag } from "@/utils/nexusCatalog";
 import { nexusTagLabel } from "@/utils/nexusTags";
 import { cn } from "@/lib/utils";
 import Icon from "@/components/ui/Icon";
@@ -61,7 +61,7 @@ export function ModCover({ mod, className, eager = false }: { mod: NexusMod; cla
           decoding="async"
           draggable={false}
           onError={() => setFailedUrl(mod.cover_url)}
-          className="h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-out motion-safe:group-hover:scale-[1.05]"
+          className="h-full w-full object-contain"
         />
       ) : (
         <CoverPlaceholder name={mod.name} />
@@ -69,6 +69,9 @@ export function ModCover({ mod, className, eager = false }: { mod: NexusMod; cla
     </div>
   );
 }
+
+/** Fixed meta block height below the 16:9 cover: 32px stats strip + 56px title/category row. */
+export const MOD_CARD_EXTRA_HEIGHT = 88;
 
 export const ModCard = memo(function ModCard({
   mod,
@@ -82,80 +85,105 @@ export const ModCard = memo(function ModCard({
   onToggleFavorite: (modId: number) => void;
 }) {
   const { t, locale } = useI18n();
-  const downloads = useMemo(
+  const numbers = useMemo(
     () => new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }),
     [locale],
   );
   const tag = primaryNexusTag(mod.tags);
+  const updatedLabel = useMemo(() => formatNexusRelativeTime(mod.updated_ts, locale), [mod.updated_ts, locale]);
+  const hint = mod.author ? `${mod.name} · ${mod.author}` : mod.name;
 
   return (
     <article
-      className="group relative h-full overflow-hidden rounded-surface border border-line bg-neutral-900 text-left shadow-card transition-[border-color,box-shadow] duration-200 ease-out hover:border-primary/40 hover:shadow-card-hover"
+      className="group relative flex h-full w-full flex-col overflow-hidden rounded-surface bg-surface ring-1 ring-line transition-shadow duration-150 hover:ring-primary/40"
       style={{ contain: "layout" }}
     >
+      {/* Nexus-style clean cover stage: zero badges, zero overlays, full image never cropped. */}
       <button
         type="button"
         onClick={() => onOpen(mod.mod_id)}
-        title={mod.name}
+        title={hint}
         aria-label={`${mod.name} · ${t("mods.nexus.viewDetails")}`}
-        className="absolute inset-0 w-full overflow-hidden text-left focus-visible:outline-offset-[-3px]"
+        className="relative min-h-0 w-full flex-1 overflow-hidden text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
       >
         <ModCover mod={mod} />
+      </button>
 
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-black/40 to-transparent"
-        />
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/70 via-black/20 to-transparent"
-        />
-
-        {tag && (
-          <span className="pointer-events-none absolute top-2 left-2 max-w-[calc(100%-3.5rem)] truncate rounded-mark border border-white/10 bg-black/55 px-1.5 py-0.5 text-[10px] leading-4 font-medium text-white/90">
-            {nexusTagLabel(tag, t)}
+      {/* Attached stats strip below the cover — separated from the art by a solid border. */}
+      <div className="flex h-8 shrink-0 items-center justify-between gap-3 border-y border-line bg-fg/[0.035] px-3 text-[11px] tabular-nums text-fg-secondary">
+        <div className="flex items-center gap-3">
+          <span className="inline-flex items-center gap-1.5">
+            <Icon icon={Download} className="h-3 w-3 text-fg-tertiary" />
+            {numbers.format(mod.downloads)}
           </span>
+          <span className="inline-flex items-center gap-1.5">
+            <Icon icon={ThumbsUp} className="h-3 w-3 text-fg-tertiary" />
+            {numbers.format(mod.endorsements)}
+          </span>
+        </div>
+        {mod.version ? (
+          <span className="max-w-24 truncate font-mono text-[10.5px] text-fg-tertiary">{mod.version}</span>
+        ) : (
+          updatedLabel && <span className="shrink-0 text-[10.5px] text-fg-tertiary">{updatedLabel}</span>
         )}
+      </div>
 
-        <span className="absolute inset-x-2 bottom-2 flex items-center justify-between gap-3 rounded-control border border-white/10 bg-black/60 px-3 py-2">
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm leading-5 font-semibold text-white">{mod.name}</span>
-            <span className="mt-1 flex items-center gap-2 text-[11px] leading-4 text-white/65">
-              <span className="truncate">{mod.author || t("mods.nexus.unknownAuthor")}</span>
-              <span aria-hidden="true" className="shrink-0 text-white/30">
+      {/* Solid card body: title, accent category + author, and the single favorite action. */}
+      <div className="flex h-14 shrink-0 items-center gap-2 px-3">
+        <button
+          type="button"
+          onClick={() => onOpen(mod.mod_id)}
+          title={hint}
+          className="min-w-0 flex-1 rounded-mark py-0.5 text-left focus-visible:outline-2 focus-visible:outline-primary"
+        >
+          <p className="truncate text-[13px] leading-5 font-semibold text-fg transition-colors duration-150 group-hover:text-primary">
+            {mod.name}
+          </p>
+          <div className="mt-1 flex items-center gap-1.5 text-xs leading-4">
+            {tag ? (
+              <span className="shrink-0 font-medium text-primary">{nexusTagLabel(tag, t)}</span>
+            ) : null}
+            {tag && mod.author && (
+              <span aria-hidden="true" className="shrink-0 text-fg-tertiary">
                 ·
               </span>
-              <span className="inline-flex shrink-0 items-center gap-1 tabular-nums">
-                <Icon icon={Download} className="h-3 w-3" />
-                {downloads.format(mod.downloads)}
-              </span>
-            </span>
-          </span>
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-pill bg-white/10 text-white transition-colors duration-200 group-hover:bg-white group-hover:text-black">
-            <Icon icon={ChevronRight} className="h-4 w-4" />
-          </span>
-        </span>
-      </button>
+            )}
+            {mod.author ? (
+              <span className="truncate text-fg-tertiary">{mod.author}</span>
+            ) : (
+              !tag &&
+              updatedLabel && <span className="truncate text-fg-tertiary">{updatedLabel}</span>
+            )}
+          </div>
+        </button>
 
-      <button
-        type="button"
-        onClick={() => onToggleFavorite(mod.mod_id)}
-        aria-pressed={favorite}
-        aria-label={favorite ? t("mods.nexus.unfavorite") : t("mods.nexus.favorite")}
-        title={favorite ? t("mods.nexus.unfavorite") : t("mods.nexus.favorite")}
-        className={cn(
-          "absolute top-2 right-2 z-10 flex h-8 w-8 items-center justify-center rounded-control border transition-[background-color,color,border-color] duration-150",
-          favorite
-            ? "border-primary bg-primary text-white shadow-sm"
-            : "border-white/10 bg-black/50 text-white/80 hover:bg-black/70 hover:text-white",
-        )}
-      >
-        <Icon icon={Bookmark} className={cn("h-3.5 w-3.5", favorite && "fill-current")} />
-      </button>
+        <button
+          type="button"
+          onClick={() => onToggleFavorite(mod.mod_id)}
+          aria-pressed={favorite}
+          aria-label={favorite ? t("mods.nexus.unfavorite") : t("mods.nexus.favorite")}
+          title={favorite ? t("mods.nexus.unfavorite") : t("mods.nexus.favorite")}
+          className={cn(
+            "flex h-8 w-8 shrink-0 items-center justify-center rounded-control transition-colors duration-150",
+            favorite ? "bg-primary/10 text-primary" : "text-fg-tertiary hover:bg-fg/[0.06] hover:text-fg",
+          )}
+        >
+          <Icon icon={Bookmark} className={cn("h-4 w-4", favorite && "fill-current")} />
+        </button>
+      </div>
     </article>
   );
 });
 
 export function ModCardSkeleton() {
-  return <div className="aspect-[16/10] animate-pulse rounded-surface border border-line bg-fg/[0.06]" />;
+  return (
+    <div className="overflow-hidden rounded-surface bg-surface ring-1 ring-line">
+      <div className="aspect-video animate-pulse bg-fg/[0.05]" />
+      <div className="h-8 border-y border-line bg-fg/[0.03]" />
+      <div className="flex h-14 flex-col justify-center gap-1.5 px-3">
+        <div className="h-3.5 w-3/4 animate-pulse rounded-mark bg-fg/[0.06]" />
+        <div className="h-3 w-1/3 animate-pulse rounded-mark bg-fg/[0.045]" />
+      </div>
+    </div>
+  );
 }

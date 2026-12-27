@@ -123,7 +123,7 @@ export default function Mods() {
         aria-haspopup="dialog"
         title={gameRoot || t("mods.gamePath.title")}
         className={cn(
-          "inline-flex h-9 max-w-48 items-center gap-2 rounded-control border bg-surface px-2.5 text-xs transition-colors duration-150",
+          "inline-flex h-8 max-w-44 shrink-0 items-center gap-1.5 rounded-control border bg-surface px-2.5 text-xs transition-colors duration-150",
           pathValid === false
             ? "border-danger/35 text-danger hover:bg-danger-soft"
             : "border-line text-fg-secondary hover:bg-fg/[0.04] hover:text-fg",
@@ -185,7 +185,7 @@ export default function Mods() {
   );
 
   return (
-    <div className="mx-auto flex w-full max-w-[1440px] flex-col px-6 py-6">
+    <div className="mx-auto flex w-full max-w-[1440px] flex-col px-6 pt-4 pb-6">
       <h1 className="sr-only">{t("sidebar.mods")}</h1>
       <NexusLibrary pathControl={pathControl} />
     </div>

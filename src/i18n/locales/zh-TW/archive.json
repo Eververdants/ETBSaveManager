@@ -13,7 +13,7 @@
     "undo": "復原",
     "undoDeleteOf": "復原刪除「{name}」",
     "undoFailed": "復原失敗",
-    "deleteFailed": "刪除失敗：{error}",
+    "deleteFailed": "刪除失敗",
     "folderOpened": "已開啟存檔資料夾",
     "toggleVisibilityFailed": "切換可見性失敗：{error}",
     "batchDeleteSuccess": "已刪除 {count} 個存檔",

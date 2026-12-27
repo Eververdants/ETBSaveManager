@@ -13,7 +13,7 @@
     "undo": "Undo",
     "undoDeleteOf": "Undo delete of \"{name}\"",
     "undoFailed": "Undo failed",
-    "deleteFailed": "Delete failed: {error}",
+    "deleteFailed": "Delete failed",
     "folderOpened": "Save folder opened",
     "toggleVisibilityFailed": "Failed to toggle visibility: {error}",
     "batchDeleteSuccess": "Deleted {count} archives",

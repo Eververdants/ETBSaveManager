@@ -4,6 +4,7 @@ import { CHROME_DURATION_MS } from "@/components/layout/chromeLayout";
 import { computeGridFlow, naturalGridWidth, type GridFlowOptions } from "@/utils/gridFlowLayout";
 import { MOTION_SPRING, createTween, easeChrome, retargetTween, sampleTweensFrame } from "@/utils/motion";
 import { advanceSpring, createSpring, isSpringSettled, type SpringValue } from "@/utils/springMotion";
+import { cardExitDurationMs, cardExitVisual } from "@/utils/deleteMotion";
 
 export interface GridFlowOptionsInput {
   /** Narrowest column the design allows; it decides how many cards fit per row. */
@@ -92,7 +93,10 @@ export function useGridFlow(
         slideX: ReturnType<typeof createTween>;
         slideY: ReturnType<typeof createTween>;
         opacity: SpringValue;
-        /** The slot this card is aiming at, so a change of destination can be detected. */
+        /** Dismissal amount: 0 at rest, tweened to 1 while data-card-exiting is set. */
+        exitProgress: ReturnType<typeof createTween>;
+        exiting: boolean;
+        /** Active destination slot, or the frozen visual anchor while exiting. */
         targetX: number;
         targetY: number;
         lastWidth: string;
@@ -100,6 +104,7 @@ export function useGridFlow(
         placed: boolean;
         lastTransform: string;
         lastOpacity: string;
+        lastZIndex: string;
       }
 
       const slots = new Map<string, Slot>();
@@ -107,6 +112,8 @@ export function useGridFlow(
 
       /** The single driver of a glide: card width, on the chrome's curve. */
       const widthTween = createTween(0, easeChrome);
+      const heightTween = createTween(0, easeChrome);
+      let heightReady = false;
 
       let ready = false;
       let raf = 0;
@@ -170,7 +177,15 @@ export function useGridFlow(
         const destination = paneDestination();
         moving = Math.abs(destination - width) > 0.5;
         const targetWidth = naturalGridWidth(destination, options).cardWidth;
-        const target = computeGridFlow(destination, targetWidth, entries.length, options);
+        // Cards flagged as exiting leave the layout's slot count immediately, so
+        // siblings close ranks on the very same frame while the departing card
+        // dissolves over its frozen anchor. Unmounting it later changes neither
+        // activeCount nor active DOM order — hence zero snap on removal.
+        let activeCount = 0;
+        for (const [, el] of entries) {
+          if (el.dataset.cardExiting !== "true") activeCount += 1;
+        }
+        const target = computeGridFlow(destination, targetWidth, activeCount, options);
 
         if (!ready) {
           // First geometry: land on it. There is nothing to animate from.
@@ -197,7 +212,7 @@ export function useGridFlow(
           widthTween.to = targetWidth;
         }
 
-        sampleTweensFrame([widthTween], now);
+        sampleTweensFrame([widthTween, heightTween], now);
 
         const visualWidth = Math.max(1, widthTween.value);
         const cardHeight = visualWidth * options.ratio;
@@ -205,7 +220,7 @@ export function useGridFlow(
         // 2. Place every card.
         const seen = new Set<string>();
         let maxBottom = 0;
-        let index = 0;
+        let activeIndex = 0;
         for (const [key, el] of entries) {
           if (seen.has(key)) continue;
           seen.add(key);
@@ -217,6 +232,8 @@ export function useGridFlow(
               slideX: createTween(0, easeChrome),
               slideY: createTween(0, easeChrome),
               opacity: createSpring(0, MOTION_SPRING.fade),
+              exitProgress: createTween(0, easeChrome),
+              exiting: false,
               targetX: 0,
               targetY: 0,
               lastWidth: "",
@@ -224,25 +241,58 @@ export function useGridFlow(
               placed: false,
               lastTransform: "",
               lastOpacity: "",
+              lastZIndex: "",
             };
+            el.style.transformOrigin = "center center";
             slots.set(key, slot);
           }
 
-          const placed = target.slots[index];
-          const targetX = placed ? placed.x : 0;
-          const targetY = placed ? placed.y : 0;
+          const isExiting = el.dataset.cardExiting === "true";
+          const placed = isExiting ? null : target.slots[activeIndex];
+          const targetX = placed ? placed.x : slot.targetX;
+          const targetY = placed ? placed.y : slot.targetY;
 
           if (!slot.placed) {
             snapTween(slot.slideX, 0);
             snapTween(slot.slideY, 0);
             slot.targetX = targetX;
             slot.targetY = targetY;
+            slot.exiting = isExiting;
+            if (isExiting) snapTween(slot.exitProgress, 1);
             slot.opacity.value = reduced ? 1 : 0;
             slot.opacity.target = 1;
             slot.opacity.velocity = 0;
-            slot.readyAt = now + Math.min(index, ENTRY_STAGGER_STEPS) * ENTRY_STAGGER_MS;
+            slot.readyAt = now + Math.min(activeIndex, ENTRY_STAGGER_STEPS) * ENTRY_STAGGER_MS;
             slot.placed = true;
-          } else if (Math.abs(targetX - slot.targetX) > 2 || Math.abs(targetY - slot.targetY) > 2) {
+          } else if (isExiting !== slot.exiting) {
+            slot.exiting = isExiting;
+            if (isExiting) {
+              // Freeze at the current visual position (including any in-flight
+              // slide offset) and dismiss from there — never snap to a slot.
+              const visX = slot.targetX + slot.slideX.value;
+              const visY = slot.targetY + slot.slideY.value;
+              snapTween(slot.slideX, 0);
+              snapTween(slot.slideY, 0);
+              slot.targetX = visX;
+              slot.targetY = visY;
+              const exitMs = cardExitDurationMs();
+              if (exitMs > 0) retargetTween(slot.exitProgress, 1, now, exitMs);
+              else snapTween(slot.exitProgress, 1);
+            } else if (placed) {
+              // Reversal (e.g. failed delete): unwind exit offset and return
+              // offset on one curve from the exact visual position on screen.
+              const offsetY = cardExitVisual(slot.exitProgress.value).offsetY;
+              const visX = slot.targetX + slot.slideX.value;
+              const visY = slot.targetY + slot.slideY.value + offsetY;
+              slot.targetX = placed.x;
+              slot.targetY = placed.y;
+              slot.slideX.value = visX - placed.x;
+              slot.slideY.value = visY - (placed.y + offsetY);
+              retargetTween(slot.slideX, 0, now, CHROME_DURATION_MS);
+              retargetTween(slot.slideY, 0, now, CHROME_DURATION_MS);
+              retargetTween(slot.exitProgress, 0, now, CHROME_DURATION_MS);
+            }
+          } else if (!isExiting && (Math.abs(targetX - slot.targetX) > 2 || Math.abs(targetY - slot.targetY) > 2)) {
             // The destination itself moved — a column flip, a density switch, a resize.
             // Hold the card where the eye already sees it and let the offset decay on
             // the chrome's curve. Because the destination comes from the pane's
@@ -256,9 +306,11 @@ export function useGridFlow(
             slot.targetY = targetY;
           }
 
-          sampleTweensFrame([slot.slideX, slot.slideY], now);
+          sampleTweensFrame([slot.slideX, slot.slideY, slot.exitProgress], now);
           if (now >= slot.readyAt) advanceSpring(slot.opacity, dt);
           else slot.opacity.value = reduced ? 1 : 0;
+
+          const exitVisual = cardExitVisual(slot.exitProgress.value);
 
           // The frame is resized for real on every frame rather than composited with a
           // scale. A scale keeps the frame smooth but leaves the artwork and the type
@@ -274,40 +326,56 @@ export function useGridFlow(
           }
 
           const x = targetX + slot.slideX.value;
-          const y = targetY + slot.slideY.value;
-          maxBottom = Math.max(maxBottom, y + cardHeight);
+          const y = targetY + slot.slideY.value + exitVisual.offsetY;
+          if (!isExiting) {
+            maxBottom = Math.max(maxBottom, y + cardHeight);
+            activeIndex += 1;
+          }
 
-          const transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)`;
+          const transform =
+            exitVisual.scale < 0.9995
+              ? `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale(${exitVisual.scale.toFixed(4)})`
+              : `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)`;
           if (slot.lastTransform !== transform) {
             el.style.transform = transform;
             slot.lastTransform = transform;
           }
 
-          const opacity = slot.opacity.value;
-          const opacityCss = opacity < 0.999 ? Math.max(0, Math.min(1, opacity)).toFixed(3) : "";
+          const opacity = Math.max(0, Math.min(1, slot.opacity.value * exitVisual.opacity));
+          const opacityCss = opacity < 0.999 ? opacity.toFixed(3) : "";
           if (slot.lastOpacity !== opacityCss) {
             el.style.opacity = opacityCss;
             slot.lastOpacity = opacityCss;
           }
 
-          index += 1;
+          const zIndex = isExiting ? "2" : "";
+          if (slot.lastZIndex !== zIndex) {
+            el.style.zIndex = zIndex;
+            slot.lastZIndex = zIndex;
+          }
         }
 
         for (const key of Array.from(slots.keys())) {
           if (!seen.has(key)) slots.delete(key);
         }
 
-        // 3. Container height follows where the cards actually are, so the scroll range
-        //    grows and shrinks continuously with them instead of stepping when a column
-        //    flips. With no cards the height goes back to the page's own layout
-        //    (skeleton / empty state).
-        if (seen.size > 0) {
+        // 3. Container height follows the active cards' visual bottom on the same
+        //    chrome curve, so removing a bottom-row card never snaps the page height.
+        if (activeCount > 0) {
           const height = Math.max(1, maxBottom);
-          if (Math.abs(height - writtenHeight) > 0.5) {
-            host.style.height = `${height.toFixed(2)}px`;
-            writtenHeight = height;
+          if (!heightReady) {
+            snapTween(heightTween, height);
+            heightReady = true;
+          } else if (Math.abs(heightTween.to - height) > 0.5) {
+            retargetTween(heightTween, height, now, CHROME_DURATION_MS);
           }
+          sampleTweensFrame([heightTween], now);
+          const heightCss = `${heightTween.value.toFixed(2)}px`;
+          if (host.style.height !== heightCss) host.style.height = heightCss;
+          writtenHeight = heightTween.value;
         } else if (writtenHeight !== -1) {
+          heightReady = false;
+          snapTween(heightTween, 0);
           host.style.height = "";
           writtenHeight = -1;
         }
@@ -315,8 +383,13 @@ export function useGridFlow(
         const busy =
           moving ||
           widthTween.duration > 0 ||
+          heightTween.duration > 0 ||
           Array.from(slots.values()).some(
-            (slot) => slot.slideX.duration > 0 || slot.slideY.duration > 0 || !isSpringSettled(slot.opacity, 0.0005),
+            (slot) =>
+              slot.slideX.duration > 0 ||
+              slot.slideY.duration > 0 ||
+              slot.exitProgress.duration > 0 ||
+              !isSpringSettled(slot.opacity, 0.0005),
           );
 
         if (busy) kick();
@@ -346,8 +419,10 @@ export function useGridFlow(
         syncRef.current = null;
         for (const slot of slots.values()) {
           slot.el.style.transform = "";
+          slot.el.style.transformOrigin = "";
           slot.el.style.width = "";
           slot.el.style.opacity = "";
+          slot.el.style.zIndex = "";
         }
         slots.clear();
         host.style.height = "";

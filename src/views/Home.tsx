@@ -14,11 +14,11 @@ import FloatingActionButton, {
 } from "@/components/feature/FloatingActionButton";
 import SidebarGlyph from "@/components/layout/SidebarGlyph";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
-import BaseModal from "@/components/ui/BaseModal";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import Icon from "@/components/ui/Icon";
 import { useGridFlow } from "@/hooks/useGridFlow";
 import { getLevelImage } from "@/utils/levelUtils";
+import { cardExitDurationMs } from "@/utils/deleteMotion";
 import { cn } from "@/lib/utils";
 
 const FILTER_STORAGE_KEY = "archive-list-filters";
@@ -74,9 +74,10 @@ export default function Home() {
   );
   const [refreshing, setRefreshing] = useState(false);
 
-  // Delete state
+  // Delete state — leavingPaths keeps a confirmed card mounted for its exit
+  // transition while siblings already close ranks around it.
   const [archiveToDelete, setArchiveToDelete] = useState<ArchiveData | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
+  const [leavingPaths, setLeavingPaths] = useState<ReadonlySet<string>>(() => new Set());
 
   // Multi-select state
   const [multiSelect, setMultiSelect] = useState(false);
@@ -84,7 +85,6 @@ export default function Home() {
   const [showBatchConfirm, setShowBatchConfirm] = useState(false);
   const [isBatchDeleting, setIsBatchDeleting] = useState(false);
   const [isBatchVisibility, setIsBatchVisibility] = useState(false);
-  const [batchProgress, setBatchProgress] = useState({ current: 0, total: 0, name: "" });
   const togglingRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
@@ -153,7 +153,7 @@ export default function Home() {
   // open one four. Below that window the column count never drops and squeezing the
   // pane just squeezes every card — opening the sidebar would shrink the cards while
   // the roomy density grows them.
-  useGridFlow(gridRef, [filtered, gridDensity], {
+  useGridFlow(gridRef, [filtered, gridDensity, leavingPaths], {
     minColumnWidth: gridDensity === "compact" ? 212 : 248,
     gap: gridDensity === "compact" ? 12 : 16,
   });
@@ -243,18 +243,47 @@ export default function Home() {
     [navigate],
   );
 
+  const setPathsLeaving = useCallback((paths: readonly string[], leaving: boolean) => {
+    setLeavingPaths((prev) => {
+      const next = new Set(prev);
+      for (const path of paths) {
+        if (leaving) next.add(path);
+        else next.delete(path);
+      }
+      return next;
+    });
+  }, []);
+
+  const handleDeleteRequest = useCallback(
+    (archive: ArchiveData) => {
+      if (!isBatchDeleting) setArchiveToDelete(archive);
+    },
+    [isBatchDeleting],
+  );
+
   const confirmDelete = useCallback(async () => {
     if (!archiveToDelete) return;
     const archive = archiveToDelete;
+    // Close the sheet first; the card exit and sibling reflow start in the same frame.
+    setArchiveToDelete(null);
     if (!archive.path) {
       toast.showError(t("archive.actions.deleteFailed"));
       return;
     }
-    setIsDeleting(true);
+
+    const path = archive.path;
+    const startedAt = performance.now();
+    setPathsLeaving([path], true);
     try {
-      const result = await tauriArchiveAdapter.softDeleteArchive(archive.path);
+      const result = await tauriArchiveAdapter.softDeleteArchive(path);
       if (!result.success) throw new Error(result.error || "delete failed");
+
+      // Never pull the DOM node out mid-fade: finish the exit curve first.
+      const waitMs = Math.max(0, cardExitDurationMs() - (performance.now() - startedAt));
+      if (waitMs > 0) await new Promise<void>((resolve) => window.setTimeout(resolve, waitMs));
+
       const removed = removeLocal(archive);
+      setPathsLeaving([path], false);
       if (removed) {
         const id = useUndoStore.getState().pushAction({
           description: `Delete archive "${archive.name}"`,
@@ -281,13 +310,13 @@ export default function Home() {
           ],
         });
       }
-      setArchiveToDelete(null);
     } catch {
+      // Unflagging turns exitProgress back toward 0 — the card glides home instead
+      // of reappearing out of nowhere.
+      setPathsLeaving([path], false);
       toast.showError(t("archive.actions.deleteFailed"));
-    } finally {
-      setIsDeleting(false);
     }
-  }, [archiveToDelete, removeLocal, restoreLocal, toast, t]);
+  }, [archiveToDelete, setPathsLeaving, removeLocal, restoreLocal, toast, t]);
 
   // Multi-select actions
   const enterMultiSelect = useCallback(() => {
@@ -300,47 +329,63 @@ export default function Home() {
     setSelected(new Set());
   }, []);
 
-  const toggleSelect = useCallback((id: number) => {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }, []);
+  const toggleSelect = useCallback(
+    (id: number) => {
+      if (isBatchDeleting) return;
+      setSelected((prev) => {
+        const next = new Set(prev);
+        if (next.has(id)) next.delete(id);
+        else next.add(id);
+        return next;
+      });
+    },
+    [isBatchDeleting],
+  );
 
   const toggleSelectAll = useCallback(() => {
+    if (isBatchDeleting) return;
     setSelected(isAllSelected ? new Set() : new Set(filtered.map((a) => a.id)));
-  }, [isAllSelected, filtered]);
+  }, [isAllSelected, filtered, isBatchDeleting]);
 
   const confirmBatchDelete = useCallback(async () => {
-    if (selected.size === 0) return;
-    setIsBatchDeleting(true);
+    if (selected.size === 0 || isBatchDeleting) return;
     const targets = archives.filter((a) => selected.has(a.id));
+    const targetPaths = targets.map((a) => a.path).filter((p): p is string => Boolean(p));
+    setShowBatchConfirm(false);
+    setIsBatchDeleting(true);
+    setPathsLeaving(targetPaths, true);
+
+    const startedAt = performance.now();
     let success = 0;
     let failed = 0;
-    for (let i = 0; i < targets.length; i++) {
-      const archive = targets[i];
-      setBatchProgress({ current: i + 1, total: targets.length, name: archive.name });
+    const succeeded: ArchiveData[] = [];
+    for (const archive of targets) {
       try {
         if (!archive.path) throw new Error("no path");
         const result = await tauriArchiveAdapter.softDeleteArchive(archive.path);
         if (!result.success) throw new Error(result.error);
-        removeLocal(archive);
+        succeeded.push(archive);
         success++;
       } catch {
         failed++;
+        // Return only the card that failed; the rest finish leaving.
+        if (archive.path) setPathsLeaving([archive.path], false);
       }
     }
+
+    const waitMs = Math.max(0, cardExitDurationMs() - (performance.now() - startedAt));
+    if (waitMs > 0) await new Promise<void>((resolve) => window.setTimeout(resolve, waitMs));
+
+    for (const archive of succeeded) removeLocal(archive);
+    setPathsLeaving(targetPaths, false);
     setIsBatchDeleting(false);
-    setShowBatchConfirm(false);
     exitMultiSelect();
     if (failed === 0) {
       toast.showSuccess(t("archive.actions.batchDeleteSuccess", { count: success }));
     } else {
       toast.showError(t("archive.actions.batchDeleteComplete", { success, failed }));
     }
-  }, [archives, selected, removeLocal, toast, t, exitMultiSelect]);
+  }, [archives, selected, isBatchDeleting, setPathsLeaving, removeLocal, toast, t, exitMultiSelect]);
 
   const handleBatchVisibility = useCallback(async () => {
     if (selected.size === 0 || isBatchVisibility) return;
@@ -397,8 +442,6 @@ export default function Home() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [toast, t]);
-
-  const progressPercent = batchProgress.total ? Math.round((batchProgress.current / batchProgress.total) * 100) : 0;
 
   const rootRef = useRef<HTMLDivElement>(null);
   const [scrollable, setScrollable] = useState(false);
@@ -471,19 +514,28 @@ export default function Home() {
             </div>
           </div>
         ) : (
-          filtered.map((archive) => (
-            <div key={`${archive.id}-${archive.path}`} data-card-slot={archive.path} className="absolute top-0 left-0">
-              <ArchiveCard
-                archive={archive}
-                selected={selected.has(archive.id)}
-                multiSelectMode={multiSelect}
-                onToggleVisibility={handleToggleVisibility}
-                onEdit={handleEdit}
-                onDelete={setArchiveToDelete}
-                onToggleSelect={toggleSelect}
-              />
-            </div>
-          ))
+          filtered.map((archive) => {
+            const exiting = leavingPaths.has(archive.path);
+            return (
+              <div
+                key={`${archive.id}-${archive.path}`}
+                data-card-slot={archive.path}
+                data-card-exiting={exiting ? "true" : undefined}
+                aria-hidden={exiting || undefined}
+                className={cn("absolute top-0 left-0", exiting && "pointer-events-none")}
+              >
+                <ArchiveCard
+                  archive={archive}
+                  selected={selected.has(archive.id)}
+                  multiSelectMode={multiSelect}
+                  onToggleVisibility={handleToggleVisibility}
+                  onEdit={handleEdit}
+                  onDelete={handleDeleteRequest}
+                  onToggleSelect={toggleSelect}
+                />
+              </div>
+            );
+          })
         )}
       </div>
 
@@ -538,7 +590,6 @@ export default function Home() {
         type="danger"
         confirmText={t("confirmModal.moveToTrash")}
         cancelText={t("confirmModal.cancel")}
-        loading={isDeleting}
         onConfirm={() => void confirmDelete()}
         onCancel={() => setArchiveToDelete(null)}
       />
@@ -550,34 +601,9 @@ export default function Home() {
         type="danger"
         confirmText={t("confirmModal.moveToTrash")}
         cancelText={t("confirmModal.cancel")}
-        loading={isBatchDeleting}
         onConfirm={() => void confirmBatchDelete()}
         onCancel={() => setShowBatchConfirm(false)}
       />
-
-      <BaseModal visible={isBatchDeleting && !showBatchConfirm} dismissable={false} showClose={false} maxWidth="380px">
-        <div className="flex flex-col items-center gap-3 text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-pill bg-danger-soft text-danger">
-            <Icon icon={Trash2} />
-          </div>
-          <h3 className="font-semibold">{t("confirmModal.batchDeleteProgressTitle")}</h3>
-          <div className="h-2 w-full overflow-hidden rounded-pill bg-surface-2">
-            <div
-              className="h-full rounded-pill bg-primary transition-all duration-200"
-              style={{ width: `${progressPercent}%` }}
-            />
-          </div>
-          <div className="flex w-full justify-between text-xs text-fg-secondary">
-            <span>
-              {batchProgress.current} / {batchProgress.total}
-            </span>
-            <span>{progressPercent}%</span>
-          </div>
-          <p className="truncate text-xs text-fg-tertiary">
-            {t("archiveSearch.multiSelect.deleting")}: {batchProgress.name}
-          </p>
-        </div>
-      </BaseModal>
     </div>
   );
 }

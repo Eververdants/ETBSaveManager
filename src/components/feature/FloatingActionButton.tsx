@@ -26,7 +26,7 @@ import {
 } from "lucide-react";
 import { Icon } from "@/components/ui/Icon";
 import { useAppStore } from "@/stores/appStore";
-import { CHROME_TRANSITION, DOCK_LAYOUT, SIDEBAR_LAYOUT } from "@/components/layout/chromeLayout";
+import { CHROME_DURATION_MS, CHROME_TRANSITION, DOCK_LAYOUT, SIDEBAR_LAYOUT } from "@/components/layout/chromeLayout";
 import { publishDockWidth } from "@/components/layout/dockGeometry";
 import { easeChrome } from "@/utils/motion";
 import { cn } from "@/lib/utils";
@@ -171,6 +171,8 @@ export default function FloatingActionButton({
   const { t } = useI18n();
   const dockRef = useRef<HTMLDivElement>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
+  const dockWidthRef = useRef<number | null>(null);
+  const restingRowRef = useRef<HTMLDivElement>(null);
   const tweenApiRef = useRef<{ retarget: (height: number, duration: number) => void } | null>(null);
   const sortTriggerRef = useRef<HTMLButtonElement>(null);
   const sortItemRefs = useRef<Array<HTMLButtonElement | null>>([null, null, null]);
@@ -188,12 +190,12 @@ export default function FloatingActionButton({
     if (!el) return;
     // Layout width only: the entrance keyframes scale the dock, so a rect read taken
     // while they run reports the scaled box — and ResizeObserver never reports it again.
-    const publish = () => publishDockWidth(el.offsetWidth);
+    // The resting row owns the published width: in multi-select the dock widens to fit the
+    // batch bar, but the search capsule must keep matching the everyday footprint.
+    const resting = () => restingRowRef.current?.offsetWidth ?? el.offsetWidth;
+    const publish = () => publishDockWidth(resting());
     publish();
-    const observer = new ResizeObserver((entries) => {
-      const inline = entries[0]?.borderBoxSize?.[0]?.inlineSize;
-      publishDockWidth(typeof inline === "number" ? inline : el.offsetWidth);
-    });
+    const observer = new ResizeObserver(() => publishDockWidth(resting()));
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
@@ -265,6 +267,28 @@ export default function FloatingActionButton({
     setOpenPanel(null);
   }, [multiSelect]);
 
+  // Whichever row is on screen owns the dock width, so the batch bar is never squeezed.
+  // The class carries a width transition, but width:auto cannot tween — so measure the
+  // new natural width, pin the old one for a frame and let the transition carry it over,
+  // then hand the box back to the content.
+  useLayoutEffect(() => {
+    const el = dockRef.current;
+    if (!el) return;
+    const previous = dockWidthRef.current;
+    el.style.width = "";
+    const next = el.offsetWidth;
+    dockWidthRef.current = next;
+    if (previous === null || Math.abs(previous - next) < 0.5) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    el.style.width = `${previous}px`;
+    void el.offsetWidth;
+    el.style.width = `${next}px`;
+    const timer = window.setTimeout(() => {
+      el.style.width = "";
+    }, CHROME_DURATION_MS + 60);
+    return () => window.clearTimeout(timer);
+  }, [multiSelect]);
+
   useEffect(() => {
     if (!openPanel) return;
     const onPointerDown = (event: PointerEvent) => {
@@ -328,7 +352,8 @@ export default function FloatingActionButton({
         ref={dockRef}
         role="toolbar"
         aria-label={t("sidebar.archiveList")}
-        className="pointer-events-auto relative h-12 w-max animate-[archiveDockIn_0.3s_cubic-bezier(0.32,0.72,0,1)] shrink-0"
+        className="pointer-events-auto relative h-12 w-max shrink-0 animate-[archiveDockIn_0.3s_cubic-bezier(0.32,0.72,0,1)] transition-[width] motion-reduce:transition-none"
+        style={{ transitionTimingFunction: EASE_CHROME_CSS }}
       >
         <div
           ref={surfaceRef}
@@ -412,13 +437,16 @@ export default function FloatingActionButton({
 
         {/* Persistent bottom toolbar row — in flow so the dock hugs its content. */}
         <div
+          ref={restingRowRef}
           aria-hidden={multiSelect}
           inert={multiSelect}
           onClickCapture={handleToolbarGapClick}
           style={{ transitionTimingFunction: EASE_CHROME_CSS }}
           className={cn(
-            "relative flex h-12 w-max cursor-pointer items-center justify-center gap-1 px-2 transition-[opacity,translate] duration-200",
-            multiSelect ? "pointer-events-none -translate-y-1 opacity-0" : "translate-y-0 opacity-100",
+            "flex h-12 w-max cursor-pointer items-center justify-center gap-1 px-2 transition-[opacity,translate] duration-200",
+            multiSelect
+              ? "pointer-events-none absolute inset-y-0 left-0 -translate-y-1 opacity-0"
+              : "relative translate-y-0 opacity-100",
           )}
         >
           <div className="flex shrink-0 items-center gap-1">
@@ -519,8 +547,10 @@ export default function FloatingActionButton({
           inert={!multiSelect}
           style={{ transitionTimingFunction: EASE_CHROME_CSS }}
           className={cn(
-            "absolute inset-y-0 right-2 left-2 flex items-center justify-between gap-2 transition-[opacity,translate] duration-200",
-            multiSelect ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-1 opacity-0",
+            "flex w-max items-center gap-2 px-2 transition-[opacity,translate] duration-200",
+            multiSelect
+              ? "relative h-12 translate-y-0 opacity-100"
+              : "pointer-events-none absolute inset-y-0 left-0 translate-y-1 opacity-0",
           )}
         >
           <div className="flex shrink-0 items-center gap-1">

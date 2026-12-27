@@ -12,7 +12,7 @@
   "nexus": {
     "title": "Nexus Library",
     "count": "{count} mods",
-    "search": "Search mods",
+    "loading": "Loading mod library…",
     "sortPopular": "Popular",
     "sortUpdated": "Updated",
     "refresh": "Refresh catalog",

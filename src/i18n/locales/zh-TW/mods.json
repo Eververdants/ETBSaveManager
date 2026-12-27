@@ -12,7 +12,7 @@
   "nexus": {
     "title": "Nexus 模組庫",
     "count": "{count} 個模組",
-    "search": "搜尋模組",
+    "loading": "模組庫正在載入中",
     "sortPopular": "熱門",
     "sortUpdated": "更新",
     "refresh": "重新整理目錄",

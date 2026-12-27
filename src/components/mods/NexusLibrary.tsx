@@ -1,14 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { ArrowUpRight, Download, KeyRound, LoaderCircle, Package, RotateCw, Search } from "lucide-react";
+import { ArrowUpRight, Download, KeyRound, LoaderCircle, Package, RotateCw } from "lucide-react";
 import { useI18n } from "@/i18n/loader";
 import notify from "@/services/notificationService";
-import nexusService, {
-  resolveNexusError,
-  type NexusCatalog,
-  type NexusKeyStatus,
-  type NexusMod,
-} from "@/services/nexusService";
+import { resolveNexusError, type NexusMod } from "@/services/nexusService";
+import { useNexusStore } from "@/stores/nexusStore";
 import { cn } from "@/lib/utils";
 import Icon from "@/components/ui/Icon";
 
@@ -44,11 +40,11 @@ function SortTrack({ value, onChange }: { value: SortMode; onChange: (mode: Sort
 }
 
 function ModCard({ mod, onOpen }: { mod: NexusMod; onOpen: () => void }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [broken, setBroken] = useState(false);
   const downloads = useMemo(
-    () => new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }),
-    [],
+    () => new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }),
+    [locale],
   );
 
   return (
@@ -91,47 +87,24 @@ function ModCard({ mod, onOpen }: { mod: NexusMod; onOpen: () => void }) {
 
 export default function NexusLibrary() {
   const { t, locale } = useI18n();
-  const [keyStatus, setKeyStatus] = useState<NexusKeyStatus | null>(null);
-  const [catalog, setCatalog] = useState<NexusCatalog | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
-  const [query, setQuery] = useState("");
+  const keyStatus = useNexusStore((s) => s.keyStatus);
+  const catalog = useNexusStore((s) => s.catalog);
+  const busy = useNexusStore((s) => s.busy);
+  const failed = useNexusStore((s) => s.failed);
+  const query = useNexusStore((s) => s.query);
+  const initialize = useNexusStore((s) => s.initialize);
+  const refresh = useNexusStore((s) => s.refresh);
+  const saveKey = useNexusStore((s) => s.saveKey);
+  const clearKey = useNexusStore((s) => s.clearKey);
+
   const [sort, setSort] = useState<SortMode>("downloads");
   const [keyBar, setKeyBar] = useState(false);
   const [keyDraft, setKeyDraft] = useState("");
   const [savingKey, setSavingKey] = useState(false);
-  const loadedRef = useRef(false);
-
-  const load = useCallback(
-    async (force: boolean) => {
-      setBusy(true);
-      try {
-        const next = await nexusService.catalog(force);
-        setCatalog(next);
-        if (next.needs_key) setKeyBar(true);
-      } catch (err) {
-        notify.error(resolveNexusError(err, t));
-      } finally {
-        setBusy(false);
-        setLoading(false);
-      }
-    },
-    [t],
-  );
 
   useEffect(() => {
-    if (loadedRef.current) return;
-    loadedRef.current = true;
-    void (async () => {
-      try {
-        setKeyStatus(await nexusService.keyStatus());
-      } catch {
-        /* the catalog call reports the real problem */
-      }
-      await load(false);
-    })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    void initialize();
+  }, [initialize]);
 
   const relative = useMemo(() => new Intl.RelativeTimeFormat(locale, { numeric: "auto" }), [locale]);
   const ago = useCallback(
@@ -159,17 +132,15 @@ export default function NexusLibrary() {
     );
   }, [catalog, query, sort]);
 
-  const saveKey = async () => {
+  const handleSaveKey = async () => {
     const key = keyDraft.trim();
     if (!key || savingKey) return;
     setSavingKey(true);
     try {
-      const status = await nexusService.saveKey(key);
-      setKeyStatus(status);
+      await saveKey(key);
       setKeyDraft("");
       setKeyBar(false);
       notify.success(t("mods.nexus.keySaved"));
-      await load(true);
     } catch (err) {
       notify.error(resolveNexusError(err, t));
     } finally {
@@ -177,19 +148,18 @@ export default function NexusLibrary() {
     }
   };
 
-  const clearKey = async () => {
+  const handleClearKey = async () => {
     try {
-      await nexusService.clearKey();
-      setKeyStatus({
-        configured: false,
-        valid: false,
-        key_hint: null,
-        user_name: null,
-        is_premium: false,
-        message: null,
-      });
-      setCatalog(null);
+      await clearKey();
       setKeyBar(true);
+    } catch (err) {
+      notify.error(resolveNexusError(err, t));
+    }
+  };
+
+  const handleRefresh = async () => {
+    try {
+      await refresh();
     } catch (err) {
       notify.error(resolveNexusError(err, t));
     }
@@ -203,40 +173,31 @@ export default function NexusLibrary() {
     }
   };
 
-  const needsKey = !keyStatus?.configured || Boolean(catalog?.needs_key);
+  const showLoading = !catalog && !failed;
+  const needsKey = Boolean(catalog?.needs_key) || keyStatus?.configured === false;
 
   const fieldClass =
     "h-9 rounded-control border border-line bg-surface px-2.5 text-xs text-fg placeholder:text-fg-tertiary focus:border-primary/40 focus:outline-none";
   const iconButton =
     "flex h-9 w-9 items-center justify-center rounded-control text-fg-secondary transition-colors duration-150 hover:bg-fg/[0.06] hover:text-fg disabled:opacity-40";
+  const primarySmall =
+    "inline-flex h-9 items-center justify-center rounded-control bg-primary px-3 text-xs font-medium text-white transition-colors duration-150 hover:bg-primary-hover disabled:opacity-40";
 
   return (
     <section className="flex flex-col gap-4">
       <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <h2 className="text-sm font-semibold text-fg">{t("mods.nexus.title")}</h2>
-        {!needsKey && catalog && (
-          <span className="text-xs text-fg-tertiary">{t("mods.nexus.count", { count: catalog.total })}</span>
+        {!showLoading && !needsKey && (
+          <span className="text-xs text-fg-tertiary">{t("mods.nexus.count", { count: visible.length })}</span>
         )}
 
-        {!needsKey && (
+        {!showLoading && !needsKey && (
           <div className="ml-auto flex flex-wrap items-center gap-2">
-            <label className="relative">
-              <span className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-fg-tertiary">
-                <Icon icon={Search} className="h-3.5 w-3.5" />
-              </span>
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={t("mods.nexus.search")}
-                aria-label={t("mods.nexus.search")}
-                className={cn(fieldClass, "w-48 pl-8")}
-              />
-            </label>
             <SortTrack value={sort} onChange={setSort} />
             <button
               type="button"
               disabled={busy}
-              onClick={() => void load(true)}
+              onClick={() => void handleRefresh()}
               title={t("mods.nexus.refresh")}
               aria-label={t("mods.nexus.refresh")}
               className={iconButton}
@@ -257,7 +218,23 @@ export default function NexusLibrary() {
         )}
       </header>
 
-      {needsKey ? (
+      {showLoading ? (
+        <div className="flex items-center justify-center gap-2.5 rounded-surface border border-line bg-surface px-4 py-10 text-xs text-fg-secondary shadow-card">
+          <Icon icon={LoaderCircle} className="h-4 w-4 text-primary" spin />
+          {t("mods.nexus.loading")}
+        </div>
+      ) : failed && !catalog ? (
+        <div className="flex items-center justify-between gap-3 rounded-surface border border-line bg-surface px-4 py-4 text-xs text-fg-secondary shadow-card">
+          {t("mods.nexus.error")}
+          <button
+            type="button"
+            onClick={() => void initialize()}
+            className="inline-flex h-8 items-center rounded-control px-2.5 text-xs text-fg transition-colors duration-150 hover:bg-fg/[0.06]"
+          >
+            {t("mods.nexus.refresh")}
+          </button>
+        </div>
+      ) : needsKey ? (
         <div className="flex flex-col gap-3 rounded-surface border border-line bg-surface p-4 shadow-card">
           <p className="text-sm text-fg-secondary">{t("mods.nexus.needsKey")}</p>
           <div className="flex flex-wrap items-center gap-2">
@@ -266,7 +243,7 @@ export default function NexusLibrary() {
               value={keyDraft}
               onChange={(e) => setKeyDraft(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter") void saveKey();
+                if (e.key === "Enter") void handleSaveKey();
               }}
               placeholder={t("mods.nexus.keyPlaceholder")}
               aria-label={t("mods.nexus.keyPlaceholder")}
@@ -277,8 +254,8 @@ export default function NexusLibrary() {
             <button
               type="button"
               disabled={!keyDraft.trim() || savingKey}
-              onClick={() => void saveKey()}
-              className="inline-flex h-9 items-center justify-center rounded-control bg-primary px-3 text-xs font-medium text-white transition-colors duration-150 hover:bg-primary-hover disabled:opacity-40"
+              onClick={() => void handleSaveKey()}
+              className={primarySmall}
             >
               {savingKey && <Icon icon={LoaderCircle} className="mr-1 h-3.5 w-3.5" spin />}
               {t("mods.nexus.save")}
@@ -310,7 +287,7 @@ export default function NexusLibrary() {
                   value={keyDraft}
                   onChange={(e) => setKeyDraft(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter") void saveKey();
+                    if (e.key === "Enter") void handleSaveKey();
                   }}
                   placeholder={t("mods.nexus.keyReplace")}
                   aria-label={t("mods.nexus.keyReplace")}
@@ -321,14 +298,14 @@ export default function NexusLibrary() {
                 <button
                   type="button"
                   disabled={!keyDraft.trim() || savingKey}
-                  onClick={() => void saveKey()}
-                  className="inline-flex h-9 items-center justify-center rounded-control bg-primary px-3 text-xs font-medium text-white transition-colors duration-150 hover:bg-primary-hover disabled:opacity-40"
+                  onClick={() => void handleSaveKey()}
+                  className={primarySmall}
                 >
                   {t("mods.nexus.save")}
                 </button>
                 <button
                   type="button"
-                  onClick={() => void clearKey()}
+                  onClick={() => void handleClearKey()}
                   className="inline-flex h-9 items-center rounded-control px-2.5 text-xs text-fg-tertiary transition-colors duration-150 hover:bg-danger-soft hover:text-danger"
                 >
                   {t("mods.nexus.clear")}
@@ -337,22 +314,7 @@ export default function NexusLibrary() {
             </div>
           )}
 
-          {loading ? (
-            <div
-              className="grid gap-4"
-              style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 240px), 1fr))" }}
-            >
-              {[0, 1, 2, 3, 4, 5].map((i) => (
-                <div key={i} className="overflow-hidden rounded-surface border border-line bg-surface shadow-card">
-                  <div className="aspect-video animate-pulse bg-surface-2" />
-                  <div className="space-y-2 p-3">
-                    <div className="h-2.5 w-3/4 animate-pulse rounded-pill bg-surface-2" />
-                    <div className="h-2 w-2/5 animate-pulse rounded-pill bg-surface-2" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : visible.length === 0 ? (
+          {visible.length === 0 ? (
             <p className="rounded-surface border border-dashed border-line py-12 text-center text-xs text-fg-tertiary">
               {t("mods.nexus.empty")}
             </p>

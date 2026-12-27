@@ -68,5 +68,7 @@ Premium 账号可以在此基础上加：`download_link.json` → 下载压缩�
 
 - `src-tauri/src/nexus.rs` — 目录拉取、缓存、额度闸门、密钥读写
 - `src/services/nexusService.ts` — 前端桥接与错误码映射
-- `src/components/mods/NexusLibrary.tsx` — 卡片网格、搜索、排序、密钥设置
+- `src/stores/nexusStore.ts` — 模组库与标题栏搜索共用的状态（目录、加载、查询词）
+- `src/components/mods/NexusLibrary.tsx` — 卡片网格、排序、密钥设置
+- `src/components/feature/TitleBarSearch.tsx` — 模组页的标题栏搜索（替换掉存档筛选语义）
 - `src/views/Mods.tsx` — 游戏目录栏 + 模组库

@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import { t as translate, useI18n } from "@/i18n/loader";
 import { cn } from "@/lib/utils";
 import { useArchiveStore } from "@/stores/archiveStore";
@@ -14,6 +15,9 @@ import { Icon } from "@/components/ui/Icon";
 import { CHROME_DURATION_MS, SEARCH_LAYOUT, SIDEBAR_LAYOUT, TITLEBAR_HEIGHT } from "@/components/layout/chromeLayout";
 import { getDockWidth, subscribeDockWidth } from "@/components/layout/dockGeometry";
 import { useAppStore } from "@/stores/appStore";
+import { useNexusStore } from "@/stores/nexusStore";
+import notify from "@/services/notificationService";
+import type { NexusMod } from "@/services/nexusService";
 
 const CLOSED_HEIGHT = SEARCH_LAYOUT.closedHeight;
 const ROW_HEIGHT = SEARCH_LAYOUT.rowHeight;
@@ -243,6 +247,101 @@ const SearchResultRow = memo(function SearchResultRow({
   );
 });
 
+interface ModResultRowProps {
+  mod: NexusMod;
+  index: number;
+  query: string;
+  active: boolean;
+  animateIn: boolean;
+  delay: number;
+  onHover: (index: number) => void;
+  onOpen: (mod: NexusMod) => void;
+}
+
+/** Nexus result row: same capsule geometry as archive rows, mod cover + author/downloads. */
+const ModResultRow = memo(function ModResultRow({
+  mod,
+  index,
+  query,
+  active,
+  animateIn,
+  delay,
+  onHover,
+  onOpen,
+}: ModResultRowProps) {
+  const { t, locale } = useI18n();
+  const nameSegments = useMemo(() => splitHighlightSegments(mod.name, query), [mod.name, query]);
+  const downloads = useMemo(
+    () => new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }),
+    [locale],
+  );
+
+  return (
+    <button
+      id={`titlebar-search-mod-${mod.mod_id}`}
+      data-search-row=""
+      type="button"
+      role="option"
+      aria-selected={active}
+      tabIndex={-1}
+      title={mod.name}
+      onMouseDown={(e) => e.preventDefault()}
+      onMouseEnter={() => onHover(index)}
+      onClick={() => onOpen(mod)}
+      style={{ animationDelay: `${delay}ms`, animationFillMode: "backwards" }}
+      className={cn(
+        "relative flex h-14 w-full items-center gap-3 overflow-hidden rounded-control px-2 text-left transition-colors duration-100",
+        animateIn && "animate-[searchResultIn_0.28s_cubic-bezier(0.32,0.72,0,1)]",
+        active ? "bg-primary/[0.1]" : "bg-transparent",
+      )}
+    >
+      {active && <span className="absolute top-2 bottom-2 left-0 w-[3px] rounded-r-full bg-primary" />}
+
+      <span className="relative h-10 w-16 shrink-0 overflow-hidden rounded-control bg-surface-2 ring-1 ring-fg/[0.07]">
+        <span className="absolute inset-0 flex items-center justify-center text-fg-tertiary/70">
+          <InlineIcon kind="layers" className="h-4 w-4" />
+        </span>
+        {mod.cover_url && (
+          <img
+            src={mod.cover_url}
+            alt=""
+            loading="eager"
+            decoding="async"
+            draggable={false}
+            onError={(e) => {
+              e.currentTarget.style.opacity = "0";
+            }}
+            className="relative h-full w-full object-cover"
+          />
+        )}
+      </span>
+
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[13px] font-medium text-fg">
+          <HighlightedText segments={nameSegments} />
+        </span>
+        <span className="mt-1 flex items-center gap-1 text-[11px] text-fg-tertiary">
+          <span className="truncate">{mod.author || t("mods.nexus.unknownAuthor")}</span>
+          <span aria-hidden="true" className="shrink-0 opacity-50">
+            ·
+          </span>
+          <span className="shrink-0 tabular-nums">{downloads.format(mod.downloads)}</span>
+        </span>
+      </span>
+
+      <span
+        aria-hidden="true"
+        className={cn(
+          "flex h-6 w-6 shrink-0 items-center justify-center rounded-control transition-opacity duration-100",
+          active ? "bg-primary/15 text-primary opacity-100" : "opacity-0",
+        )}
+      >
+        <InlineIcon kind="enter" className="h-3.5 w-3.5" />
+      </span>
+    </button>
+  );
+});
+
 interface SearchFilterPanelProps {
   open: boolean;
   filterMode: boolean;
@@ -384,6 +483,11 @@ export default function TitleBarSearch() {
   const { t, locale } = useI18n();
   const navigate = useNavigate();
   const location = useLocation();
+  // On the mods page the capsule searches the Nexus library instead of archives.
+  const isModsPage = location.pathname.startsWith("/mods");
+  const nexusCatalog = useNexusStore((s) => s.catalog);
+  const nexusLoading = useNexusStore((s) => s.loading);
+  const setNexusQuery = useNexusStore((s) => s.setQuery);
 
   const archives = useArchiveStore((s) => s.archives);
   const dataLoadComplete = useArchiveStore((s) => s.dataLoadComplete);
@@ -449,9 +553,10 @@ export default function TitleBarSearch() {
     setOpen(false);
     setFilterMode(false);
     setQuery("");
+    setNexusQuery("");
     setActiveIndex(0);
     inputRef.current?.blur();
-  }, []);
+  }, [setNexusQuery]);
 
   const exitFilterMode = useCallback(() => {
     setSkipRowAnim(true);
@@ -836,10 +941,21 @@ export default function TitleBarSearch() {
   }, [open, closeSearch]);
 
   useEffect(() => {
-    if (!open || dataLoadComplete) return;
+    if (!open || dataLoadComplete || isModsPage) return;
     setLoadingData(true);
     void loadArchives({ silent: true }).finally(() => setLoadingData(false));
-  }, [open, dataLoadComplete, loadArchives]);
+  }, [open, dataLoadComplete, isModsPage, loadArchives]);
+
+  // Nexus results are read from the shared store; make sure it is warm when the capsule opens.
+  useEffect(() => {
+    if (!open || !isModsPage) return;
+    void useNexusStore.getState().initialize();
+  }, [open, isModsPage]);
+
+  // Leaving the mods page must not leave a stale filter on the grid.
+  useEffect(() => {
+    if (!isModsPage) setNexusQuery("");
+  }, [isModsPage, setNexusQuery]);
 
   // Facet pass and token pass are separate memos: typing no longer re-filters the whole list,
   // and changing a filter never re-runs the previous query against stale facets.
@@ -858,11 +974,25 @@ export default function TitleBarSearch() {
     [facetMatched, query, locale],
   );
 
-  const selectedIndex = results.length === 0 ? -1 : Math.min(activeIndex, results.length - 1);
-  const showSkeleton = loadingData && results.length === 0;
+  // Mods page: same capsule, Nexus rows. Empty query lists the most downloaded mods.
+  const modResults = useMemo(() => {
+    if (!isModsPage) return [];
+    const list = nexusCatalog?.mods ?? [];
+    const needle = query.trim().toLowerCase();
+    const filtered = needle
+      ? list.filter(
+          (mod) => mod.name.toLowerCase().includes(needle) || (mod.author ?? "").toLowerCase().includes(needle),
+        )
+      : list;
+    return filtered.slice(0, MAX_RESULTS);
+  }, [isModsPage, nexusCatalog, query]);
+
+  const resultCount = isModsPage ? modResults.length : results.length;
+  const selectedIndex = resultCount === 0 ? -1 : Math.min(activeIndex, resultCount - 1);
+  const showSkeleton = isModsPage ? nexusLoading && !nexusCatalog : loadingData && results.length === 0;
 
   // Original height formula for results; compact fixed height only while the filter panel is shown.
-  const itemCount = showSkeleton ? MAX_RESULTS : results.length;
+  const itemCount = showSkeleton ? MAX_RESULTS : resultCount;
   const openCardHeight = filterMode
     ? ROW_HEIGHT + FILTER_PANEL_HEIGHT
     : itemCount === 0
@@ -890,6 +1020,14 @@ export default function TitleBarSearch() {
     [closeSearch, navigate],
   );
 
+  const openMod = useCallback(
+    (mod: NexusMod) => {
+      closeSearch();
+      void openUrl(mod.page_url).catch(() => notify.error(t("mods.nexus.error")));
+    },
+    [closeSearch, t],
+  );
+
   const handleInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.nativeEvent.isComposing) return;
 
@@ -901,15 +1039,21 @@ export default function TitleBarSearch() {
     } else if (event.key === "ArrowDown") {
       if (filterMode) return;
       event.preventDefault();
-      if (results.length > 0) setActiveIndex((index) => (index + 1) % results.length);
+      if (resultCount > 0) setActiveIndex((index) => (index + 1) % resultCount);
     } else if (event.key === "ArrowUp") {
       if (filterMode) return;
       event.preventDefault();
-      if (results.length > 0) setActiveIndex((index) => (index - 1 + results.length) % results.length);
+      if (resultCount > 0) setActiveIndex((index) => (index - 1 + resultCount) % resultCount);
     } else if (event.key === "Enter") {
       if (filterMode) {
         event.preventDefault();
         exitFilterMode();
+      } else if (isModsPage) {
+        const mod = modResults[selectedIndex];
+        if (mod) {
+          event.preventDefault();
+          openMod(mod);
+        }
       } else if (selectedIndex >= 0 && results[selectedIndex]) {
         event.preventDefault();
         openArchive(results[selectedIndex]);
@@ -1010,7 +1154,7 @@ export default function TitleBarSearch() {
                 open ? "text-primary" : "text-fg-tertiary",
               )}
             />
-            {!open && activeFilterCount > 0 && (
+            {!open && !isModsPage && activeFilterCount > 0 && (
               <span
                 aria-hidden="true"
                 className="absolute -top-0.5 -right-0.5 h-1.5 w-1.5 rounded-full bg-primary ring-2 ring-elevated"
@@ -1026,9 +1170,13 @@ export default function TitleBarSearch() {
             aria-controls="titlebar-search-listbox"
             aria-autocomplete="list"
             aria-activedescendant={
-              open && selectedIndex >= 0 ? `titlebar-search-option-${results[selectedIndex].id}` : undefined
+              open && selectedIndex >= 0
+                ? isModsPage
+                  ? `titlebar-search-mod-${modResults[selectedIndex]?.mod_id}`
+                  : `titlebar-search-option-${results[selectedIndex].id}`
+                : undefined
             }
-            aria-label={t("titlebar.searchPlaceholder")}
+            aria-label={isModsPage ? t("titlebar.searchMods") : t("titlebar.searchPlaceholder")}
             value={query}
             readOnly={!open}
             onFocus={() => {
@@ -1039,10 +1187,11 @@ export default function TitleBarSearch() {
             }}
             onChange={(e) => {
               setQuery(e.target.value);
+              if (isModsPage) setNexusQuery(e.target.value);
               setActiveIndex(0);
             }}
             onKeyDown={handleInputKeyDown}
-            placeholder={t("titlebar.searchPlaceholder")}
+            placeholder={isModsPage ? t("titlebar.searchMods") : t("titlebar.searchPlaceholder")}
             spellCheck={false}
             autoComplete="off"
             className={cn(
@@ -1102,7 +1251,7 @@ export default function TitleBarSearch() {
                     </div>
                   ))}
                 </div>
-              ) : results.length === 0 ? (
+              ) : resultCount === 0 ? (
                 <div className="p-2">
                   <div
                     style={{ height: EMPTY_INNER_HEIGHT }}
@@ -1112,8 +1261,26 @@ export default function TitleBarSearch() {
                       <SidebarGlyph name="search" strokeWidth={1.6} className="h-5 w-5 opacity-70" />
                       <span className="absolute h-[1.5px] w-5 rotate-45 rounded-full bg-fg-tertiary" />
                     </span>
-                    <p className="text-[12px] text-fg-secondary">{t("archiveSearch.noResults")}</p>
+                    <p className="text-[12px] text-fg-secondary">
+                      {isModsPage ? t("mods.nexus.empty") : t("archiveSearch.noResults")}
+                    </p>
                   </div>
+                </div>
+              ) : isModsPage ? (
+                <div ref={listboxRef} id="titlebar-search-listbox" role="listbox" className="space-y-2 p-2">
+                  {modResults.map((mod, index) => (
+                    <ModResultRow
+                      key={mod.mod_id}
+                      mod={mod}
+                      index={index}
+                      query={query}
+                      active={index === selectedIndex}
+                      animateIn={!skipRowAnim}
+                      delay={index * 20}
+                      onHover={setActiveIndex}
+                      onOpen={openMod}
+                    />
+                  ))}
                 </div>
               ) : (
                 <div ref={listboxRef} id="titlebar-search-listbox" role="listbox" className="space-y-2 p-2">
@@ -1150,6 +1317,7 @@ export default function TitleBarSearch() {
               onClick={(e) => {
                 e.stopPropagation();
                 setQuery("");
+                if (isModsPage) setNexusQuery("");
                 setActiveIndex(0);
                 inputRef.current?.focus({ preventScroll: true });
               }}
@@ -1171,39 +1339,42 @@ export default function TitleBarSearch() {
             </kbd>
           ) : null}
 
-          <button
-            type="button"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={(e) => {
-              e.stopPropagation();
-              if (!openRef.current) {
-                // Closed → open straight into the filter view (never results first).
-                openFilterPanel();
-              } else if (filterMode) {
-                exitFilterMode();
-              } else {
-                setSkipRowAnim(true);
-                setFilterMode(true);
-              }
-              inputRef.current?.focus({ preventScroll: true });
-            }}
-            aria-label={t("archiveSearch.filter")}
-            aria-expanded={open && filterMode}
-            title={t("archiveSearch.filter")}
-            className={cn(
-              "relative flex h-5 w-5 shrink-0 items-center justify-center rounded-control pointer-events-auto transition-colors duration-150",
-              filterMode || activeFilterCount > 0
-                ? "bg-primary/[0.12] text-primary"
-                : "text-fg-tertiary hover:bg-fg/[0.07] hover:text-fg",
-            )}
-          >
-            <InlineIcon kind="filter" className="h-3.5 w-3.5" />
-            {activeFilterCount > 0 && (
-              <span className="absolute -top-1 -right-1 flex h-3 min-w-3 items-center justify-center rounded-full bg-primary px-0.5 text-[8px] leading-none font-semibold text-white">
-                {activeFilterCount}
-              </span>
-            )}
-          </button>
+          {/* Mods have no archive facets, so the filter entry point is archive-only. */}
+          {!isModsPage && (
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (!openRef.current) {
+                  // Closed → open straight into the filter view (never results first).
+                  openFilterPanel();
+                } else if (filterMode) {
+                  exitFilterMode();
+                } else {
+                  setSkipRowAnim(true);
+                  setFilterMode(true);
+                }
+                inputRef.current?.focus({ preventScroll: true });
+              }}
+              aria-label={t("archiveSearch.filter")}
+              aria-expanded={open && filterMode}
+              title={t("archiveSearch.filter")}
+              className={cn(
+                "relative flex h-5 w-5 shrink-0 items-center justify-center rounded-control pointer-events-auto transition-colors duration-150",
+                filterMode || activeFilterCount > 0
+                  ? "bg-primary/[0.12] text-primary"
+                  : "text-fg-tertiary hover:bg-fg/[0.07] hover:text-fg",
+              )}
+            >
+              <InlineIcon kind="filter" className="h-3.5 w-3.5" />
+              {activeFilterCount > 0 && (
+                <span className="absolute -top-1 -right-1 flex h-3 min-w-3 items-center justify-center rounded-full bg-primary px-0.5 text-[8px] leading-none font-semibold text-white">
+                  {activeFilterCount}
+                </span>
+              )}
+            </button>
+          )}
         </div>
       </div>
     </>

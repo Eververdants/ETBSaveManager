@@ -57,6 +57,48 @@ export interface NexusKeyStatus {
   message: string | null;
 }
 
+export interface NexusRequirement {
+  mod_id: number;
+  name: string;
+  external: boolean;
+  url: string | null;
+}
+
+export interface NexusFileEntry {
+  name: string;
+  version: string;
+  category: string;
+  /** KB, as the API reports it. */
+  size_kb: number;
+  uploaded_ts: number;
+  downloads: number;
+}
+
+/** Everything the mod page needs; one backend request, cached per mod for 24h. */
+export interface NexusModDetail {
+  mod_id: number;
+  name: string;
+  author: string | null;
+  version: string | null;
+  summary: string | null;
+  /** Raw Nexus BBCode. */
+  description: string;
+  file_size_kb: number | null;
+  status: string | null;
+  downloads: number;
+  endorsements: number;
+  created_at: string | null;
+  updated_at: string | null;
+  updated_ts: number;
+  cover_url: string | null;
+  category: string | null;
+  tags: string[];
+  requirements: NexusRequirement[];
+  files: NexusFileEntry[];
+  page_url: string;
+  cached: boolean;
+}
+
 export const nexusService = {
   keyStatus(): Promise<NexusKeyStatus> {
     return invoke("nexus_key_status");
@@ -73,6 +115,11 @@ export const nexusService = {
   /** force=true asks for a refresh; the backend enforces the 60s cooldown. */
   catalog(force = false): Promise<NexusCatalog> {
     return invoke("nexus_catalog", { force });
+  },
+
+  /** Long description, file list and dependencies for one mod (cached 24h). */
+  modDetail(modId: number): Promise<NexusModDetail> {
+    return invoke("nexus_mod_detail", { modId });
   },
 };
 

@@ -78,7 +78,8 @@ pub fn run() {
             nexus::nexus_key_status,
             nexus::nexus_save_key,
             nexus::nexus_clear_key,
-            nexus::nexus_catalog
+            nexus::nexus_catalog,
+            nexus::nexus_mod_detail
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

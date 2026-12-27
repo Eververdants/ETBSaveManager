@@ -709,6 +709,427 @@ pub async fn nexus_catalog(app: AppHandle, force: bool) -> AppResult<NexusCatalo
     }
 }
 
+// ---------------------------------------------------------------------------
+// Per-mod detail page
+// ---------------------------------------------------------------------------
+//
+// The grid only needs the catalogue row; opening one mod wants the long bits:
+// the BBCode description, the file list and the dependency list. That is one
+// `mod` + one `modFiles` root field in a single HTTP request, cached per mod on
+// disk for 24h so revisiting a page costs nothing.
+
+/// `mod()` and `modFiles()` both require the numeric game id; it never changes,
+/// so it is resolved once per process.
+const GAME_ID_QUERY: &str = r#"query { game(domainName: "escapethebackrooms") { id } }"#;
+
+static GAME_ID: Mutex<Option<i64>> = Mutex::new(None);
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct NexusRequirement {
+    pub mod_id: i64,
+    pub name: String,
+    pub external: bool,
+    pub url: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct NexusFileEntry {
+    pub name: String,
+    pub version: String,
+    pub category: String,
+    /// KB, as the API reports it.
+    pub size_kb: i64,
+    pub uploaded_ts: i64,
+    pub downloads: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct NexusModDetail {
+    pub mod_id: i64,
+    pub name: String,
+    pub author: Option<String>,
+    pub version: Option<String>,
+    pub summary: Option<String>,
+    /// Raw Nexus BBCode; the webview renders it (see utils/nexusBbcode.ts).
+    #[serde(default)]
+    pub description: String,
+    pub file_size_kb: Option<i64>,
+    pub status: Option<String>,
+    pub downloads: i64,
+    pub endorsements: i64,
+    pub created_at: Option<String>,
+    pub updated_at: Option<String>,
+    pub updated_ts: i64,
+    pub cover_url: Option<String>,
+    pub category: Option<String>,
+    #[serde(default)]
+    pub tags: Vec<String>,
+    #[serde(default)]
+    pub requirements: Vec<NexusRequirement>,
+    #[serde(default)]
+    pub files: Vec<NexusFileEntry>,
+    pub page_url: String,
+    /// True when this came from the on-disk per-mod cache.
+    #[serde(default)]
+    pub cached: bool,
+}
+
+#[derive(Debug, Deserialize)]
+struct GameEnvelope {
+    data: Option<GameData>,
+    #[serde(default)]
+    errors: Vec<GqlError>,
+}
+
+#[derive(Debug, Deserialize)]
+struct GameData {
+    game: Option<RawGame>,
+}
+
+#[derive(Debug, Deserialize)]
+struct RawGame {
+    /// GraphQL ID: may arrive as a number or a string.
+    id: serde_json::Value,
+}
+
+#[derive(Debug, Deserialize)]
+struct DetailEnvelope {
+    data: Option<DetailData>,
+    #[serde(default)]
+    errors: Vec<GqlError>,
+}
+
+#[derive(Debug, Deserialize)]
+struct DetailData {
+    #[serde(rename = "mod")]
+    detail: Option<RawDetail>,
+    #[serde(rename = "modFiles", default)]
+    files: Vec<RawFileEntry>,
+}
+
+#[derive(Debug, Deserialize)]
+struct RawDetail {
+    #[serde(rename = "modId")]
+    mod_id: i64,
+    name: String,
+    author: Option<String>,
+    version: Option<String>,
+    summary: Option<String>,
+    #[serde(default)]
+    description: String,
+    #[serde(rename = "fileSize")]
+    file_size: Option<i64>,
+    status: Option<String>,
+    #[serde(default)]
+    downloads: i64,
+    #[serde(default)]
+    endorsements: i64,
+    #[serde(rename = "createdAt")]
+    created_at: Option<String>,
+    #[serde(rename = "updatedAt")]
+    updated_at: Option<String>,
+    #[serde(rename = "thumbnailUrl")]
+    thumbnail_url: Option<String>,
+    #[serde(rename = "thumbnailLargeUrl")]
+    thumbnail_large_url: Option<String>,
+    #[serde(rename = "modCategory")]
+    mod_category: Option<RawCategory>,
+    #[serde(default)]
+    tags: Vec<RawTag>,
+    #[serde(rename = "modRequirements")]
+    requirements: Option<RawRequirements>,
+}
+
+#[derive(Debug, Deserialize)]
+struct RawCategory {
+    name: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct RawRequirements {
+    #[serde(rename = "nexusRequirements")]
+    nexus: Option<RawRequirementPage>,
+}
+
+#[derive(Debug, Deserialize)]
+struct RawRequirementPage {
+    #[serde(default)]
+    nodes: Vec<RawRequirement>,
+}
+
+#[derive(Debug, Deserialize)]
+struct RawRequirement {
+    #[serde(rename = "modId")]
+    mod_id: serde_json::Value,
+    #[serde(rename = "modName")]
+    mod_name: String,
+    #[serde(default)]
+    url: Option<String>,
+    #[serde(rename = "externalRequirement", default)]
+    external: bool,
+}
+
+#[derive(Debug, Deserialize)]
+struct RawFileEntry {
+    name: String,
+    #[serde(default)]
+    version: String,
+    #[serde(default)]
+    category: String,
+    #[serde(default)]
+    size: i64,
+    #[serde(default)]
+    date: i64,
+    #[serde(rename = "totalDownloads", default)]
+    downloads: i64,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+struct DetailCache {
+    version: u32,
+    fetched_at: i64,
+    detail: NexusModDetail,
+}
+
+const DETAIL_CACHE_VERSION: u32 = 1;
+
+fn value_as_i64(value: &serde_json::Value) -> i64 {
+    value
+        .as_i64()
+        .or_else(|| value.as_str().and_then(|text| text.parse::<i64>().ok()))
+        .unwrap_or_default()
+}
+
+fn detail_path(app: &AppHandle, mod_id: i64) -> AppResult<PathBuf> {
+    Ok(data_dir(app)?.join(format!("nexus-mod-{mod_id}.json")))
+}
+
+fn read_detail_cache(path: &std::path::Path, now: i64) -> Option<NexusModDetail> {
+    let text = fs::read_to_string(path).ok()?;
+    let parsed: DetailCache = serde_json::from_str(&text).ok()?;
+    if parsed.version != DETAIL_CACHE_VERSION || now - parsed.fetched_at >= CACHE_TTL_SECS {
+        return None;
+    }
+    Some(parsed.detail)
+}
+
+fn write_detail_cache(path: &std::path::Path, detail: &NexusModDetail) -> AppResult<()> {
+    let payload = DetailCache {
+        version: DETAIL_CACHE_VERSION,
+        fetched_at: now_ts(),
+        detail: detail.clone(),
+    };
+    let json = serde_json::to_string(&payload).map_err(|e| AppError::Parse(e.to_string()))?;
+    fs::write(path, json).map_err(|e| AppError::Io(e.to_string()))
+}
+
+fn detail_query(mod_id: i64, game_id: i64) -> String {
+    format!(
+        r#"
+query Detail {{
+  mod(modId: {mod_id}, gameId: {game_id}) {{
+    modId name author version summary description fileSize status
+    downloads endorsements createdAt updatedAt thumbnailUrl thumbnailLargeUrl
+    modCategory {{ name }}
+    tags {{ name }}
+    modRequirements {{
+      nexusRequirements {{
+        nodes {{ modId modName url externalRequirement }}
+      }}
+    }}
+  }}
+  modFiles(modId: {mod_id}, gameId: {game_id}) {{
+    name version category size date totalDownloads
+  }}
+}}
+"#
+    )
+}
+
+/// Resolve (and memoize) the numeric game id. Returns the number of requests spent.
+fn resolve_game_id(http: &reqwest::blocking::Client, api_key: &str) -> Result<(i64, i64), AppError> {
+    if let Ok(guard) = GAME_ID.lock() {
+        if let Some(id) = *guard {
+            return Ok((id, 0));
+        }
+    }
+
+    let resp = http
+        .post(GRAPHQL_URL)
+        .header("apikey", api_key)
+        .header("Accept", "application/json")
+        .json(&json!({ "query": GAME_ID_QUERY }))
+        .send()
+        .map_err(|_| AppError::Validation("nexus-offline".into()))?;
+
+    if !resp.status().is_success() {
+        return Err(classify_status(resp.status()));
+    }
+
+    let envelope: GameEnvelope = resp
+        .json()
+        .map_err(|_| AppError::General("nexus-api: malformed game response".into()))?;
+    if let Some(first) = envelope.errors.first() {
+        return Err(AppError::General(format!("nexus-api: {}", first.message)));
+    }
+
+    let id = envelope
+        .data
+        .and_then(|data| data.game)
+        .map(|game| value_as_i64(&game.id))
+        .filter(|id| *id > 0)
+        .ok_or_else(|| AppError::General("nexus-api: unknown game".into()))?;
+
+    if let Ok(mut guard) = GAME_ID.lock() {
+        *guard = Some(id);
+    }
+    Ok((id, 1))
+}
+
+fn fetch_detail(api_key: &str, mod_id: i64) -> Result<(NexusModDetail, i64), AppError> {
+    let http = client()?;
+    let (game_id, mut requests) = resolve_game_id(&http, api_key)?;
+
+    let resp = http
+        .post(GRAPHQL_URL)
+        .header("apikey", api_key)
+        .header("Accept", "application/json")
+        .json(&json!({ "query": detail_query(mod_id, game_id) }))
+        .send()
+        .map_err(|_| AppError::Validation("nexus-offline".into()))?;
+
+    requests += 1;
+
+    if !resp.status().is_success() {
+        return Err(classify_status(resp.status()));
+    }
+
+    let envelope: DetailEnvelope = resp
+        .json()
+        .map_err(|_| AppError::General("nexus-api: malformed detail response".into()))?;
+    if let Some(first) = envelope.errors.first() {
+        return Err(AppError::General(format!("nexus-api: {}", first.message)));
+    }
+
+    let data = envelope
+        .data
+        .ok_or_else(|| AppError::General("nexus-api: empty payload".into()))?;
+    let raw = data
+        .detail
+        .ok_or_else(|| AppError::General("nexus-api: mod not found".into()))?;
+
+    let updated_ts = raw
+        .updated_at
+        .as_deref()
+        .map(parse_ts)
+        .unwrap_or_default();
+
+    let requirements = raw
+        .requirements
+        .and_then(|req| req.nexus)
+        .map(|page| {
+            page.nodes
+                .into_iter()
+                .map(|node| NexusRequirement {
+                    mod_id: value_as_i64(&node.mod_id),
+                    name: node.mod_name,
+                    external: node.external,
+                    url: node.url.filter(|url| !url.is_empty()),
+                })
+                .collect::<Vec<_>>()
+        })
+        .unwrap_or_default();
+
+    let mut files = data
+        .files
+        .into_iter()
+        .map(|file| NexusFileEntry {
+            name: file.name,
+            version: file.version,
+            category: file.category,
+            size_kb: file.size,
+            uploaded_ts: file.date,
+            downloads: file.downloads,
+        })
+        .collect::<Vec<_>>();
+    // Newest first: the main file of an actively maintained mod should be on top.
+    files.sort_by(|a, b| b.uploaded_ts.cmp(&a.uploaded_ts));
+
+    let detail = NexusModDetail {
+        mod_id: raw.mod_id,
+        name: raw.name,
+        author: raw.author,
+        version: raw.version,
+        summary: raw.summary,
+        description: raw.description,
+        file_size_kb: raw.file_size,
+        status: raw.status,
+        downloads: raw.downloads,
+        endorsements: raw.endorsements,
+        created_at: raw.created_at,
+        updated_at: raw.updated_at,
+        updated_ts,
+        cover_url: raw.thumbnail_large_url.or(raw.thumbnail_url),
+        category: raw.mod_category.map(|category| category.name),
+        tags: raw.tags.into_iter().map(|tag| tag.name).collect(),
+        requirements,
+        files,
+        page_url: format!("https://www.nexusmods.com/{}/mods/{}", GAME_DOMAIN, raw.mod_id),
+        cached: false,
+    };
+
+    Ok((detail, requests))
+}
+
+#[tauri::command]
+pub async fn nexus_mod_detail(app: AppHandle, mod_id: i64) -> AppResult<NexusModDetail> {
+    let key = read_key(&app)?
+        .ok_or_else(|| AppError::Validation("nexus-invalid-key".into()))?;
+    let path = detail_path(&app, mod_id)?;
+    let now = now_ts();
+
+    if let Some(mut cached) = read_detail_cache(&path, now) {
+        cached.cached = true;
+        return Ok(cached);
+    }
+
+    let mut cache = read_cache(&app)?;
+    if let Some(remaining) = cache.quota.as_ref().and_then(|quota| quota.daily_remaining) {
+        if remaining <= DAILY_SAFETY_FLOOR {
+            return Err(AppError::Validation("nexus-quota-low".into()));
+        }
+    }
+
+    let _guard = FETCH_GUARD.lock().await;
+
+    // Another window may have fetched this mod while we waited for the lock.
+    if let Some(mut cached) = read_detail_cache(&path, now_ts()) {
+        cached.cached = true;
+        return Ok(cached);
+    }
+
+    let fetched = tauri::async_runtime::spawn_blocking({
+        let key = key.clone();
+        move || fetch_detail(&key, mod_id)
+    })
+    .await
+    .map_err(|e| AppError::General(format!("nexus-join: {e}")))?;
+
+    match fetched {
+        Ok((detail, requests)) => {
+            count_request(&mut cache, requests);
+            let _ = write_cache(&app, &cache);
+            write_detail_cache(&path, &detail)?;
+            Ok(detail)
+        }
+        Err(err) => {
+            count_request(&mut cache, 1);
+            let _ = write_cache(&app, &cache);
+            Err(err)
+        }
+    }
+}
+
 fn key_hint(key: &str) -> Option<String> {
     let trimmed = key.trim();
     let tail: String = trimmed

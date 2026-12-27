@@ -81,7 +81,8 @@ Nexus 的 `category` 对这个游戏只有一个值（Miscellaneous），当筛�
   `z-10`）。外部打开只由模组页的「前往 Nexus 下载」触发。
 - **每个模组有自己的页面**（`/mods/:modId`，`src/views/ModDetail.tsx`）：左上返回、标题与作者/版本/相对更新、收藏与
   前往 Nexus；顶部封面保留原比例（`object-contain`，背后垫一张压暗的铺满副本填满留白，不裁切封面上的字）；下面是正文
-  （Nexus BBCode 渲染）与右侧信息栏（版本、大小、下载、点赞、发布/更新、前置模组、文件列表）。前置模组若在本库里，
+  （Nexus BBCode 渲染）、文件表（文件名 / 版本 / 大小 / 上传日期，Nexus 标为 MAIN 的置顶并标「本体」）与右侧信息栏
+  （版本、下载、点赞、发布/更新、前置模组）。前置模组若在本库里，
   点击直接进它的页面；标签可点，回到网格并按该标签筛选。
 - **详情数据一次请求、按模组落盘**：`mod(modId, gameId)` 与 `modFiles(modId, gameId)` 放在同一个 GraphQL 文档里（一次 HTTP），
   结果写到 `nexus-mod-<id>.json` 缓存 24h，重复进入不耗额度；`gameId` 每进程解析一次并记忆。失败仍按

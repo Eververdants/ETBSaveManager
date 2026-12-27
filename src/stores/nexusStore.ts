@@ -112,7 +112,7 @@ export const useNexusStore = create<NexusState>((set, get) => ({
       query: "",
       tag: null,
       favoritesOnly: false,
-          failed: false,
+      failed: false,
       loading: false,
     });
   },

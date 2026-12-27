@@ -48,15 +48,19 @@
       "back": "Back",
       "about": "About",
       "version": "Version",
+      "size": "Size",
       "downloads": "Downloads",
       "endorsements": "Endorsements",
       "published": "Published",
       "updated": "Updated",
       "requires": "Requires",
-      "mainFile": "Main file",
+      "files": "Files",
+      "fileName": "File",
+      "mainFile": "Main",
       "uploaded": "Uploaded",
       "retry": "Retry"
-    },    "tags": {
+    },
+    "tags": {
       "gameplay": "Gameplay",
       "qualityOfLife": "Quality of Life",
       "aiGenerated": "AI-Generated Content",

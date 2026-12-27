@@ -100,15 +100,12 @@ export function renderNexusBbcode(raw: string): string {
     return src ? keep(`<img src="${src}" alt="" loading="lazy" decoding="async" />`) : "";
   });
 
-  text = text.replace(
-    /<a\s[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi,
-    (_, url: string, label: string) => {
-      const href = safeUrl(url);
-      const inner = escapeHtml(decodeEntities(label.replace(/<[^>]+>/g, "").trim())) || href || "";
-      if (!href) return inner;
-      return keep(`<a href="${href}" target="_blank" rel="noreferrer noopener">${inner}</a>`);
-    },
-  );
+  text = text.replace(/<a\s[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi, (_, url: string, label: string) => {
+    const href = safeUrl(url);
+    const inner = escapeHtml(decodeEntities(label.replace(/<[^>]+>/g, "").trim())) || href || "";
+    if (!href) return inner;
+    return keep(`<a href="${href}" target="_blank" rel="noreferrer noopener">${inner}</a>`);
+  });
 
   text = text.replace(/\[img(?:=[^\]]*)?\]([\s\S]*?)\[\/img\]/gi, (_, url: string) => {
     const src = safeUrl(url);

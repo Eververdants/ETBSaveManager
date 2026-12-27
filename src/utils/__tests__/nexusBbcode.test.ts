@@ -45,9 +45,7 @@ describe("renderNexusBbcode", () => {
   });
 
   it("drops font faces, named colours survive, [/*] closes items", () => {
-    const html = renderNexusBbcode(
-      "[font=Arial][color=red]red text[/color][/font][list][*]one[/*][*]two[/list]",
-    );
+    const html = renderNexusBbcode("[font=Arial][color=red]red text[/color][/font][list][*]one[/*][*]two[/list]");
     expect(html).toContain("red text");
     expect(html).not.toContain("[font");
     expect(html).toContain('style="color:red"');

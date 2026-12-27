@@ -233,6 +233,14 @@ pub async fn nexus_open_download_window(
         .map_err(|_| AppError::General("nexus-download-window: cancelled".into()))?
 }
 
+/// Persistent WebView2 profile for the Nexus download window.
+fn download_data_dir(app: &AppHandle) -> Option<PathBuf> {
+    app.path()
+        .app_local_data_dir()
+        .ok()
+        .map(|dir| dir.join("nexus-webview"))
+}
+
 fn open_download_window_inner(
     app: &AppHandle,
     manager: &DownloadManager,
@@ -282,11 +290,17 @@ fn open_download_window_inner(
         .first()
         .and_then(|window| window.additional_browser_args.clone());
 
+    // WebView2's default profile is tied to the executable location, which can
+    // be read-only or replaced on update. Keep the Nexus login in a writable,
+    // persistent profile under the app's local data so cookies survive restarts.
+    let data_dir = download_data_dir(app).filter(|dir| fs::create_dir_all(dir).is_ok());
+
     let mut builder = WebviewWindowBuilder::new(app, WINDOW_LABEL, WebviewUrl::External(parsed))
         .title(title)
         .inner_size(1100.0, 820.0)
         .min_inner_size(880.0, 600.0)
         .center()
+        .incognito(false)
         .on_navigation(move |url| {
             if url.scheme() != "nxm" {
                 return true;
@@ -409,6 +423,9 @@ fn open_download_window_inner(
 
     if let Some(args) = browser_args {
         builder = builder.additional_browser_args(&args);
+    }
+    if let Some(dir) = data_dir {
+        builder = builder.data_directory(dir);
     }
 
     let window = builder

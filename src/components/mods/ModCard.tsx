@@ -7,7 +7,7 @@ import { nexusTagLabel } from "@/utils/nexusTags";
 import { cn } from "@/lib/utils";
 import Icon from "@/components/ui/Icon";
 
-function CoverPlaceholder({ name }: { name: string }) {
+export function CoverPlaceholder({ name }: { name: string }) {
   const clean = name.replace(/[^\p{L}\p{N} ]/gu, " ").trim();
   const words = clean.split(/\s+/).filter(Boolean);
   const monogram = (words.length > 1 ? words[0][0] + words[1][0] : clean.slice(0, 2) || "M").toUpperCase();

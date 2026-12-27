@@ -25,7 +25,7 @@ use tauri::{AppHandle, Manager};
 
 use crate::error::{AppError, AppResult};
 
-const GAME_DOMAIN: &str = "escapethebackrooms";
+pub(crate) const GAME_DOMAIN: &str = "escapethebackrooms";
 const GAME_URL: &str = "https://www.nexusmods.com/escapethebackrooms";
 const GRAPHQL_URL: &str = "https://api.nexusmods.com/v2/graphql";
 const VALIDATE_URL: &str = "https://api.nexusmods.com/v1/users/validate.json";
@@ -238,7 +238,7 @@ fn data_dir(app: &AppHandle) -> AppResult<PathBuf> {
     Ok(dir)
 }
 
-fn read_key(app: &AppHandle) -> AppResult<Option<String>> {
+pub(crate) fn read_key(app: &AppHandle) -> AppResult<Option<String>> {
     let path = data_dir(app)?.join(KEY_FILE);
     if !path.exists() {
         return Ok(None);

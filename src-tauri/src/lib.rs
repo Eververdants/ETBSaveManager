@@ -8,6 +8,7 @@ mod gpu_settings;
 pub mod mods;
 pub mod new_save;
 pub mod nexus;
+pub mod nexus_download;
 pub mod player_data;
 mod save_batch;
 
@@ -41,6 +42,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_fs::init())
+        .manage(nexus_download::DownloadManager::default())
         .invoke_handler(tauri::generate_handler![
             save_loader::load_all_saves,
             save_loader::load_save_metadata,
@@ -79,7 +81,11 @@ pub fn run() {
             nexus::nexus_save_key,
             nexus::nexus_clear_key,
             nexus::nexus_catalog,
-            nexus::nexus_mod_detail
+            nexus::nexus_mod_detail,
+            nexus_download::nexus_download_file,
+            nexus_download::nexus_cancel_download,
+            nexus_download::nexus_open_download_window,
+            nexus_download::nexus_downloads_dir
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

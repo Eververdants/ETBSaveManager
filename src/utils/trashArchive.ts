@@ -151,7 +151,7 @@ export async function deleteTrashItems(
   let processed = 0;
 
   for (const item of targets) {
-    let deleted = false;
+    let deleted: boolean;
     try {
       deleted = (await deleteFn(item.originalPath)).success;
     } catch {

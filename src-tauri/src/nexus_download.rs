@@ -403,8 +403,17 @@ fn open_download_window_inner(
         })
         .on_download(move |_webview, event| match event {
             DownloadEvent::Requested { url, destination } => {
+                diag(
+                    &download_app,
+                    format!(
+                        "webview download requested: {} dest={}",
+                        redact_url(&url),
+                        destination.display()
+                    ),
+                );
                 let context = download_manager.active();
                 let Some(context) = context else {
+                    diag(&download_app, "webview download: no active context");
                     return false;
                 };
                 let file_name = url
@@ -418,6 +427,7 @@ fn open_download_window_inner(
                     return false;
                 };
                 let path = unique_path(root.join(folder), &name);
+                diag(&download_app, format!("webview download target: {}", path.display()));
                 if let Some(parent) = path.parent() {
                     let _ = fs::create_dir_all(parent);
                 }
@@ -451,7 +461,14 @@ fn open_download_window_inner(
                 true
             }
             DownloadEvent::Finished { path, success, .. } => {
+                diag(
+                    &download_app,
+                    format!("webview download finished: success={success} path={path:?}"),
+                );
                 let job = path.as_deref().and_then(|path| download_inner.take_webview_by_path(path));
+                if job.is_none() {
+                    diag(&download_app, "webview download: no matching job");
+                }
                 if let Some(job) = job {
                     let size = path
                         .as_deref()

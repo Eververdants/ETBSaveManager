@@ -10,10 +10,10 @@ import {
 } from "@/utils/springMotion";
 import { MOTION_SPRING } from "@/utils/motion";
 
-export interface CardMotionRefs {
+export interface CardMotionRefs<TMedia extends HTMLElement = HTMLImageElement> {
   rootRef: RefObject<HTMLElement | null>;
   tiltRef: RefObject<HTMLDivElement | null>;
-  imageRef: RefObject<HTMLImageElement | null>;
+  imageRef: RefObject<TMedia | null>;
   sheenRef: RefObject<HTMLDivElement | null>;
 }
 
@@ -41,10 +41,12 @@ export interface CardMotionHandlers {
  *     a 1000 Hz mouse cannot re-rasterise its gradient more than once a frame.
  * Every style write is also guarded by a value check, so steady frames do no work.
  */
-export function useCardSpringMotion(): CardMotionRefs & { handlers: CardMotionHandlers } {
+export function useCardSpringMotion<TMedia extends HTMLElement = HTMLImageElement>(): CardMotionRefs<TMedia> & {
+  handlers: CardMotionHandlers;
+} {
   const rootRef = useRef<HTMLElement>(null);
   const tiltRef = useRef<HTMLDivElement>(null);
-  const imageRef = useRef<HTMLImageElement>(null);
+  const imageRef = useRef<TMedia>(null);
   const sheenRef = useRef<HTMLDivElement>(null);
 
   const stateRef = useRef<{

@@ -124,7 +124,7 @@ export default function Mods() {
         aria-haspopup="dialog"
         title={gameRoot || t("mods.gamePath.title")}
         className={cn(
-          "inline-flex h-8 max-w-44 shrink-0 items-center gap-1.5 rounded-control border bg-surface px-2.5 text-xs transition-colors duration-150",
+          "inline-flex h-8 max-w-44 shrink-0 items-center gap-2 rounded-control border bg-surface px-2 text-xs transition-colors duration-150",
           pathValid === false
             ? "border-danger/35 text-danger hover:bg-danger-soft"
             : "border-line text-fg-secondary hover:bg-fg/[0.04] hover:text-fg",
@@ -146,19 +146,19 @@ export default function Mods() {
       </button>
 
       <PopoverPanel open={menuOpen} className="w-80">
-        <div className="rounded-surface border border-fg/12 bg-elevated p-3 shadow-card-hover">
-          <div className="flex items-start gap-2.5 rounded-control bg-fg/[0.035] p-2.5">
-            <Icon icon={Folder} className="mt-0.5 h-4 w-4 shrink-0 text-fg-tertiary" />
+        <div className="rounded-surface border border-fg/12 bg-elevated p-2 shadow-card-hover">
+          <div className="flex items-start gap-2 rounded-control bg-fg/[0.035] p-2">
+            <Icon icon={Folder} className="h-4 w-4 shrink-0 text-fg-tertiary" />
             <p
-              className="line-clamp-2 min-w-0 flex-1 font-mono text-xs leading-5 break-all text-fg"
+              className="line-clamp-2 min-w-0 flex-1 font-mono text-xs leading-4 break-all text-fg"
               title={gameRoot || undefined}
             >
               {gameRoot || t("mods.gamePath.notSet")}
             </p>
-            {pathValid === true && <Icon icon={Check} className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ok" />}
+            {pathValid === true && <Icon icon={Check} className="h-4 w-4 shrink-0 text-ok" />}
           </div>
 
-          {pathErrorText && <p className="mt-2 px-0.5 text-xs leading-4 text-danger">{pathErrorText}</p>}
+          {pathErrorText && <p className="mt-2 text-xs leading-4 text-danger">{pathErrorText}</p>}
 
           <div className="mt-3 flex items-center justify-end gap-2">
             {gameRoot && pathValid === true && (
@@ -166,7 +166,7 @@ export default function Mods() {
                 type="button"
                 disabled={busy}
                 onClick={() => void openGameFolder()}
-                className="inline-flex h-8 items-center gap-1.5 rounded-control bg-fg/[0.06] px-2.5 text-xs font-medium text-fg transition-colors duration-150 hover:bg-fg/[0.1] disabled:opacity-40"
+                className="inline-flex h-8 items-center gap-1 rounded-control bg-fg/[0.06] px-2 text-xs font-medium text-fg transition-colors duration-150 hover:bg-fg/[0.1] disabled:opacity-40"
               >
                 <Icon icon={busy ? LoaderCircle : FolderOpen} className="h-3.5 w-3.5" spin={busy} />
                 {t("mods.gamePath.openFolder")}
@@ -175,7 +175,7 @@ export default function Mods() {
             <button
               type="button"
               onClick={() => void pickGameFolder()}
-              className="inline-flex h-8 items-center rounded-control bg-primary px-2.5 text-xs font-medium text-white transition-colors duration-150 hover:bg-primary-hover"
+              className="inline-flex h-8 items-center rounded-control bg-primary px-2 text-xs font-medium text-white transition-colors duration-150 hover:bg-primary-hover"
             >
               {t("mods.gamePath.choose")}
             </button>

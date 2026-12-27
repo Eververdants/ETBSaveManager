@@ -33,11 +33,13 @@ const QUICK_TAG_COUNT = 6;
 function SortTrack({ value, onChange }: { value: NexusSortMode; onChange: (mode: NexusSortMode) => void }) {
   const { t } = useI18n();
   return (
-    <div className="relative grid h-8 w-[136px] shrink-0 grid-cols-2 rounded-group bg-fg/[0.055] p-0.5" role="group">
+    // Track width is derived, not picked: 2 × 64 (thumb) + 2 × 4 (inset) = 136.
+    // The 4px inset is what keeps the nesting concentric — group 12 = control 8 + 4.
+    <div className="relative grid h-8 w-[136px] shrink-0 grid-cols-2 rounded-group bg-fg/[0.055] p-1" role="group">
       <span
         aria-hidden="true"
         className={cn(
-          "pointer-events-none absolute top-0.5 left-0.5 h-7 w-[66px] rounded-control bg-elevated shadow-sm transition-transform duration-200 ease-[cubic-bezier(0.32,0.72,0,1)]",
+          "pointer-events-none absolute top-1 left-1 h-6 w-16 rounded-control bg-elevated shadow-sm transition-transform duration-200 ease-[cubic-bezier(0.32,0.72,0,1)]",
           value === "downloads" ? "translate-x-0" : "translate-x-full",
         )}
       />
@@ -48,7 +50,7 @@ function SortTrack({ value, onChange }: { value: NexusSortMode; onChange: (mode:
           aria-pressed={value === mode}
           onClick={() => onChange(mode)}
           className={cn(
-            "relative z-10 h-7 rounded-control text-xs font-medium transition-colors duration-150",
+            "relative z-10 h-6 rounded-control text-xs font-medium transition-colors duration-150",
             value === mode ? "text-fg" : "text-fg-secondary hover:text-fg",
           )}
         >
@@ -209,7 +211,7 @@ export default function NexusLibrary({ pathControl }: { pathControl?: ReactNode 
     "flex h-8 w-8 shrink-0 items-center justify-center rounded-control text-fg-secondary transition-colors duration-150 hover:bg-fg/[0.06] hover:text-fg disabled:opacity-40";
   const tagButton = (active: boolean) =>
     cn(
-      "h-8 shrink-0 rounded-control px-2.5 text-xs font-medium transition-colors duration-150",
+      "h-8 shrink-0 rounded-control px-2 text-xs font-medium transition-colors duration-150",
       active ? "bg-fg/[0.09] text-fg" : "text-fg-secondary hover:bg-fg/[0.045] hover:text-fg",
     );
 
@@ -231,7 +233,7 @@ export default function NexusLibrary({ pathControl }: { pathControl?: ReactNode 
           <button
             type="button"
             onClick={() => void initialize()}
-            className="inline-flex h-8 items-center gap-1.5 rounded-control bg-fg/[0.06] px-3 text-xs font-medium text-fg transition-colors duration-150 hover:bg-fg/[0.1]"
+            className="inline-flex h-8 items-center gap-1 rounded-control bg-fg/[0.06] px-3 text-xs font-medium text-fg transition-colors duration-150 hover:bg-fg/[0.1]"
           >
             <Icon icon={RotateCw} className="h-3.5 w-3.5" />
             {t("mods.nexus.refresh")}
@@ -261,7 +263,7 @@ export default function NexusLibrary({ pathControl }: { pathControl?: ReactNode 
               type="button"
               disabled={!keyDraft.trim() || savingKey}
               onClick={() => void handleSaveKey()}
-              className="inline-flex h-9 shrink-0 items-center justify-center gap-1 rounded-control bg-primary px-3.5 text-xs font-medium text-white transition-colors duration-150 hover:bg-primary-hover disabled:opacity-40"
+              className="inline-flex h-9 shrink-0 items-center justify-center gap-1 rounded-control bg-primary px-4 text-xs font-medium text-white transition-colors duration-150 hover:bg-primary-hover disabled:opacity-40"
             >
               {savingKey && <Icon icon={LoaderCircle} className="h-3.5 w-3.5" spin />}
               {t("mods.nexus.save")}
@@ -283,11 +285,13 @@ export default function NexusLibrary({ pathControl }: { pathControl?: ReactNode 
         <>
           {/* Single compact toolbar: tags on the left, path/sort/favorites/refresh/key on the right.
               No page-level duplicate header (the titlebar already names the page). */}
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             {/* Only the tag chips scroll horizontally, and they keep their natural width so
                 "更多" sits directly after the last chip. The menu itself is a sibling of this
                 scroller, so opening it can neither be clipped nor scroll the strip. */}
-            <div className="search-scrollbar flex min-w-0 items-center gap-0.5 overflow-x-auto py-0.5">
+            {/* Negative margin cancels the padding, so the strip can carry the 4px a
+                focus ring needs (2px outline + 2px offset) without growing the row. */}
+            <div className="search-scrollbar -my-1 flex min-w-0 items-center gap-1 overflow-x-auto py-1">
               <button
                 type="button"
                 aria-pressed={tag === null}
@@ -323,7 +327,7 @@ export default function NexusLibrary({ pathControl }: { pathControl?: ReactNode 
                 aria-haspopup="listbox"
                 aria-expanded={moreOpen}
                 onClick={() => setMoreOpen((open) => !open)}
-                className={cn(tagButton(false), "inline-flex items-center gap-1 pr-2")}
+                className={cn(tagButton(false), "inline-flex items-center gap-1")}
               >
                 {t("mods.nexus.more")}
                 <Icon
@@ -335,7 +339,7 @@ export default function NexusLibrary({ pathControl }: { pathControl?: ReactNode 
               <PopoverPanel open={moreOpen} className="w-60" align="left">
                 <div
                   role="listbox"
-                  className="search-scrollbar max-h-72 overflow-y-auto overscroll-contain rounded-surface border border-fg/12 bg-elevated p-1 shadow-card-hover"
+                  className="search-scrollbar max-h-72 overflow-y-auto overscroll-contain rounded-surface border border-fg/12 bg-elevated p-2 shadow-card-hover"
                 >
                   {tagOptions.map((option) => {
                     const selected = tag === option.name;
@@ -355,7 +359,7 @@ export default function NexusLibrary({ pathControl }: { pathControl?: ReactNode 
                         )}
                       >
                         <span className="truncate">{nexusTagLabel(option.name, t)}</span>
-                        <span className="ml-auto shrink-0 text-[10px] tabular-nums text-fg-tertiary">
+                        <span className="ml-auto shrink-0 text-[11px] tabular-nums text-fg-tertiary">
                           {option.count}
                         </span>
                         <Icon icon={Check} className={cn("h-3 w-3 shrink-0", selected ? "opacity-100" : "opacity-0")} />
@@ -398,8 +402,8 @@ export default function NexusLibrary({ pathControl }: { pathControl?: ReactNode 
                     </button>
 
                     <PopoverPanel open={keyBar} className="w-80">
-                      <div className="rounded-surface border border-fg/12 bg-elevated p-3 shadow-card-hover">
-                        <p className="px-0.5 text-xs text-fg-tertiary">
+                      <div className="rounded-surface border border-fg/12 bg-elevated p-2 shadow-card-hover">
+                        <p className="text-xs text-fg-tertiary">
                           {keyStatus?.key_hint
                             ? t("mods.nexus.keyHint", { hint: keyStatus.key_hint })
                             : t("mods.nexus.keyMissingHint")}
@@ -414,7 +418,7 @@ export default function NexusLibrary({ pathControl }: { pathControl?: ReactNode 
                           }}
                           placeholder={t("mods.nexus.keyReplace")}
                           aria-label={t("mods.nexus.keyReplace")}
-                          className={cn(fieldClass, "mt-2.5 w-full font-mono")}
+                          className={cn(fieldClass, "mt-2 h-8 w-full font-mono")}
                           autoComplete="off"
                           spellCheck={false}
                         />
@@ -427,7 +431,7 @@ export default function NexusLibrary({ pathControl }: { pathControl?: ReactNode 
                             {t("mods.nexus.getKey")}
                             <Icon icon={ArrowUpRight} className="h-3 w-3" />
                           </button>
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex items-center gap-2">
                             <button
                               type="button"
                               onClick={() => void handleClearKey()}
@@ -490,7 +494,7 @@ export default function NexusLibrary({ pathControl }: { pathControl?: ReactNode 
           </div>
 
           {visible.length === 0 && (
-            <div className="flex flex-col items-center justify-center py-20 text-center">
+            <div className="flex flex-col items-center justify-center py-16 text-center">
               <span className="flex h-12 w-12 items-center justify-center rounded-surface bg-fg/[0.04] text-fg-tertiary">
                 <Icon icon={PackageOpen} className="h-6 w-6" />
               </span>
@@ -516,7 +520,7 @@ export default function NexusLibrary({ pathControl }: { pathControl?: ReactNode 
             <button
               type="button"
               onClick={() => void openLink(catalog?.game_url ?? "https://www.nexusmods.com/escapethebackrooms")}
-              className="inline-flex items-center gap-1 rounded-control px-1 transition-colors duration-150 hover:text-fg"
+              className="inline-flex items-center gap-1 rounded-control px-2 transition-colors duration-150 hover:text-fg"
             >
               {t("mods.nexus.openSite")}
               <Icon icon={ArrowUpRight} className="h-3 w-3" />

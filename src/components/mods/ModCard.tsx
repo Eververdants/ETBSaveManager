@@ -52,7 +52,9 @@ export function ModCover({ mod, className, eager = false }: { mod: NexusMod; cla
   const broken = Boolean(mod.cover_url) && failedUrl === mod.cover_url;
 
   return (
-    <div className={cn("relative h-full w-full overflow-hidden rounded-b-none bg-neutral-900", className)}>
+    // No radius here on purpose: the cover follows its clipping container (radius.md §4.6),
+    // and that container is the card, which rounds only the top edge — see ModCard.
+    <div className={cn("relative h-full w-full overflow-hidden bg-neutral-900", className)}>
       {mod.cover_url && !broken ? (
         <img
           src={mod.cover_url}
@@ -61,7 +63,7 @@ export function ModCover({ mod, className, eager = false }: { mod: NexusMod; cla
           decoding="async"
           draggable={false}
           onError={() => setFailedUrl(mod.cover_url)}
-          className="h-full w-full rounded-b-none object-contain"
+          className="h-full w-full object-contain"
         />
       ) : (
         <CoverPlaceholder name={mod.name} />
@@ -98,7 +100,8 @@ export const ModCard = memo(function ModCard({
       className="group relative flex h-full w-full flex-col overflow-hidden rounded-surface bg-surface-2 shadow-card ring-1 ring-fg/15 transition-shadow duration-150 hover:ring-primary/50"
       style={{ contain: "layout" }}
     >
-      {/* Nexus-style clean cover stage: rounded-none overrides global 8px button radius so bottom corners stay square. */}
+      {/* Cover stage: `rounded-none` cancels the global 8px button radius so the art's
+          bottom edge stays square inside the card's rounded surface. */}
       <button
         type="button"
         onClick={() => onOpen(mod.mod_id)}
@@ -110,39 +113,37 @@ export const ModCard = memo(function ModCard({
       </button>
 
       {/* Attached stats strip below the cover — separated from the art by a solid border. */}
-      <div className="flex h-8 shrink-0 items-center justify-between gap-3 border-y border-fg/10 bg-fg/[0.055] px-3 text-[11px] tabular-nums text-fg-secondary">
+      <div className="flex h-8 shrink-0 items-center justify-between gap-3 border-y border-fg/10 bg-fg/[0.055] px-4 text-[11px] tabular-nums text-fg-secondary">
         <div className="flex items-center gap-3">
-          <span className="inline-flex items-center gap-1.5">
+          <span className="inline-flex items-center gap-1">
             <Icon icon={Download} className="h-3 w-3 text-fg-tertiary" />
             {numbers.format(mod.downloads)}
           </span>
-          <span className="inline-flex items-center gap-1.5">
+          <span className="inline-flex items-center gap-1">
             <Icon icon={ThumbsUp} className="h-3 w-3 text-fg-tertiary" />
             {numbers.format(mod.endorsements)}
           </span>
         </div>
         {mod.version ? (
-          <span className="max-w-24 truncate font-mono text-[10.5px] text-fg-tertiary">{mod.version}</span>
+          <span className="max-w-24 truncate font-mono text-[11px] text-fg-tertiary">{mod.version}</span>
         ) : (
-          updatedLabel && <span className="shrink-0 text-[10.5px] text-fg-tertiary">{updatedLabel}</span>
+          updatedLabel && <span className="shrink-0 text-[11px] text-fg-tertiary">{updatedLabel}</span>
         )}
       </div>
 
       {/* Solid card body: title, accent category + author, and the single favorite action. */}
-      <div className="flex h-14 shrink-0 items-center gap-2 px-3">
+      <div className="flex h-14 shrink-0 items-center gap-2 px-4">
         <button
           type="button"
           onClick={() => onOpen(mod.mod_id)}
           title={hint}
-          className="min-w-0 flex-1 rounded-mark py-0.5 text-left focus-visible:outline-2 focus-visible:outline-primary"
+          className="min-w-0 flex-1 rounded-control text-left focus-visible:outline-2 focus-visible:outline-primary"
         >
           <p className="truncate text-[13px] leading-5 font-semibold text-fg transition-colors duration-150 group-hover:text-primary">
             {mod.name}
           </p>
-          <div className="mt-1 flex items-center gap-1.5 text-xs leading-4">
-            {tag ? (
-              <span className="shrink-0 font-medium text-primary">{nexusTagLabel(tag, t)}</span>
-            ) : null}
+          <div className="mt-1 flex items-center gap-1 text-xs leading-4">
+            {tag ? <span className="shrink-0 font-medium text-primary">{nexusTagLabel(tag, t)}</span> : null}
             {tag && mod.author && (
               <span aria-hidden="true" className="shrink-0 text-fg-tertiary">
                 ·
@@ -151,8 +152,7 @@ export const ModCard = memo(function ModCard({
             {mod.author ? (
               <span className="truncate text-fg-tertiary">{mod.author}</span>
             ) : (
-              !tag &&
-              updatedLabel && <span className="truncate text-fg-tertiary">{updatedLabel}</span>
+              !tag && updatedLabel && <span className="truncate text-fg-tertiary">{updatedLabel}</span>
             )}
           </div>
         </button>
@@ -180,7 +180,7 @@ export function ModCardSkeleton() {
     <div className="overflow-hidden rounded-surface bg-surface-2 shadow-card ring-1 ring-fg/15">
       <div className="aspect-video animate-pulse bg-neutral-900" />
       <div className="h-8 border-y border-fg/10 bg-fg/[0.055]" />
-      <div className="flex h-14 flex-col justify-center gap-1.5 px-3">
+      <div className="flex h-14 flex-col justify-center gap-1 px-4">
         <div className="h-3.5 w-3/4 animate-pulse rounded-mark bg-fg/[0.06]" />
         <div className="h-3 w-1/3 animate-pulse rounded-mark bg-fg/[0.045]" />
       </div>

@@ -63,7 +63,7 @@ export default function ModPreviewDialog({
             type="button"
             onClick={() => toggleFavorite(current.mod_id)}
             aria-pressed={favorite}
-            className="inline-flex h-10 items-center gap-2 rounded-control border border-line bg-surface px-3.5 text-xs font-medium text-fg transition-colors duration-150 hover:bg-fg/[0.06]"
+            className="inline-flex h-10 items-center gap-2 rounded-control border border-line bg-surface px-4 text-xs font-medium text-fg transition-colors duration-150 hover:bg-fg/[0.06]"
           >
             <Icon icon={Bookmark} className={favorite ? "h-4 w-4 fill-current text-primary" : "h-4 w-4"} />
             {favorite ? t("mods.nexus.unfavorite") : t("mods.nexus.favorite")}
@@ -80,7 +80,9 @@ export default function ModPreviewDialog({
       }
     >
       <div>
-        <div className="group aspect-video overflow-hidden rounded-t-group rounded-b-none bg-neutral-900">
+        {/* Media block uses `surface` — one tier below the sheet it sits in — and keeps
+            its bottom edge square, the same rule the grid cards follow. */}
+        <div className="group aspect-video overflow-hidden rounded-t-surface rounded-b-none bg-neutral-900">
           <ModCover mod={current} className="h-full w-full" eager />
         </div>
 
@@ -88,23 +90,23 @@ export default function ModPreviewDialog({
           <div className="flex min-w-0 items-center gap-2 text-xs">
             <span className="truncate font-medium text-fg">{current.author || t("mods.nexus.unknownAuthor")}</span>
             {current.version && (
-              <span className="shrink-0 rounded-mark bg-fg/[0.06] px-1.5 py-0.5 font-mono text-[11px] text-fg-secondary">
+              <span className="inline-flex h-6 shrink-0 items-center rounded-control bg-fg/[0.06] px-2 font-mono text-[11px] text-fg-secondary">
                 {current.version}
               </span>
             )}
           </div>
 
           <div className="flex shrink-0 items-center gap-4 text-xs text-fg-secondary tabular-nums">
-            <span className="inline-flex items-center gap-1.5">
+            <span className="inline-flex items-center gap-1">
               <Icon icon={Download} className="h-3.5 w-3.5 text-fg-tertiary" />
               {numbers.format(current.downloads)}
             </span>
-            <span className="inline-flex items-center gap-1.5">
+            <span className="inline-flex items-center gap-1">
               <Icon icon={ThumbsUp} className="h-3.5 w-3.5 text-fg-tertiary" />
               {numbers.format(current.endorsements)}
             </span>
             {updatedTs && (
-              <span className="inline-flex items-center gap-1.5" title={fullDate.format(updatedTs)}>
+              <span className="inline-flex items-center gap-1" title={fullDate.format(updatedTs)}>
                 <Icon icon={Clock3} className="h-3.5 w-3.5 text-fg-tertiary" />
                 {formatNexusRelativeTime(current.updated_ts, locale)}
               </span>
@@ -113,13 +115,13 @@ export default function ModPreviewDialog({
         </div>
 
         {current.tags.length > 0 && (
-          <div className="mt-4 flex flex-wrap gap-1.5">
+          <div className="mt-4 flex flex-wrap gap-1">
             {current.tags.map((tag) => (
               <button
                 key={tag}
                 type="button"
                 onClick={() => onSelectTag(tag)}
-                className="h-7 rounded-control bg-fg/[0.05] px-2.5 text-xs text-fg-secondary transition-colors duration-150 hover:bg-primary/12 hover:text-primary"
+                className="h-7 rounded-control bg-fg/[0.05] px-2 text-xs text-fg-secondary transition-colors duration-150 hover:bg-primary/12 hover:text-primary"
               >
                 {nexusTagLabel(tag, t)}
               </button>

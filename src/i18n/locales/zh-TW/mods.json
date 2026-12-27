@@ -53,7 +53,7 @@
     "enabled": "啟用",
     "enableDesc": "啟用或停用此模組（修改 mods.txt）",
     "requiresUe4ss": "需要先安裝 UE4SS",
-    "bundleIncludes": "含 {channel} UE4SS",
+    "bundleIncludes": "含{channel} UE4SS",
     "uninstallTitle": "解除安裝 Nightmare Save Unlocker？",
     "uninstallMessage": "將從 ue4ss/Mods 中移除此模組，並清理 mods.txt 項目。UE4SS 本體不受影響。"
   },

@@ -38,7 +38,7 @@
     "desc": "UE4SS is a Lua scripting injection framework for Unreal Engine — the required foundation for running UE mods. The recommended version is community-verified; the latest build carries the newest fixes and features.",
     "installRecommended": "Install Recommended",
     "installLatest": "Install Latest",
-    "channelRecommended": "Recommended",
+    "channelRecommended": "Stable",
     "channelLatest": "Latest",
     "uninstallTitle": "Uninstall UE4SS?",
     "uninstallMessage": "All third-party mods that depend on UE4SS will be removed first, then UE4SS itself. This cannot be undone.",
@@ -53,7 +53,7 @@
     "enabled": "Enabled",
     "enableDesc": "Enable or disable this mod (edits mods.txt)",
     "requiresUe4ss": "Requires UE4SS to be installed first",
-    "bundleIncludes": "Includes {channel} UE4SS",
+    "bundleIncludes": "Bundles UE4SS ({channel})",
     "uninstallTitle": "Uninstall Nightmare Save Unlocker?",
     "uninstallMessage": "The mod will be removed from ue4ss/Mods and its mods.txt entry cleaned up. UE4SS itself is left untouched."
   },

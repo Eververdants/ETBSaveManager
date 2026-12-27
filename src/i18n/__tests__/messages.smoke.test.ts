@@ -21,6 +21,21 @@ const ACTION_KEYS: Array<[string, Record<string, unknown> | undefined]> = [
   ["archive.actions.openFolderFailed", undefined],
   ["archive.actions.batchDeleteSuccess", { count: 2 }],
   ["archive.actions.batchDeleteComplete", { success: 1, failed: 1 }],
+  ["trash.searchPlaceholder", undefined],
+  ["trash.sortSize", undefined],
+  ["trash.batch.restoreSuccess", { count: 2 }],
+  ["trash.batch.restorePartial", { success: 1, failed: 1 }],
+  ["trash.batch.restoreDescription", { count: 2 }],
+  ["trash.batch.restoreOneDescription", { name: "demo" }],
+  ["trash.batch.deleteTitle", undefined],
+  ["trash.batch.deleteMessage", { count: 2 }],
+  ["trash.batch.deleteSuccess", { count: 2 }],
+  ["trash.batch.deletePartial", { success: 1, failed: 1 }],
+  ["trash.batch.conflictTitle", undefined],
+  ["trash.batch.conflictMessage", { count: 2 }],
+  ["trash.batch.conflictDescription", undefined],
+  ["trash.batch.overwriteConfirm", undefined],
+  ["trash.batch.keepInTrash", undefined],
 ];
 
 describe("i18n keys used by archive actions", () => {

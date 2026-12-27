@@ -161,7 +161,7 @@ describe("NotificationPopup", () => {
     expect(document.querySelector("[data-toast-card]")).toBeNull();
   });
 
-  it("merges repeated prompts with a count badge and glides siblings closed", () => {
+  it("merges repeated prompts without visual counters and glides siblings closed", () => {
     render(<NotificationPopup />);
     act(() => {
       useNotificationStore.getState().add({ message: "第一条", type: "info", duration: 0 });
@@ -174,7 +174,9 @@ describe("NotificationPopup", () => {
     advance(100);
 
     expect(document.querySelectorAll("[data-toast-card]")).toHaveLength(2);
-    expect(document.querySelector("[data-toast-card]")?.textContent).toContain("×2");
+    expect(useNotificationStore.getState().items).toHaveLength(2);
+    expect(useNotificationStore.getState().items[1].count).toBe(2);
+    expect(document.querySelector("[data-toast-card]")?.textContent).not.toContain("×");
 
     const olderId = useNotificationStore.getState().items[0].id;
     const olderWrapper = document.querySelector<HTMLElement>(`[data-toast-slot="${olderId}"]`)!;

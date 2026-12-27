@@ -29,11 +29,11 @@ import Icon from "./Icon";
 
 const DEFAULT_DURATION = 3500;
 
-const TONE_CLASS: Record<ToastTone, { badge: string; bar: string }> = {
-  success: { badge: "toast-tone-success", bar: "toast-bar-success" },
-  error: { badge: "toast-tone-error", bar: "toast-bar-error" },
-  warning: { badge: "toast-tone-warning", bar: "toast-bar-warning" },
-  info: { badge: "toast-tone-info", bar: "toast-bar-info" },
+const TONE_ICON_CLASS: Record<ToastTone, string> = {
+  success: "text-ok",
+  error: "text-danger",
+  warning: "text-warn",
+  info: "text-primary",
 };
 
 const TONE_ICON: Record<ToastTone, LucideIcon> = {
@@ -188,7 +188,6 @@ interface ToastCardRuntime {
   closing: boolean;
   writtenOpacity: string;
   writtenTransform: string;
-  writtenProgress: string;
 }
 
 interface SwipeState {
@@ -215,7 +214,6 @@ function ToastCard({ item }: { item: ToastItem }) {
   const paused = hovered || focused || dragging;
 
   const cardRef = useRef<HTMLDivElement>(null);
-  const progressRef = useRef<HTMLDivElement>(null);
   const swipeRef = useRef<SwipeState | null>(null);
   const runtimeRef = useRef<ToastCardRuntime | null>(null);
 
@@ -234,7 +232,6 @@ function ToastCard({ item }: { item: ToastItem }) {
         closing: true,
         writtenOpacity: "",
         writtenTransform: "",
-        writtenProgress: "",
       };
     }
     return runtimeRef.current;
@@ -260,18 +257,6 @@ function ToastCard({ item }: { item: ToastItem }) {
     }
   }, [getRuntime]);
 
-  const applyProgress = useCallback(() => {
-    const rt = getRuntime();
-    const bar = progressRef.current;
-    if (!bar || rt.duration <= 0) return;
-    const ratio = Math.max(0, Math.min(1, rt.remainingMs / rt.duration));
-    const transform = `scaleX(${ratio.toFixed(4)})`;
-    if (rt.writtenProgress !== transform) {
-      bar.style.transform = transform;
-      rt.writtenProgress = transform;
-    }
-  }, [getRuntime]);
-
   const stopLoop = useCallback(() => {
     const rt = getRuntime();
     if (rt.rafId !== null) cancelAnimationFrame(rt.rafId);
@@ -282,7 +267,6 @@ function ToastCard({ item }: { item: ToastItem }) {
   const startLoop = useCallback(() => {
     const rt = getRuntime();
     applyVisuals();
-    applyProgress();
     if (rt.rafId !== null) return;
 
     const tick = (now: number) => {
@@ -305,7 +289,6 @@ function ToastCard({ item }: { item: ToastItem }) {
 
       if (!rt.paused && !rt.closing && rt.duration > 0) {
         rt.remainingMs = Math.max(0, rt.remainingMs - dtMs);
-        applyProgress();
         if (rt.remainingMs <= 0) {
           rt.closing = true;
           setSpringTarget(rt.presence, 0);
@@ -344,7 +327,7 @@ function ToastCard({ item }: { item: ToastItem }) {
     };
 
     rt.rafId = requestAnimationFrame(tick);
-  }, [applyProgress, applyVisuals, finalizeRemove, getRuntime, item.id, remove]);
+  }, [applyVisuals, finalizeRemove, getRuntime, item.id, remove]);
 
   useLayoutEffect(() => {
     const rt = getRuntime();
@@ -352,7 +335,6 @@ function ToastCard({ item }: { item: ToastItem }) {
       rt.timerKey = item.createdAt;
       rt.duration = Math.max(0, duration);
       rt.remainingMs = rt.duration;
-      rt.writtenProgress = "";
     }
     rt.closing = item.closing;
     rt.paused = paused || rt.duration <= 0;
@@ -461,26 +443,19 @@ function ToastCard({ item }: { item: ToastItem }) {
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
       className={cn(
-        "toast-surface group relative w-full cursor-default overflow-hidden rounded-surface p-2 text-fg select-none [touch-action:pan-y]",
+        "toast-surface relative w-full cursor-default overflow-hidden rounded-surface bg-glass p-2 text-fg select-none backdrop-blur-xl [touch-action:pan-y]",
         item.closing ? "pointer-events-none" : "pointer-events-auto",
       )}
     >
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-3">
         <span
+          aria-hidden="true"
           className={cn(
-            "relative flex h-10 w-10 shrink-0 items-center justify-center rounded-control",
-            TONE_CLASS[tone].badge,
+            "flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-surface-2",
+            TONE_ICON_CLASS[tone],
           )}
         >
           <Icon icon={icon} className="h-5 w-5" strokeWidth={1.9} />
-          {item.count > 1 && (
-            <span
-              aria-hidden="true"
-              className="absolute -top-1 -right-2 flex h-5 min-w-5 items-center justify-center rounded-pill bg-primary px-1 text-[11px] leading-4 font-semibold text-white shadow-[0_2px_6px_rgba(0,0,0,0.18)]"
-            >
-              ×{item.count}
-            </span>
-          )}
         </span>
 
         <p className="min-w-0 flex-1 break-words text-sm leading-5 font-medium text-fg">{item.message}</p>
@@ -501,8 +476,8 @@ function ToastCard({ item }: { item: ToastItem }) {
                 className={cn(
                   "inline-flex h-8 items-center justify-center rounded-control px-3 text-xs font-medium transition-[background-color,scale] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.97]",
                   index === 0
-                    ? "bg-primary text-white hover:bg-primary-hover"
-                    : "bg-fg/[0.07] text-fg hover:bg-fg/[0.12]",
+                    ? "bg-primary/12 text-primary hover:bg-primary/20"
+                    : "bg-surface-2 text-fg-secondary hover:bg-surface-hover hover:text-fg",
                 )}
               >
                 {action.text}
@@ -515,21 +490,11 @@ function ToastCard({ item }: { item: ToastItem }) {
           type="button"
           onClick={requestClose}
           aria-label={t("common.close")}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control text-fg-tertiary opacity-70 transition-[opacity,background-color,color] duration-150 hover:bg-fg/[0.08] hover:text-fg hover:opacity-100"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control text-fg-tertiary transition-[background-color,color] duration-150 hover:bg-fg/[0.08] hover:text-fg"
         >
           <Icon icon={X} className="h-3.5 w-3.5" />
         </button>
       </div>
-
-      {duration > 0 && (
-        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px]">
-          <div
-            ref={progressRef}
-            style={{ transform: "scaleX(1)" }}
-            className={cn("h-full w-full origin-left", TONE_CLASS[tone].bar)}
-          />
-        </div>
-      )}
     </div>
   );
 }

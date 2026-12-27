@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import { listen } from "@tauri-apps/api/event";
 import { open as openFileDialog } from "@tauri-apps/plugin-dialog";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import { invoke } from "@tauri-apps/api/core";
-import { Puzzle } from "lucide-react";
+import { ArrowUpRight, Folder, FolderOpen, Trash2 } from "lucide-react";
 import { useI18n } from "@/i18n/loader";
 import notify from "@/services/notificationService";
 import storageService from "@/services/storageService";
@@ -12,14 +13,60 @@ import modService, {
   type ModsStatus,
   type Ue4ssChannel,
 } from "@/services/modService";
+import { GAME_PATH_REASON_KEYS, formatModVersion, resolveModErrorMessage } from "@/utils/modsUi";
 import { cn } from "@/lib/utils";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import Icon from "@/components/ui/Icon";
 
-const PATH_ERROR_KEYS: Record<string, string> = {
-  not_found: "mods.gamePath.invalidPathNotFound",
-  not_game_root: "mods.gamePath.invalidNotGameRoot",
-};
+const UE4SS_RELEASES_URL = "https://github.com/EscapeTheBackroomsCommunity/UE4SS/releases";
+const NSU_RELEASES_URL = "https://github.com/Eververdants/NightmareSaveUnlocker/releases";
+
+type ActiveAction =
+  | { kind: "install-ue4ss"; channel: Ue4ssChannel }
+  | { kind: "uninstall-ue4ss" }
+  | { kind: "install-nsu" }
+  | { kind: "uninstall-nsu" }
+  | { kind: "toggle-nsu" };
+
+interface RowProgress {
+  target: "ue4ss" | "nsu";
+  phase: string;
+  percent: number;
+}
+
+function Switch({
+  checked,
+  disabled,
+  label,
+  onChange,
+}: {
+  checked: boolean;
+  disabled?: boolean;
+  label: string;
+  onChange: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-label={label}
+      aria-checked={checked}
+      disabled={disabled}
+      onClick={onChange}
+      className={cn(
+        "relative h-6 w-11 shrink-0 rounded-pill transition-colors duration-200 disabled:opacity-50",
+        checked ? "bg-primary" : "border border-line bg-surface-2",
+      )}
+    >
+      <span
+        className={cn(
+          "pointer-events-none absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform duration-200",
+          checked && "translate-x-5",
+        )}
+      />
+    </button>
+  );
+}
 
 export default function Mods() {
   const { t, te } = useI18n();
@@ -27,123 +74,118 @@ export default function Mods() {
   const [pathValid, setPathValid] = useState<boolean | null>(null);
   const [pathReason, setPathReason] = useState("");
   const [status, setStatus] = useState<ModsStatus | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [progress, setProgress] = useState<{ visible: boolean; percent: number; phase: string; mod: string }>({
-    visible: false,
-    percent: 0,
-    phase: "",
-    mod: "",
-  });
-  const [confirmUe4ss, setConfirmUe4ss] = useState(false);
-  const [confirmNsu, setConfirmNsu] = useState(false);
-  const unlistenRef = useRef<UnlistenFn | null>(null);
+  const [statusLoading, setStatusLoading] = useState(false);
+  const [activeAction, setActiveAction] = useState<ActiveAction | null>(null);
+  const [progress, setProgress] = useState<RowProgress | null>(null);
+  const [confirmTarget, setConfirmTarget] = useState<"ue4ss" | "nsu" | null>(null);
+  const busyRef = useRef(false);
+  const progressTargetRef = useRef<RowProgress["target"] | null>(null);
 
-  const errorText = useCallback(
-    (err: unknown): string => {
-      const msg = err instanceof Error ? err.message : typeof err === "string" ? err : JSON.stringify(err);
-      if (/denied|permission|占用|access/i.test(msg)) return t("mods.errors.permissionDenied");
-      if (/network|fetch|request|dns/i.test(msg)) return t("mods.errors.network", { error: msg });
-      return msg;
-    },
-    [t],
-  );
+  const busy = activeAction !== null;
+  const errorText = useCallback((err: unknown) => resolveModErrorMessage(err, t), [t]);
 
-  const refreshStatus = useCallback(
-    async (root = gameRoot) => {
-      if (!root) {
-        setStatus(null);
-        return;
-      }
-      try {
-        const info = await modService.getModsStatus(root);
-        setStatus(info);
-      } catch (err) {
-        console.warn("Failed to read mods status:", err);
-        setStatus(null);
-      }
-    },
-    [gameRoot],
-  );
+  const refreshStatus = useCallback(async (root: string) => {
+    if (!root) {
+      setStatus(null);
+      setStatusLoading(false);
+      return;
+    }
+    setStatusLoading(true);
+    try {
+      setStatus(await modService.getModsStatus(root));
+    } catch (err) {
+      console.warn("Failed to read mods status:", err);
+      setStatus(null);
+    } finally {
+      setStatusLoading(false);
+    }
+  }, []);
 
-  const validateAndSave = useCallback(
-    async (path: string, announce = true) => {
-      if (!path) return false;
-      try {
-        const info = await modService.validateGamePath(path);
-        setPathValid(info.valid);
-        setPathReason(info.valid ? "" : info.reason);
-        if (info.valid) {
-          const root = info.canonical_root || path;
-          setGameRoot(root);
-          storageService.setItem(GAME_ROOT_KEY, root);
-          if (announce) notify.success(t("mods.gamePath.saved"));
-          await refreshStatus(root);
-          return true;
-        }
-      } catch (err) {
-        setPathValid(false);
-        console.warn("validateGamePath failed:", err);
-      }
-      return false;
+  const commitValidPath = useCallback(
+    async (root: string, announce: boolean) => {
+      setGameRoot(root);
+      setPathValid(true);
+      setPathReason("");
+      storageService.setItem(GAME_ROOT_KEY, root);
+      if (announce) notify.success(t("mods.gamePath.saved"));
+      await refreshStatus(root);
     },
     [refreshStatus, t],
   );
 
   useEffect(() => {
     let disposed = false;
+    let unlisten: (() => void) | undefined;
+
+    listen<ModInstallProgress>("mod-install-progress", (event) => {
+      const payload = event.payload;
+      if (disposed || progressTargetRef.current !== payload.mod_name) return;
+      setProgress({ target: payload.mod_name, phase: payload.phase, percent: payload.percent });
+    })
+      .then((stop) => {
+        if (disposed) stop();
+        else unlisten = stop;
+      })
+      .catch(() => {
+        /* not running under Tauri */
+      });
+
     const init = async () => {
-      if (unlistenRef.current === null) {
-        try {
-          unlistenRef.current = await listen<ModInstallProgress>("mod-install-progress", (event) => {
-            if (disposed) return;
-            const payload = event.payload;
-            setProgress({
-              visible: payload.phase !== "done",
-              percent: payload.percent,
-              phase: payload.phase,
-              mod: payload.mod_name,
-            });
-          });
-        } catch {
-          /* not running under Tauri */
-        }
-      }
       if (gameRoot) {
-        await validateAndSave(gameRoot, false);
+        try {
+          const info = await modService.validateGamePath(gameRoot);
+          if (disposed) return;
+          if (info.valid) {
+            await commitValidPath(info.canonical_root || gameRoot, false);
+          } else {
+            setPathValid(false);
+            setPathReason(info.reason);
+          }
+        } catch (err) {
+          if (!disposed) {
+            setPathValid(false);
+            console.warn("validateGamePath failed:", err);
+          }
+        }
         return;
       }
+
       try {
         const detected = await modService.detectGamePath();
-        if (detected) {
-          setGameRoot(detected);
-          storageService.setItem(GAME_ROOT_KEY, detected);
-          notify.info(t("mods.gamePath.detected"));
-          await validateAndSave(detected, false);
+        if (!disposed && detected) {
+          await commitValidPath(detected, false);
         }
       } catch {
-        /* ignore */
+        /* auto-detection is best-effort */
       }
     };
+
     void init();
     return () => {
       disposed = true;
-      if (unlistenRef.current) {
-        unlistenRef.current();
-        unlistenRef.current = null;
-      }
+      unlisten?.();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const pickGameFolder = async () => {
-    const selected = await openFileDialog({ directory: true, multiple: false });
-    if (typeof selected !== "string") return;
-    const ok = await validateAndSave(selected, true);
-    if (!ok) notify.error(t("mods.errors.invalidGameRoot"));
+    try {
+      const selected = await openFileDialog({ directory: true, multiple: false });
+      if (typeof selected !== "string") return;
+      const info = await modService.validateGamePath(selected);
+      if (!info.valid) {
+        const key = GAME_PATH_REASON_KEYS[info.reason];
+        notify.error(key ? t(key) : t("mods.errors.invalidGameRoot"));
+        return;
+      }
+      await commitValidPath(info.canonical_root || selected, true);
+    } catch (err) {
+      notify.error(errorText(err));
+    }
   };
 
   const openWin64Folder = async () => {
-    if (!gameRoot) return;
+    if (!gameRoot || pathValid !== true) return;
     try {
       await invoke("open_mods_folder", { gameRoot });
     } catch (err) {
@@ -151,322 +193,347 @@ export default function Mods() {
     }
   };
 
-  const runAction = async (fn: () => Promise<void>) => {
-    setBusy(true);
+  const openReleases = async (url: string) => {
     try {
-      await fn();
+      await openUrl(url);
     } catch (err) {
       notify.error(errorText(err));
+    }
+  };
+
+  const runAction = async (
+    action: ActiveAction,
+    progressTarget: RowProgress["target"] | null,
+    fn: (root: string) => Promise<void>,
+  ): Promise<boolean> => {
+    if (busyRef.current) return false;
+    const root = gameRoot;
+    busyRef.current = true;
+    progressTargetRef.current = progressTarget;
+    setActiveAction(action);
+    if (progressTarget) setProgress({ target: progressTarget, phase: "resolve", percent: 0 });
+    try {
+      await fn(root);
+      return true;
+    } catch (err) {
+      notify.error(errorText(err));
+      return false;
     } finally {
-      setBusy(false);
-      await refreshStatus();
+      progressTargetRef.current = null;
+      setProgress(null);
+      setActiveAction(null);
+      busyRef.current = false;
+      await refreshStatus(root);
     }
   };
 
   const installUe4ss = (channel: Ue4ssChannel) => {
-    if (!gameRoot || pathValid !== true) return;
-    setProgress({ visible: true, percent: 0, phase: "resolve", mod: "ue4ss" });
-    void runAction(async () => {
-      const result = await modService.installUe4ss(gameRoot, channel);
-      setProgress((p) => ({ ...p, visible: false }));
+    if (pathValid !== true) return;
+    void runAction({ kind: "install-ue4ss", channel }, "ue4ss", async (root) => {
+      const result = await modService.installUe4ss(root, channel);
       notify.success(t("mods.toast.ue4ssInstalled", { version: result.version }));
     });
   };
 
-  const uninstallUe4ss = () => {
-    setConfirmUe4ss(false);
-    void runAction(async () => {
-      const report = await modService.uninstallUe4ss(gameRoot);
+  const uninstallUe4ss = async () => {
+    const ok = await runAction({ kind: "uninstall-ue4ss" }, null, async (root) => {
+      const report = await modService.uninstallUe4ss(root);
       if (report.removed_dependent_mods.length > 0) {
         notify.warning(t("mods.toast.ue4ssUninstalledWithDeps", { mods: report.removed_dependent_mods.join(", ") }));
       } else {
         notify.success(t("mods.toast.ue4ssUninstalled"));
       }
     });
+    if (ok) setConfirmTarget(null);
   };
 
   const installNsu = () => {
-    if (!gameRoot || !status?.ue4ss_installed) return;
-    setProgress({ visible: true, percent: 0, phase: "resolve", mod: "nsu" });
-    void runAction(async () => {
-      const result = await modService.installNsu(gameRoot);
-      setProgress((p) => ({ ...p, visible: false }));
+    if (pathValid !== true || !status?.ue4ss_installed) return;
+    void runAction({ kind: "install-nsu" }, "nsu", async (root) => {
+      const result = await modService.installNsu(root);
       notify.success(t("mods.toast.nsuInstalled", { version: result.version }));
     });
   };
 
-  const uninstallNsu = () => {
-    setConfirmNsu(false);
-    void runAction(async () => {
-      await modService.uninstallNsu(gameRoot);
+  const uninstallNsu = async () => {
+    const ok = await runAction({ kind: "uninstall-nsu" }, null, async (root) => {
+      await modService.uninstallNsu(root);
       notify.success(t("mods.toast.nsuUninstalled"));
     });
+    if (ok) setConfirmTarget(null);
   };
 
   const toggleNsu = () => {
     if (!status?.nsu_installed) return;
     const next = !status.nsu_enabled;
-    void runAction(async () => {
-      await modService.setNsuEnabled(gameRoot, next);
+    void runAction({ kind: "toggle-nsu" }, null, async (root) => {
+      await modService.setNsuEnabled(root, next);
       notify.success(t(next ? "mods.toast.nsuEnabledOn" : "mods.toast.nsuEnabledOff"));
     });
   };
 
-  const canInstall = Boolean(gameRoot) && pathValid === true && !busy;
+  const renderProgress = (target: RowProgress["target"], label: string) => {
+    if (progress?.target !== target) return null;
+    const percent = Math.min(100, Math.max(0, progress.percent));
+    const phaseKey = `mods.progress.${progress.phase || "download"}`;
+    const phase = te(phaseKey) ? t(phaseKey) : progress.phase;
+    return (
+      <div className="mt-3 pl-14" aria-live="polite">
+        <div className="flex items-center justify-between gap-4 text-xs text-fg-secondary">
+          <span className="truncate">
+            {label} · {phase}
+          </span>
+          <span className="shrink-0 tabular-nums">{Math.round(percent)}%</span>
+        </div>
+        <div className="mt-2 h-1 overflow-hidden rounded-pill bg-surface-2">
+          <div
+            className="h-full rounded-pill bg-primary transition-[width] duration-200"
+            style={{ width: `${percent}%` }}
+          />
+        </div>
+      </div>
+    );
+  };
+
+  const canInstall = Boolean(gameRoot) && pathValid === true && !busy && !statusLoading;
   const canInstallNsu = canInstall && Boolean(status?.ue4ss_installed);
-
-  const pathErrorText =
-    PATH_ERROR_KEYS[pathReason] && te(PATH_ERROR_KEYS[pathReason]) ? t(PATH_ERROR_KEYS[pathReason]) : pathReason;
-
-  const ue4ssStatus = !status?.ue4ss_installed
-    ? { text: t("mods.status.notInstalled"), cls: "bg-surface-2 text-fg-tertiary" }
+  const ue4ssVersion = formatModVersion(status?.ue4ss_version);
+  const ue4ssChannel =
+    status?.ue4ss_channel === "recommended"
+      ? t("mods.ue4ss.channelRecommended")
+      : status?.ue4ss_channel === "latest"
+        ? t("mods.ue4ss.channelLatest")
+        : null;
+  const ue4ssMeta = !status?.ue4ss_installed
+    ? ""
     : status.ue4ss_managed
-      ? {
-          text: `${t("mods.status.installed")}${status.ue4ss_version ? ` · ${status.ue4ss_version}` : ""}`,
-          cls: "bg-ok-soft text-ok",
-        }
-      : { text: t("mods.status.detectedUnmanaged"), cls: "bg-warn-soft text-warn" };
+      ? [ue4ssVersion, ue4ssChannel].filter(Boolean).join(" · ") || t("mods.status.installed")
+      : t("mods.status.detectedUnmanaged");
+  const nsuMeta = status?.nsu_installed
+    ? [formatModVersion(status.nsu_version), !status.nsu_enabled && t("mods.status.installedDisabled")]
+        .filter(Boolean)
+        .join(" · ")
+    : "";
 
-  const nsuStatus = !status?.nsu_installed
-    ? { text: t("mods.status.notInstalled"), cls: "bg-surface-2 text-fg-tertiary" }
-    : status.nsu_enabled
-      ? {
-          text: `${t("mods.status.installed")}${status.nsu_version ? ` · ${status.nsu_version}` : ""}`,
-          cls: "bg-ok-soft text-ok",
-        }
-      : { text: t("mods.status.installedDisabled"), cls: "bg-warn-soft text-warn" };
+  const pathErrorKey = GAME_PATH_REASON_KEYS[pathReason];
+  const pathErrorText =
+    pathValid === false ? (pathErrorKey ? t(pathErrorKey) : pathReason || t("mods.errors.invalidGameRoot")) : "";
 
-  const modCard = "rounded-surface border border-line bg-surface p-5 shadow-card";
+  const secondaryButton =
+    "inline-flex h-8 items-center justify-center gap-1 rounded-control bg-fg/[0.06] px-3 text-xs font-medium text-fg transition-colors duration-150 hover:bg-fg/[0.1] disabled:opacity-40";
+  const primaryButton =
+    "inline-flex h-8 items-center justify-center rounded-control bg-primary px-3 text-xs font-medium text-white transition-colors duration-150 hover:bg-primary-hover disabled:opacity-40";
+  const dangerButton =
+    "inline-flex h-8 items-center justify-center rounded-control px-3 text-xs font-medium text-fg-secondary transition-colors duration-150 hover:bg-danger-soft hover:text-danger disabled:opacity-40";
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-5 px-6 py-7">
-      <header className="flex items-center gap-3">
-        <span className="flex h-10 w-10 items-center justify-center rounded-group bg-surface-2 text-fg-secondary">
-          <Icon icon={Puzzle} />
-        </span>
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-fg">{t("sidebar.mods")}</h1>
-          <p className="text-sm text-fg-secondary">{t("mods.description")}</p>
-        </div>
-      </header>
+    <div className="mx-auto flex w-full max-w-3xl flex-col px-6 py-8">
+      <h1 className="sr-only">{t("sidebar.mods")}</h1>
 
-      <section className={modCard}>
-        <h3 className="mb-3 text-sm font-semibold text-fg">{t("mods.gamePath.title")}</h3>
-        <div className="flex flex-wrap items-center gap-2 rounded-group bg-surface-2/70 px-4 py-3">
-          <span
-            className={cn(
-              "min-w-0 flex-1 truncate font-mono text-xs",
-              gameRoot && pathValid ? "text-fg" : "text-fg-tertiary",
-            )}
-          >
-            {gameRoot || t("mods.gamePath.notSet")}
-          </span>
-          {pathValid === true && (
-            <span className="rounded-pill bg-ok-soft px-2.5 py-0.5 text-[11px] font-semibold text-ok">
-              {t("mods.gamePath.validShort")}
-            </span>
-          )}
-          {gameRoot && pathValid === false && (
-            <span className="rounded-pill bg-warn-soft px-2.5 py-0.5 text-[11px] font-semibold text-warn">
-              {t("mods.gamePath.invalidShort")}
-            </span>
-          )}
-        </div>
-        {gameRoot && pathValid === false && pathErrorText && (
-          <p className="mt-2 px-1 text-xs text-danger">{pathErrorText}</p>
-        )}
-        <div className="mt-3 flex flex-wrap gap-2">
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void pickGameFolder()}
-            className="rounded-pill bg-primary px-4 py-2 text-xs font-medium text-white transition hover:bg-primary-hover disabled:opacity-50"
-          >
-            {t("mods.gamePath.choose")}
-          </button>
-          {gameRoot && pathValid && (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void openWin64Folder()}
-              className="rounded-pill border border-line bg-surface-2 px-4 py-2 text-xs font-medium text-fg transition hover:bg-surface-hover disabled:opacity-50"
-            >
-              {t("mods.gamePath.openFolder")}
-            </button>
-          )}
-        </div>
-      </section>
-
-      {progress.visible && (
-        <section className={modCard}>
-          <div className="mb-2 flex items-center justify-between text-xs text-fg-secondary">
-            <span>
-              {t("mods.progress.installing")} {progress.mod === "ue4ss" ? "UE4SS" : t("mods.nsu.name")} ·{" "}
-              {t(`mods.progress.${progress.phase || "download"}`)}
-            </span>
-            <span>{Math.round(progress.percent)}%</span>
-          </div>
-          <div className="h-2 overflow-hidden rounded-pill bg-surface-2">
-            <div className="h-full rounded-pill bg-primary transition-all" style={{ width: `${progress.percent}%` }} />
-          </div>
-        </section>
-      )}
-
-      <section className={modCard}>
-        <div className="mb-2 flex items-center justify-between">
-          <h3 className="text-base font-semibold text-fg">UE4SS</h3>
-          <a
-            href="https://github.com/EscapeTheBackroomsCommunity/UE4SS/releases"
-            target="_blank"
-            rel="noreferrer"
-            className="text-xs text-primary hover:underline"
-          >
-            GitHub
-          </a>
-        </div>
-        <p className="text-sm leading-6 text-fg-secondary">{t("mods.ue4ss.desc")}</p>
-        <div className="mt-4 flex items-center justify-between gap-3 rounded-group bg-surface-2/60 px-4 py-3">
-          <span className="text-xs text-fg-tertiary">{t("mods.status.label")}</span>
-          <span className="flex min-w-0 items-center gap-2">
-            {status?.ue4ss_installed && status.win64_dir && (
-              <span className="max-w-[220px] truncate font-mono text-[10px] text-fg-tertiary" title={status.win64_dir}>
-                {status.win64_dir}
-              </span>
-            )}
-            <span className={cn("shrink-0 rounded-pill px-2.5 py-0.5 text-[11px] font-semibold", ue4ssStatus.cls)}>
-              {ue4ssStatus.text}
-            </span>
-          </span>
-        </div>
-        <div className="mt-4 flex flex-wrap gap-2">
-          {!status?.ue4ss_installed ? (
-            <>
-              <button
-                type="button"
-                disabled={!canInstall}
-                onClick={() => installUe4ss("recommended")}
-                className="rounded-pill bg-primary px-4 py-2 text-xs font-medium text-white transition hover:bg-primary-hover disabled:opacity-40"
-              >
-                {t("mods.ue4ss.installRecommended")}
-              </button>
-              <button
-                type="button"
-                disabled={!canInstall}
-                onClick={() => installUe4ss("latest")}
-                className="rounded-pill border border-line bg-surface-2 px-4 py-2 text-xs font-medium text-fg transition hover:bg-surface-hover disabled:opacity-40"
-              >
-                {t("mods.ue4ss.installLatest")}
-              </button>
-            </>
-          ) : (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => setConfirmUe4ss(true)}
-              className="rounded-pill bg-danger px-4 py-2 text-xs font-medium text-white transition hover:brightness-95 disabled:opacity-40"
-            >
-              {t("mods.common.uninstall")}
-            </button>
-          )}
-        </div>
-      </section>
-
-      <section className={modCard}>
-        <div className="mb-2 flex items-center justify-between">
-          <h3 className="text-base font-semibold text-fg">{t("mods.nsu.name")}</h3>
-          <a
-            href="https://github.com/Eververdants/NightmareSaveUnlocker/releases"
-            target="_blank"
-            rel="noreferrer"
-            className="text-xs text-primary hover:underline"
-          >
-            GitHub
-          </a>
-        </div>
-        <p className="text-sm leading-6 text-fg-secondary">{t("mods.nsu.desc")}</p>
-        <div className="mt-4 flex items-center justify-between gap-3 rounded-group bg-surface-2/60 px-4 py-3">
-          <span className="text-xs text-fg-tertiary">{t("mods.status.label")}</span>
-          <span className={cn("rounded-pill px-2.5 py-0.5 text-[11px] font-semibold", nsuStatus.cls)}>
-            {nsuStatus.text}
-          </span>
-        </div>
-        {status?.nsu_installed && (
-          <div className="mt-3 flex items-center justify-between px-1">
-            <span className="text-xs text-fg-secondary" title={t("mods.nsu.enableDesc")}>
-              {t("mods.nsu.enabled")}
-            </span>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={Boolean(status.nsu_enabled)}
-              disabled={busy}
-              onClick={() => void toggleNsu()}
+      <div className="rounded-surface border border-line bg-surface shadow-card">
+        <section className="flex flex-wrap items-center gap-4 border-b border-line p-4">
+          <div className="flex min-w-0 flex-1 basis-64 items-center gap-4">
+            <span
               className={cn(
-                "relative h-6 w-11 rounded-pill transition-colors duration-200 disabled:opacity-50",
-                status.nsu_enabled ? "bg-primary" : "bg-surface-2 border border-line",
+                "flex h-10 w-10 shrink-0 items-center justify-center rounded-control",
+                pathValid === false ? "bg-danger-soft text-danger" : "bg-fg/[0.05] text-fg-secondary",
               )}
             >
-              <span
-                className={cn(
-                  "absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all duration-200",
-                  status.nsu_enabled ? "left-[22px]" : "left-0.5",
+              <Icon icon={Folder} className="h-4 w-4" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2">
+                <h2 className="text-xs font-medium text-fg-secondary">{t("mods.gamePath.title")}</h2>
+                {pathValid !== null && (
+                  <span className={cn("h-2 w-2 rounded-full", pathValid ? "bg-ok" : "bg-danger")} aria-hidden="true" />
                 )}
-              />
+              </div>
+              <p
+                className={cn(
+                  "mt-1 truncate font-mono text-xs leading-4",
+                  gameRoot && pathValid !== false ? "text-fg" : "text-fg-tertiary",
+                )}
+                title={gameRoot || undefined}
+              >
+                {gameRoot || t("mods.gamePath.notSet")}
+              </p>
+              {pathErrorText && <p className="mt-2 text-xs leading-4 text-danger">{pathErrorText}</p>}
+            </div>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2">
+            {gameRoot && pathValid === true && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void openWin64Folder()}
+                title={t("mods.gamePath.openFolder")}
+                aria-label={t("mods.gamePath.openFolder")}
+                className="flex h-8 w-8 items-center justify-center rounded-control text-fg-secondary transition-colors duration-150 hover:bg-fg/[0.06] hover:text-fg disabled:opacity-40"
+              >
+                <Icon icon={FolderOpen} className="h-4 w-4" />
+              </button>
+            )}
+            <button type="button" disabled={busy} onClick={() => void pickGameFolder()} className={secondaryButton}>
+              {t("mods.gamePath.choose")}
             </button>
           </div>
-        )}
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          {!status?.nsu_installed ? (
-            <button
-              type="button"
-              disabled={!canInstallNsu}
-              onClick={() => void installNsu()}
-              className="rounded-pill bg-primary px-4 py-2 text-xs font-medium text-white transition hover:bg-primary-hover disabled:opacity-40"
-            >
-              {t("mods.nsu.install")}
-            </button>
-          ) : (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => setConfirmNsu(true)}
-              className="rounded-pill bg-danger px-4 py-2 text-xs font-medium text-white transition hover:brightness-95 disabled:opacity-40"
-            >
-              {t("mods.common.uninstall")}
-            </button>
-          )}
-          {!status?.ue4ss_installed && (
-            <span className="text-[11px] text-fg-tertiary">{t("mods.nsu.requiresUe4ss")}</span>
-          )}
+        </section>
+
+        <div className="divide-y divide-line">
+          <article className="p-4">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex min-w-0 flex-1 basis-64 items-center gap-4">
+                <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-control border border-line bg-canvas font-mono text-xs font-semibold tracking-tight text-fg">
+                  UE
+                  <span
+                    className={cn(
+                      "absolute -right-1 -bottom-1 h-3 w-3 rounded-full border-2 border-surface",
+                      status?.ue4ss_installed ? "bg-ok" : "bg-fg/20",
+                    )}
+                    aria-hidden="true"
+                  />
+                </div>
+                <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                  <h2 className="text-sm font-semibold text-fg">UE4SS</h2>
+                  {ue4ssMeta && <span className="text-xs text-fg-tertiary">{ue4ssMeta}</span>}
+                  <button
+                    type="button"
+                    onClick={() => void openReleases(UE4SS_RELEASES_URL)}
+                    className="inline-flex h-8 items-center gap-1 rounded-control px-2 text-xs text-fg-tertiary transition-colors duration-150 hover:bg-fg/[0.06] hover:text-fg"
+                  >
+                    GitHub
+                    <Icon icon={ArrowUpRight} className="h-3 w-3" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {!status?.ue4ss_installed ? (
+                  <>
+                    <button
+                      type="button"
+                      disabled={!canInstall}
+                      onClick={() => installUe4ss("recommended")}
+                      className={primaryButton}
+                    >
+                      {t("mods.ue4ss.installRecommended")}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!canInstall}
+                      onClick={() => installUe4ss("latest")}
+                      className={secondaryButton}
+                    >
+                      {t("mods.ue4ss.installLatest")}
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => setConfirmTarget("ue4ss")}
+                    className={dangerButton}
+                  >
+                    {t("mods.common.uninstall")}
+                  </button>
+                )}
+              </div>
+            </div>
+            <p className="mt-3 pl-14 text-xs leading-5 text-fg-secondary">{t("mods.ue4ss.desc")}</p>
+            {renderProgress("ue4ss", "UE4SS")}
+          </article>
+
+          <article className="p-4">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex min-w-0 flex-1 basis-64 items-center gap-4">
+                <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-control border border-line bg-canvas font-mono text-xs font-semibold tracking-tight text-fg">
+                  NS
+                  <span
+                    className={cn(
+                      "absolute -right-1 -bottom-1 h-3 w-3 rounded-full border-2 border-surface",
+                      status?.nsu_installed ? (status.nsu_enabled ? "bg-ok" : "bg-warn") : "bg-fg/20",
+                    )}
+                    aria-hidden="true"
+                  />
+                </div>
+                <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                  <h2 className="text-sm font-semibold text-fg">{t("mods.nsu.name")}</h2>
+                  {nsuMeta && <span className="text-xs text-fg-tertiary">{nsuMeta}</span>}
+                  <button
+                    type="button"
+                    onClick={() => void openReleases(NSU_RELEASES_URL)}
+                    className="inline-flex h-8 items-center gap-1 rounded-control px-2 text-xs text-fg-tertiary transition-colors duration-150 hover:bg-fg/[0.06] hover:text-fg"
+                  >
+                    GitHub
+                    <Icon icon={ArrowUpRight} className="h-3 w-3" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3">
+                {status?.nsu_installed ? (
+                  <>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs text-fg-secondary">{t("mods.nsu.enabled")}</span>
+                      <Switch
+                        checked={Boolean(status.nsu_enabled)}
+                        disabled={busy}
+                        label={t("mods.nsu.enabled")}
+                        onChange={toggleNsu}
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => setConfirmTarget("nsu")}
+                      title={t("mods.common.uninstall")}
+                      aria-label={t("mods.common.uninstall")}
+                      className="flex h-8 w-8 items-center justify-center rounded-control text-fg-tertiary transition-colors duration-150 hover:bg-danger-soft hover:text-danger disabled:opacity-40"
+                    >
+                      <Icon icon={Trash2} className="h-4 w-4" />
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    {gameRoot && pathValid === true && !status?.ue4ss_installed && (
+                      <span className="text-xs text-fg-tertiary">{t("mods.nsu.requiresUe4ss")}</span>
+                    )}
+                    <button type="button" disabled={!canInstallNsu} onClick={installNsu} className={primaryButton}>
+                      {t("mods.common.install")}
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+            <p className="mt-3 pl-14 text-xs leading-5 text-fg-secondary">{t("mods.nsu.desc")}</p>
+            {renderProgress("nsu", t("mods.nsu.name"))}
+          </article>
         </div>
-      </section>
+      </div>
 
       <ConfirmModal
-        show={confirmUe4ss}
+        show={confirmTarget !== null}
         type="danger"
-        title={t("mods.ue4ss.uninstallTitle")}
-        message={t("mods.ue4ss.uninstallMessage")}
+        title={confirmTarget === "nsu" ? t("mods.nsu.uninstallTitle") : t("mods.ue4ss.uninstallTitle")}
+        message={confirmTarget === "nsu" ? t("mods.nsu.uninstallMessage") : t("mods.ue4ss.uninstallMessage")}
         description={
-          status && status.dependent_mods.length > 0
-            ? `${t("mods.ue4ss.uninstallDependentsPrefix")} ${status.dependent_mods.join(", ")}`
-            : t("mods.ue4ss.uninstallNoDependents")
+          confirmTarget === "ue4ss"
+            ? status && status.dependent_mods.length > 0
+              ? `${t("mods.ue4ss.uninstallDependentsPrefix")} ${status.dependent_mods.join(", ")}`
+              : t("mods.ue4ss.uninstallNoDependents")
+            : undefined
         }
         confirmText={t("mods.common.uninstall")}
         cancelText={t("common.cancel")}
         loading={busy}
-        onConfirm={uninstallUe4ss}
-        onCancel={() => setConfirmUe4ss(false)}
-      />
-      <ConfirmModal
-        show={confirmNsu}
-        type="danger"
-        title={t("mods.nsu.uninstallTitle")}
-        message={t("mods.nsu.uninstallMessage")}
-        confirmText={t("mods.common.uninstall")}
-        cancelText={t("common.cancel")}
-        loading={busy}
-        onConfirm={uninstallNsu}
-        onCancel={() => setConfirmNsu(false)}
+        onConfirm={() => {
+          if (confirmTarget === "nsu") void uninstallNsu();
+          else if (confirmTarget === "ue4ss") void uninstallUe4ss();
+        }}
+        onCancel={() => {
+          if (!busy) setConfirmTarget(null);
+        }}
       />
     </div>
   );

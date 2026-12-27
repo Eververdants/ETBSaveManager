@@ -1167,12 +1167,13 @@ export default function TitleBarSearch() {
   return (
     <>
       {/* Focus scrim: the whole window — titlebar included — drops back behind the capsule,
-          so nothing on the chrome shifts tone against a dimmed background. */}
+          so nothing on the chrome shifts tone against a dimmed background. Dim only: a backdrop
+          blur here re-rasterises the whole window on every repaint above it (list scroll, hover). */}
       <div
         aria-hidden="true"
         onMouseDown={(e) => e.preventDefault()}
         className={cn(
-          "fixed inset-0 z-[270] bg-overlay backdrop-blur-md transition-[opacity,visibility] duration-150 ease-out motion-reduce:transition-none",
+          "fixed inset-0 z-[270] bg-overlay transition-[opacity,visibility] duration-150 ease-out motion-reduce:transition-none",
           open ? "visible opacity-100" : "invisible opacity-0",
         )}
       />

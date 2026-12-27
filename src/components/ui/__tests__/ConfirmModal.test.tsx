@@ -112,6 +112,56 @@ describe("ConfirmModal", () => {
     expect(document.querySelector('[role="alertdialog"]')).toBeNull();
   });
 
+  it("freezes preview content through exit when caller clears target immediately, and swaps on mid-exit reopen", () => {
+    vi.useFakeTimers();
+    const base = {
+      title: "删除存档",
+      confirmText: "移到回收站",
+      cancelText: "取消",
+      type: "danger" as const,
+      onConfirm: vi.fn(),
+      onCancel: vi.fn(),
+    };
+    render(
+      <ConfirmModal
+        {...base}
+        show
+        preview={{ title: "My Save", subtitle: "Level 0", image: "data:image/gif;base64,R0lGODlhAQABAAAAACw=" }}
+      />,
+    );
+    expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain("My Save");
+
+    // Parent clears target state in the exact same render that closes the dialog.
+    render(<ConfirmModal {...base} show={false} preview={null} />);
+    expect(document.querySelector(".modal-overlay")?.getAttribute("data-state")).toBe("closed");
+
+    act(() => {
+      vi.advanceTimersByTime(MODAL_EXIT_MS - 10);
+    });
+    const duringExit = document.querySelector('[role="alertdialog"]');
+    expect(duringExit).not.toBeNull();
+    expect(duringExit?.textContent).toContain("My Save");
+    expect(duringExit?.textContent).toContain("Level 0");
+    expect(duringExit?.querySelectorAll("img")).toHaveLength(1);
+
+    // Mid-exit reopen for a different target swaps content immediately.
+    render(
+      <ConfirmModal
+        {...base}
+        show
+        preview={{ title: "Other Save", subtitle: "Level 1", image: "data:image/gif;base64,R0lGODlhAQABAAAAACw=" }}
+      />,
+    );
+    expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain("Other Save");
+    expect(document.querySelector('[role="alertdialog"]')?.textContent).not.toContain("My Save");
+
+    render(<ConfirmModal {...base} show={false} preview={null} />);
+    act(() => {
+      vi.advanceTimersByTime(MODAL_EXIT_MS);
+    });
+    expect(document.querySelector('[role="alertdialog"]')).toBeNull();
+  });
+
   it("handles Escape, loading guard, and Tab wrapping", () => {
     const onCancel = vi.fn();
     const base = {

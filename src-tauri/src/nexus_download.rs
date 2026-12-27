@@ -17,7 +17,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
-use tauri::webview::DownloadEvent;
+use tauri::webview::{DownloadEvent, NewWindowResponse};
 use tauri::{AppHandle, Emitter, Manager, State, Url, WebviewUrl, WebviewWindowBuilder};
 use tokio::io::AsyncWriteExt;
 
@@ -241,6 +241,40 @@ fn download_data_dir(app: &AppHandle) -> Option<PathBuf> {
         .map(|dir| dir.join("nexus-webview"))
 }
 
+fn spawn_nxm_handler(app: &AppHandle, inner: &Arc<DownloadInner>, link: String) {
+    let app = app.clone();
+    let inner = inner.clone();
+    tauri::async_runtime::spawn(async move {
+        if let Err(err) = handle_nxm(&app, &inner, &link).await {
+            let context = inner
+                .active
+                .lock()
+                .ok()
+                .and_then(|guard| guard.clone())
+                .unwrap_or_default();
+            emit_update(
+                &app,
+                NexusDownloadUpdate {
+                    id: uuid::Uuid::new_v4().to_string(),
+                    mod_id: context.mod_id,
+                    mod_name: context.mod_name,
+                    file_id: context.file_id,
+                    file_name: if context.file_id > 0 {
+                        format!("file-{}", context.file_id)
+                    } else {
+                        "nxm".to_string()
+                    },
+                    received: 0,
+                    total: 0,
+                    state: "failed".into(),
+                    path: None,
+                    error: Some(err.to_string()),
+                },
+            );
+        }
+    });
+}
+
 fn open_download_window_inner(
     app: &AppHandle,
     manager: &DownloadManager,
@@ -280,6 +314,8 @@ fn open_download_window_inner(
     let download_manager = (*manager).clone();
     let nav_app = app.clone();
     let nav_inner = inner.clone();
+    let new_window_app = app.clone();
+    let new_window_inner = inner.clone();
     let download_app = app.clone();
     let download_inner = inner.clone();
 
@@ -305,39 +341,15 @@ fn open_download_window_inner(
             if url.scheme() != "nxm" {
                 return true;
             }
-            let app = nav_app.clone();
-            let inner = nav_inner.clone();
-            let link = url.to_string();
-            tauri::async_runtime::spawn(async move {
-                if let Err(err) = handle_nxm(&app, &inner, &link).await {
-                    let context = inner
-                    .active
-                    .lock()
-                    .ok()
-                    .and_then(|guard| guard.clone())
-                    .unwrap_or_default();
-                    emit_update(
-                        &app,
-                        NexusDownloadUpdate {
-                            id: uuid::Uuid::new_v4().to_string(),
-                            mod_id: context.mod_id,
-                            mod_name: context.mod_name,
-                            file_id: context.file_id,
-                            file_name: if context.file_id > 0 {
-                                format!("file-{}", context.file_id)
-                            } else {
-                                "nxm".to_string()
-                            },
-                            received: 0,
-                            total: 0,
-                            state: "failed".into(),
-                            path: None,
-                            error: Some(err.to_string()),
-                        },
-                    );
-                }
-            });
+            spawn_nxm_handler(&nav_app, &nav_inner, url.to_string());
             false
+        })
+        .on_new_window(move |url, _features| {
+            if url.scheme() == "nxm" {
+                spawn_nxm_handler(&new_window_app, &new_window_inner, url.to_string());
+                return NewWindowResponse::Deny;
+            }
+            NewWindowResponse::Allow
         })
         .on_download(move |_webview, event| match event {
             DownloadEvent::Requested { url, destination } => {

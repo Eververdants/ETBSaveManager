@@ -283,34 +283,38 @@ export default function NexusLibrary({ pathControl }: { pathControl?: ReactNode 
           {/* Single compact toolbar: tags on the left, path/sort/favorites/refresh/key on the right.
               No page-level duplicate header (the titlebar already names the page). */}
           <div className="flex items-center gap-2.5">
-            <div className="search-scrollbar flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto py-0.5">
-              <button
-                type="button"
-                aria-pressed={tag === null}
-                onClick={() => setTag(null)}
-                className={tagButton(tag === null)}
-              >
-                {t("mods.nexus.allTypes")}
-              </button>
-              {quickTags.map((name) => {
-                const active = tag === name;
-                return (
-                  <button
-                    key={name}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setTag(active ? null : name)}
-                    className={tagButton(active)}
-                  >
-                    {nexusTagLabel(name, t)}
-                  </button>
-                );
-              })}
-              {overflowActiveTag && (
-                <button type="button" aria-pressed="true" onClick={() => setTag(null)} className={tagButton(true)}>
-                  {nexusTagLabel(overflowActiveTag, t)}
+            <div className="flex min-w-0 flex-1 items-center gap-1">
+              {/* Only the tag chips scroll horizontally. "更多" and its list live outside this
+                  scroller so opening it can neither be clipped nor scroll the strip. */}
+              <div className="search-scrollbar flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto py-0.5">
+                <button
+                  type="button"
+                  aria-pressed={tag === null}
+                  onClick={() => setTag(null)}
+                  className={tagButton(tag === null)}
+                >
+                  {t("mods.nexus.allTypes")}
                 </button>
-              )}
+                {quickTags.map((name) => {
+                  const active = tag === name;
+                  return (
+                    <button
+                      key={name}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setTag(active ? null : name)}
+                      className={tagButton(active)}
+                    >
+                      {nexusTagLabel(name, t)}
+                    </button>
+                  );
+                })}
+                {overflowActiveTag && (
+                  <button type="button" aria-pressed="true" onClick={() => setTag(null)} className={tagButton(true)}>
+                    {nexusTagLabel(overflowActiveTag, t)}
+                  </button>
+                )}
+              </div>
 
               <div ref={moreRef} className="relative shrink-0">
                 <button
@@ -330,7 +334,7 @@ export default function NexusLibrary({ pathControl }: { pathControl?: ReactNode 
                 {moreOpen && (
                   <div
                     role="listbox"
-                    className="search-scrollbar absolute top-full left-0 z-40 mt-2 max-h-72 w-60 overflow-y-auto overscroll-contain rounded-surface border border-line bg-elevated p-1 shadow-card-hover"
+                    className="search-scrollbar absolute top-full right-0 z-40 mt-2 max-h-72 w-60 overflow-y-auto overscroll-contain rounded-surface border border-line bg-elevated p-1 shadow-card-hover"
                   >
                     {tagOptions.map((option) => {
                       const selected = tag === option.name;

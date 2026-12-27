@@ -431,7 +431,17 @@ export default function FloatingActionButton({
             </button>
           </div>
 
-          <div className="flex h-8 shrink-0 items-center gap-1 rounded-group bg-fg/[0.05] p-1">
+          <div className="relative flex h-8 shrink-0 items-center gap-1 rounded-group bg-fg/[0.05] p-1">
+            {/* Single sliding thumb: the selection travels between slots instead of
+             * each option fading its own background in and out. */}
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1 bottom-1 left-1 w-8 rounded-control bg-elevated shadow-[0_1px_3px_rgba(0,0,0,0.12)] transition-transform duration-[240ms] motion-reduce:transition-none"
+              style={{
+                transitionTimingFunction: EASE_CHROME_CSS,
+                transform: `translate3d(${gridDensity === "compact" ? 36 : 0}px, 0, 0)`,
+              }}
+            />
             {(
               [
                 ["comfortable", "archiveSearch.comfortableGrid"],
@@ -446,10 +456,8 @@ export default function FloatingActionButton({
                 aria-pressed={gridDensity === density}
                 onClick={() => onGridDensityChange(density)}
                 className={cn(
-                  "flex h-6 w-8 items-center justify-center rounded-control transition-[background-color,color,box-shadow] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)]",
-                  gridDensity === density
-                    ? "bg-elevated text-fg shadow-[0_1px_3px_rgba(0,0,0,0.12)]"
-                    : "text-fg-tertiary hover:text-fg",
+                  "relative z-10 flex h-6 w-8 items-center justify-center rounded-control transition-colors duration-150 ease-[cubic-bezier(0.32,0.72,0,1)]",
+                  gridDensity === density ? "text-fg" : "text-fg-tertiary hover:text-fg",
                 )}
               >
                 <DockGlyph kind={density === "comfortable" ? "grid-comfortable" : "grid-compact"} className="h-4 w-4" />

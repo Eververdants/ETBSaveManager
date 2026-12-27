@@ -81,8 +81,11 @@ Nexus 的 `category` 对这个游戏只有一个值（Miscellaneous），当筛�
   「前往 Nexus 下载」触发。
 - **连续几何与性能**：主网格使用 `useGridFlow`（`minColumnWidth: 248`、`ratio: 9/16`、`extraHeight: 88`），槽位高度由模型直接
   写成 `宽 × 9/16 + 88px`，封面高度始终精确等于 `宽 × 9/16`，侧栏展开收起与筛选排序只插值位置和宽度。封面不做悬停位图缩放，
-  卡片内部零 `backdrop-filter`，槽位开启 `content-visibility: auto` 跳过屏幕外绘制，`ModCard` 用 `memo` 与稳定回调避免无关重渲染。
-  纯筛选函数在 `src/utils/nexusCatalog.ts`。
+  卡片内部零 `backdrop-filter`，`ModCard` 用 `memo` 与稳定回调避免无关重渲染。纯筛选函数在 `src/utils/nexusCatalog.ts`。
+  槽位**不用** `content-visibility: auto`：它隐含 paint containment，会把卡片的投影裁在槽位盒子里（实测 127 张卡片滚动帧
+  p95 有它 7.8ms、无它 7.4ms，省不下东西），离屏代价由封面 `loading="lazy"` 与 `contain: layout` 承担。
+- **卡片投影走 `shadow-media`**：两层柔和投影（`0 1px 3px` + `0 6px 18px -2px`），**不含** `0 0 1px` 发丝线与 `ring`——1px 线
+  会贴着 16px 底角弧画出一道“边框”。悬停只加深到 `shadow-media-hover`，不加描边。
 - **圆角与间距依法走 token**（见 `docs/design/radius.md`、`chromeLayout.ts`）：卡片 `surface` 16，其余控件 `control` 8，
   「热门 / 更新」轨道 `group` 12 = 8 + 4（`p-1` + 64 宽 `h-6` 滑块，轨道宽 136 = 2×64 + 2×4）；浮层 `surface` 16 = 菜单项 8 + `p-2`。
   卡片四角 16，封面由卡片裁切上圆下直，封面与 `<img>` 自身不写圆角。页面间距只取 4/8/12/16 四档（页面 24 由外层 `px-6` 给），

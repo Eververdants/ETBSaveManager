@@ -37,6 +37,7 @@ src/
 │   ├── feature/            # FloatingActionButton, TitleBarSearch, InventoryEditor
 │   ├── layout/             # Unified Sidebar, TitleBar, chromeLayout geometry tokens
 │   ├── modal/              # PromptPopup (global popup host)
+│   ├── trash/              # TrashCard, TrashDock, TrashTitleBarMeta (trash chrome)
 │   ├── system/             # PerformanceMonitor
 │   ├── theme/              # ThemeSelector (Tailwind theme picker)
 │   └── ui/                 # BaseModal, ConfirmModal, EmptyState, ErrorBoundary, Icon, NotificationPopup

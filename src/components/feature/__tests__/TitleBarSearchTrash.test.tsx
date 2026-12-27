@@ -3,7 +3,6 @@ import { act, type ReactElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import TitleBarSearch from "@/components/feature/TitleBarSearch";
 import TitleBar from "@/components/layout/TitleBar";
 import { t } from "@/i18n/loader";
 import type { TrashedArchive } from "@/domain/archive/models";
@@ -120,7 +119,7 @@ afterEach(() => {
 });
 
 describe("Trash in global titlebar search", () => {
-  it("scopes query and difficulty to Trash and renders stats inside the titlebar", () => {
+  it("scopes query and difficulty to Trash and renders stats inside the titlebar", async () => {
     render(<AppTree />);
     // TitleBarSearch's existing non-mods cleanup resets nexus query on mount; set a
     // sentinel afterwards to prove Trash typing never writes into nexusStore.
@@ -175,5 +174,8 @@ describe("Trash in global titlebar search", () => {
     expect(useNexusStore.getState().query).toBe("mod-query");
     expect(useArchiveStore.getState().archiveDifficulty).toBe("hard");
     expect(document.querySelector("[data-trash-meta]")).toBeNull();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 180));
+    });
   });
 });

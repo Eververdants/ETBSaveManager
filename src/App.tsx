@@ -17,6 +17,7 @@ import Home from "@/views/Home";
 const About = lazy(() => import("@/views/About"));
 const Settings = lazy(() => import("@/views/Settings"));
 const Mods = lazy(() => import("@/views/Mods"));
+const ModDetail = lazy(() => import("@/views/ModDetail"));
 const Trash = lazy(() => import("@/views/Trash"));
 const SelectCreateMode = lazy(() => import("@/views/SelectCreateMode"));
 const CreateArchive = lazy(() => import("@/views/CreateArchive"));
@@ -139,6 +140,7 @@ export default function App() {
                 <Route path="/about" element={<About />} />
                 <Route path="/settings" element={<Settings />} />
                 <Route path="/mods" element={<Mods />} />
+                <Route path="/mods/:modId" element={<ModDetail />} />
                 <Route path="/trash" element={<Trash />} />
                 <Route path="/select-create-mode" element={<SelectCreateMode />} />
                 <Route path="/create-archive" element={<CreateArchive />} />

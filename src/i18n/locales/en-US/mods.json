@@ -44,7 +44,19 @@
     "quotaLow": "Daily Nexus quota is low — refresh paused",
     "invalidKey": "That key was rejected — check it and try again",
     "offline": "Network unavailable — try again later",
-    "tags": {
+    "detail": {
+      "back": "Back",
+      "about": "About",
+      "version": "Version",
+      "size": "Size",
+      "downloads": "Downloads",
+      "endorsements": "Endorsements",
+      "published": "Published",
+      "updated": "Updated",
+      "requires": "Requires",
+      "files": "Files",
+      "retry": "Retry"
+    },    "tags": {
       "gameplay": "Gameplay",
       "qualityOfLife": "Quality of Life",
       "aiGenerated": "AI-Generated Content",

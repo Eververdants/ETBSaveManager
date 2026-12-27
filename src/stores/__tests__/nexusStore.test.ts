@@ -26,7 +26,6 @@ describe("nexusStore local preferences", () => {
       sort: "downloads",
       favoritesOnly: false,
       favorites: [],
-      previewModId: null,
     });
   });
 
@@ -49,7 +48,6 @@ describe("nexusStore local preferences", () => {
       favoritesOnly: true,
       favorites: [7],
       sort: "updated",
-      previewModId: 7,
     });
     useNexusStore.getState().clearFilters();
     const state = useNexusStore.getState();
@@ -58,6 +56,5 @@ describe("nexusStore local preferences", () => {
     expect(state.favoritesOnly).toBe(false);
     expect(state.favorites).toEqual([7]);
     expect(state.sort).toBe("updated");
-    expect(state.previewModId).toBe(7);
   });
 });

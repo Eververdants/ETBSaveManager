@@ -24,8 +24,6 @@ interface NexusState {
   sort: NexusSortMode;
   favoritesOnly: boolean;
   favorites: number[];
-  /** Mod shown in the in-page quick-look sheet (set by cards or titlebar results). */
-  previewModId: number | null;
   initialize: () => Promise<void>;
   refresh: () => Promise<void>;
   saveKey: (key: string) => Promise<NexusKeyStatus>;
@@ -35,7 +33,6 @@ interface NexusState {
   setSort: (sort: NexusSortMode) => void;
   toggleFavoritesOnly: () => void;
   toggleFavorite: (modId: number) => void;
-  setPreviewModId: (modId: number | null) => void;
   clearFilters: () => void;
 }
 
@@ -58,7 +55,6 @@ export const useNexusStore = create<NexusState>((set, get) => ({
   sort: "downloads",
   favoritesOnly: false,
   favorites: readFavorites(),
-  previewModId: null,
 
   initialize: async () => {
     if (initPromise) return initPromise;
@@ -116,8 +112,7 @@ export const useNexusStore = create<NexusState>((set, get) => ({
       query: "",
       tag: null,
       favoritesOnly: false,
-      previewModId: null,
-      failed: false,
+          failed: false,
       loading: false,
     });
   },
@@ -138,8 +133,6 @@ export const useNexusStore = create<NexusState>((set, get) => ({
       storageService.setItem(NEXUS_FAVORITES_KEY, favorites);
       return { favorites };
     }),
-
-  setPreviewModId: (previewModId) => set({ previewModId }),
 
   clearFilters: () => set({ query: "", tag: null, favoritesOnly: false }),
 }));

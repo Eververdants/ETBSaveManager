@@ -77,8 +77,15 @@ Nexus 的 `category` 对这个游戏只有一个值（Miscellaneous），当筛�
 - **Nexus 式实体卡与页内速览**：实体卡分三段——顶部 16:9 干净封面（`object-contain` 原图完整放进深色衬底舞台，非 16:9
   封面也不裁切文字；封面内没有任何文字、徽章或按钮覆盖层）；封面外紧贴下方的 `h-8` 统计横条（下载量、点赞数、版本号或
   相对更新时间）；实体卡底栏 `h-14`（加粗标题 + 主题色主标签与作者，右侧收藏按钮）。无图或封面失效时显示双字母几何海报。
-  点击封面、标题区或标题栏搜索结果，打开页内速览弹层，点速览里的标签会筛选主网格并关闭弹层；外部打开只由速览的
-  「前往 Nexus 下载」触发。
+  整张卡是一个按钮：封面、统计条、标题区任何一处都进同一个模组页，只有收藏按钮是独立目标（`z-20` 压住整卡按钮的
+  `z-10`）。外部打开只由模组页的「前往 Nexus 下载」触发。
+- **每个模组有自己的页面**（`/mods/:modId`，`src/views/ModDetail.tsx`）：左上返回、标题与作者/版本/相对更新、收藏与
+  前往 Nexus；顶部封面保留原比例（`object-contain`，背后垫一张压暗的铺满副本填满留白，不裁切封面上的字）；下面是正文
+  （Nexus BBCode 渲染）与右侧信息栏（版本、大小、下载、点赞、发布/更新、前置模组、文件列表）。前置模组若在本库里，
+  点击直接进它的页面；标签可点，回到网格并按该标签筛选。
+- **详情数据一次请求、按模组落盘**：`mod(modId, gameId)` 与 `modFiles(modId, gameId)` 放在同一个 GraphQL 文档里（一次 HTTP），
+  结果写到 `nexus-mod-<id>.json` 缓存 24h，重复进入不耗额度；`gameId` 每进程解析一次并记忆。失败仍按
+  `nexus-quota-low` / `nexus-invalid-key` / `nexus-offline` 三码提示。
 - **连续几何与性能**：主网格使用 `useGridFlow`（`minColumnWidth: 248`、`ratio: 9/16`、`extraHeight: 88`），槽位高度由模型直接
   写成 `宽 × 9/16 + 88px`，封面高度始终精确等于 `宽 × 9/16`，侧栏展开收起与筛选排序只插值位置和宽度。封面不做悬停位图缩放，
   卡片内部零 `backdrop-filter`，`ModCard` 用 `memo` 与稳定回调避免无关重渲染。纯筛选函数在 `src/utils/nexusCatalog.ts`。
@@ -96,7 +103,7 @@ Nexus 的 `category` 对这个游戏只有一个值（Miscellaneous），当筛�
 ## 为什么没有「一键安装」
 
 Personal API key 非 Premium 时，`download_link.json` 返回 403；直链下载属于 Premium 权益。
-非 Premium 只能走 `nxm://` 协议，而该链接由网页生成、带时效签名，无法程序化获取。所以速览弹层的
+非 Premium 只能走 `nxm://` 协议，而该链接由网页生成、带时效签名，无法程序化获取。所以模组页的
 「前往 Nexus 下载」跳到模组网页，由用户在网页下载。
 
 Premium 账号可以在此基础上加：`download_link.json` → 下载压缩包 → 解压到
@@ -104,12 +111,13 @@ Premium 账号可以在此基础上加：`download_link.json` → 下载压缩�
 
 ## 涉及文件
 
-- `src-tauri/src/nexus.rs` — 目录拉取、缓存、额度闸门、密钥读写
+- `src-tauri/src/nexus.rs` — 目录拉取、缓存、额度闸门、密钥读写、单模组详情（含文件与前置）缓存
 - `src/services/nexusService.ts` — 前端桥接与错误码映射
-- `src/stores/nexusStore.ts` — 模组库与标题栏搜索共用的状态（目录、查询词、标签、排序、收藏、预览目标）
+- `src/stores/nexusStore.ts` — 模组库与标题栏搜索共用的状态（目录、查询词、标签、排序、收藏）
+- `src/views/ModDetail.tsx` — 单个模组页（封面、正文、信息栏、前置与文件）
+- `src/utils/nexusBbcode.ts` — Nexus BBCode → 安全 HTML（先转义再加白名单标签）
 - `src/utils/nexusCatalog.ts` — 本地筛选、排序、标签计数与主标签选择的纯函数
 - `src/components/mods/NexusLibrary.tsx` — 单行工具带（标签、排序、收藏筛选、游戏目录入口、刷新、密钥弹层）与连续网格
-- `src/components/mods/ModCard.tsx` — Nexus 式三段实体卡、无图海报占位与骨架
-- `src/components/mods/ModPreviewDialog.tsx` — 页内速览弹层（退场冻结快照）
+- `src/components/mods/ModCard.tsx` — Nexus 式三段实体卡、整卡单一命中区、无图海报占位与骨架
 - `src/components/feature/TitleBarSearch.tsx` — 模组页的标题栏搜索（与页面共享 `nexusStore.query`）
 - `src/views/Mods.tsx` — 游戏目录弹出式状态胶囊 + 模组库

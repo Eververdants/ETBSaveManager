@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useNavigate } from "react-router-dom";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import {
   ArrowUpRight,
@@ -26,7 +27,6 @@ import { cn } from "@/lib/utils";
 import Icon from "@/components/ui/Icon";
 import PopoverPanel from "@/components/ui/PopoverPanel";
 import { ModCard, MOD_CARD_EXTRA_HEIGHT, ModCardSkeleton } from "./ModCard";
-import ModPreviewDialog from "./ModPreviewDialog";
 
 const QUICK_TAG_COUNT = 6;
 
@@ -63,6 +63,7 @@ function SortTrack({ value, onChange }: { value: NexusSortMode; onChange: (mode:
 
 export default function NexusLibrary({ pathControl }: { pathControl?: ReactNode }) {
   const { t, locale } = useI18n();
+  const navigate = useNavigate();
   const keyStatus = useNexusStore((s) => s.keyStatus);
   const catalog = useNexusStore((s) => s.catalog);
   const busy = useNexusStore((s) => s.busy);
@@ -72,12 +73,10 @@ export default function NexusLibrary({ pathControl }: { pathControl?: ReactNode 
   const sort = useNexusStore((s) => s.sort);
   const favoritesOnly = useNexusStore((s) => s.favoritesOnly);
   const favorites = useNexusStore((s) => s.favorites);
-  const previewModId = useNexusStore((s) => s.previewModId);
   const setTag = useNexusStore((s) => s.setTag);
   const setSort = useNexusStore((s) => s.setSort);
   const toggleFavoritesOnly = useNexusStore((s) => s.toggleFavoritesOnly);
   const toggleFavorite = useNexusStore((s) => s.toggleFavorite);
-  const setPreviewModId = useNexusStore((s) => s.setPreviewModId);
   const clearFilters = useNexusStore((s) => s.clearFilters);
   const initialize = useNexusStore((s) => s.initialize);
   const refresh = useNexusStore((s) => s.refresh);
@@ -139,13 +138,9 @@ export default function NexusLibrary({ pathControl }: { pathControl?: ReactNode 
   );
 
   const favoriteSet = useMemo(() => new Set(favorites), [favorites]);
-  const openPreview = useCallback((modId: number) => setPreviewModId(modId), [setPreviewModId]);
+  // Cards open the mod's own page; there is no quick-look sheet any more.
+  const openPreview = useCallback((modId: number) => navigate(`/mods/${modId}`), [navigate]);
   const toggleModFavorite = useCallback((modId: number) => toggleFavorite(modId), [toggleFavorite]);
-
-  const previewMod = useMemo(
-    () => catalog?.mods.find((mod) => mod.mod_id === previewModId) ?? null,
-    [catalog, previewModId],
-  );
 
   // Continuous card geometry: sidebar glides and tag/sort changes never resize
   // a card through a non-monotonic CSS auto-fill reflow. Cover is exact 16:9.
@@ -526,15 +521,6 @@ export default function NexusLibrary({ pathControl }: { pathControl?: ReactNode 
           </footer>
         </>
       )}
-
-      <ModPreviewDialog
-        mod={previewMod}
-        onClose={() => setPreviewModId(null)}
-        onSelectTag={(nextTag) => {
-          setTag(nextTag);
-          setPreviewModId(null);
-        }}
-      />
     </section>
   );
 }

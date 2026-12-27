@@ -511,7 +511,6 @@ export default function TitleBarSearch() {
   const nexusTag = useNexusStore((s) => s.tag);
   const nexusQuery = useNexusStore((s) => s.query);
   const setNexusQuery = useNexusStore((s) => s.setQuery);
-  const setPreviewModId = useNexusStore((s) => s.setPreviewModId);
 
   const archives = useArchiveStore((s) => s.archives);
   const dataLoadComplete = useArchiveStore((s) => s.dataLoadComplete);
@@ -1115,9 +1114,9 @@ export default function TitleBarSearch() {
   const openMod = useCallback(
     (mod: NexusMod) => {
       closeSearch();
-      setPreviewModId(mod.mod_id);
+      navigate(`/mods/${mod.mod_id}`);
     },
-    [closeSearch, setPreviewModId],
+    [closeSearch, navigate],
   );
 
   const handleInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {

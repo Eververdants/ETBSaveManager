@@ -44,7 +44,19 @@
     "quotaLow": "Nexus 今日額度餘量過低，已暫停重新整理",
     "invalidKey": "密鑰無效，請檢查後重試",
     "offline": "網路無法使用，請稍後重試",
-    "tags": {
+    "detail": {
+      "back": "返回",
+      "about": "簡介",
+      "version": "版本",
+      "size": "大小",
+      "downloads": "下載",
+      "endorsements": "按讚",
+      "published": "發布",
+      "updated": "更新",
+      "requires": "前置模組",
+      "files": "檔案",
+      "retry": "重試"
+    },    "tags": {
       "gameplay": "玩法",
       "qualityOfLife": "體驗最佳化",
       "aiGenerated": "AI 生成內容",

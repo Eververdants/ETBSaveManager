@@ -71,7 +71,7 @@ function ContentSwitch({
     <div
       role="group"
       aria-label={`${aboutLabel} / ${filesLabel}`}
-      className="relative grid h-10 w-[216px] shrink-0 grid-cols-2 rounded-group bg-fg/[0.055] p-1"
+      className="relative grid h-10 w-[216px] shrink-0 grid-cols-2 rounded-group bg-fg/[0.05] p-1"
     >
       <span
         aria-hidden="true"
@@ -87,7 +87,7 @@ function ContentSwitch({
         className={cn(
           "relative z-10 flex h-8 items-center justify-center rounded-control text-xs font-medium transition-colors duration-150",
           FOCUS_RING,
-          value === "about" ? "text-fg" : "text-fg-secondary hover:text-fg",
+          value === "about" ? "text-fg" : "text-fg-tertiary hover:text-fg",
         )}
       >
         {aboutLabel}
@@ -99,7 +99,7 @@ function ContentSwitch({
         className={cn(
           "relative z-10 flex h-8 items-center justify-center gap-1 rounded-control text-xs font-medium transition-colors duration-150",
           FOCUS_RING,
-          value === "files" ? "text-fg" : "text-fg-secondary hover:text-fg",
+          value === "files" ? "text-fg" : "text-fg-tertiary hover:text-fg",
         )}
       >
         <span>{filesLabel}</span>
@@ -477,48 +477,48 @@ function ModDetailPage({ id }: { id: number }) {
         </section>
       )}
 
-      {/* One reading surface, switched by a sliding-thumb track. About is always the default. */}
-      <section className="mt-8 rounded-surface bg-surface p-4 shadow-media sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <ContentSwitch
-            value={contentTab}
-            onChange={setContentTab}
-            aboutLabel={t("mods.nexus.detail.about")}
-            filesLabel={t("mods.nexus.detail.files")}
-            fileCount={sortedFiles.length}
-          />
-          <div className="flex h-8 items-center">
-            {contentTab === "files" && (
-              <button
-                type="button"
-                onClick={() => void openExternal(filesUrl)}
-                className={cn(
-                  "inline-flex h-8 items-center gap-1 rounded-control bg-primary/10 px-3 text-xs font-medium text-primary transition-colors duration-150 hover:bg-primary/15",
-                  FOCUS_RING,
-                )}
-              >
-                {t("mods.nexus.detail.openFiles")}
-                <Icon icon={ArrowUpRight} className="h-4 w-4" />
-              </button>
-            )}
-          </div>
+      {/* macOS-style toolbar track on the page canvas, above a single reading surface. */}
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
+        <ContentSwitch
+          value={contentTab}
+          onChange={setContentTab}
+          aboutLabel={t("mods.nexus.detail.about")}
+          filesLabel={t("mods.nexus.detail.files")}
+          fileCount={sortedFiles.length}
+        />
+        <div className="flex h-10 items-center">
+          {contentTab === "files" && (
+            <button
+              type="button"
+              onClick={() => void openExternal(filesUrl)}
+              className={cn(
+                "inline-flex h-8 items-center gap-1 rounded-control bg-primary/10 px-3 text-xs font-medium text-primary transition-colors duration-150 hover:bg-primary/15",
+                FOCUS_RING,
+              )}
+            >
+              {t("mods.nexus.detail.openFiles")}
+              <Icon icon={ArrowUpRight} className="h-4 w-4" />
+            </button>
+          )}
         </div>
+      </div>
 
+      <section className="mt-3 rounded-surface bg-surface p-4 shadow-media sm:p-6">
         {contentTab === "about" ? (
           descriptionHtml ? (
             <div
               key="about"
-              className="nexus-bbcode mod-detail-panel mt-4 max-w-4xl"
+              className="nexus-bbcode mod-detail-panel max-w-4xl"
               // Author-written BBCode, escaped and whitelisted by renderNexusBbcode.
               dangerouslySetInnerHTML={{ __html: descriptionHtml }}
             />
           ) : (
-            <p key="about-empty" className="mod-detail-panel py-12 text-center text-xs text-fg-tertiary">
+            <p key="about-empty" className="mod-detail-panel py-8 text-center text-xs text-fg-tertiary">
               {t("mods.nexus.detail.aboutEmpty")}
             </p>
           )
         ) : sortedFiles.length > 0 ? (
-          <div key="files" className="mod-detail-panel mt-4 overflow-x-auto">
+          <div key="files" className="mod-detail-panel overflow-x-auto">
             <div className="min-w-[640px]">
               <div
                 className={cn(
@@ -569,7 +569,7 @@ function ModDetailPage({ id }: { id: number }) {
             </div>
           </div>
         ) : (
-          <p key="files-empty" className="mod-detail-panel py-12 text-center text-xs text-fg-tertiary">
+          <p key="files-empty" className="mod-detail-panel py-8 text-center text-xs text-fg-tertiary">
             {t("mods.nexus.detail.noFiles")}
           </p>
         )}

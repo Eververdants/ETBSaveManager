@@ -220,20 +220,53 @@ pub async fn nexus_open_download_window(
     mod_name: String,
     file_id: Option<i64>,
 ) -> AppResult<()> {
+    let manager = (*manager).clone();
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    std::thread::spawn(move || {
+        let app_for_main = app.clone();
+        let _ = app.run_on_main_thread(move || {
+            let result = open_download_window_inner(&app_for_main, &manager, url, mod_id, mod_name, file_id);
+            let _ = tx.send(result);
+        });
+    });
+    rx.await
+        .map_err(|_| AppError::General("nexus-download-window: cancelled".into()))?
+}
+
+fn open_download_window_inner(
+    app: &AppHandle,
+    manager: &DownloadManager,
+    url: String,
+    mod_id: i64,
+    mod_name: String,
+    file_id: Option<i64>,
+) -> AppResult<()> {
     let parsed = Url::parse(&url).map_err(|_| AppError::Validation("nexus-download-bad-url".into()))?;
     if parsed.scheme() != "https" {
         return Err(AppError::Validation("nexus-download-bad-url".into()));
     }
 
-    if let Some(existing) = app.get_webview_window(WINDOW_LABEL) {
-        let _ = existing.close();
-    }
+    let title = if mod_name.trim().is_empty() {
+        "Nexus 下载".to_string()
+    } else {
+        format!("下载 · {mod_name}")
+    };
 
     manager.set_active(WebviewContext {
         mod_id,
         mod_name: mod_name.clone(),
         file_id: file_id.unwrap_or(0),
     });
+
+    // Reuse the window: closing and rebuilding with the same label races the
+    // asynchronous destroy and can take the fresh window down with it.
+    if let Some(existing) = app.get_webview_window(WINDOW_LABEL) {
+        let _ = existing.set_title(&title);
+        let _ = existing.navigate(parsed);
+        let _ = existing.show();
+        let _ = existing.set_focus();
+        return Ok(());
+    }
 
     let inner = manager.inner.clone();
     let download_manager = (*manager).clone();
@@ -242,13 +275,14 @@ pub async fn nexus_open_download_window(
     let download_app = app.clone();
     let download_inner = inner.clone();
 
-    let title = if mod_name.trim().is_empty() {
-        "Nexus 下载".to_string()
-    } else {
-        format!("下载 · {mod_name}")
-    };
+    let browser_args = app
+        .config()
+        .app
+        .windows
+        .first()
+        .and_then(|window| window.additional_browser_args.clone());
 
-    let window = WebviewWindowBuilder::new(&app, WINDOW_LABEL, WebviewUrl::External(parsed))
+    let mut builder = WebviewWindowBuilder::new(app, WINDOW_LABEL, WebviewUrl::External(parsed))
         .title(title)
         .inner_size(1100.0, 820.0)
         .min_inner_size(880.0, 600.0)
@@ -275,7 +309,11 @@ pub async fn nexus_open_download_window(
                             mod_id: context.mod_id,
                             mod_name: context.mod_name,
                             file_id: context.file_id,
-                            file_name: String::new(),
+                            file_name: if context.file_id > 0 {
+                                format!("file-{}", context.file_id)
+                            } else {
+                                "nxm".to_string()
+                            },
                             received: 0,
                             total: 0,
                             state: "failed".into(),
@@ -367,7 +405,13 @@ pub async fn nexus_open_download_window(
                 true
             }
             _ => true,
-        })
+        });
+
+    if let Some(args) = browser_args {
+        builder = builder.additional_browser_args(&args);
+    }
+
+    let window = builder
         .build()
         .map_err(|err| AppError::General(format!("nexus-download-window: {err}")))?;
 
@@ -473,14 +517,31 @@ async fn handle_nxm(app: &AppHandle, inner: &Arc<DownloadInner>, link: &str) -> 
     let request = NexusDownloadRequest {
         mod_id: parsed.mod_id,
         file_id: parsed.file_id,
-        mod_name,
+        mod_name: mod_name.clone(),
         file_name: None,
         key: parsed.key,
         expires: parsed.expires,
     };
 
     let id = uuid::Uuid::new_v4().to_string();
-    run_api_download(app, inner, &id, request).await
+    if let Err(err) = run_api_download(app, inner, &id, request).await {
+        emit_update(
+            app,
+            NexusDownloadUpdate {
+                id,
+                mod_id: parsed.mod_id,
+                mod_name: mod_name.clone(),
+                file_id: parsed.file_id,
+                file_name: format!("file-{}", parsed.file_id),
+                received: 0,
+                total: 0,
+                state: "failed".into(),
+                path: None,
+                error: Some(err.to_string()),
+            },
+        );
+    }
+    Ok(())
 }
 
 #[derive(Debug, PartialEq, Eq)]

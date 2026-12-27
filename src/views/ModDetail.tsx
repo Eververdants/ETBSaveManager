@@ -16,7 +16,7 @@ import {
 import { useI18n } from "@/i18n/loader";
 import notify from "@/services/notificationService";
 import { resolveNexusError, nexusService, type NexusFileEntry, type NexusModDetail } from "@/services/nexusService";
-import { openNexusFilesPage } from "@/stores/downloadStore";
+import { openNexusFilesPage, startNexusDownload } from "@/stores/downloadStore";
 import DownloadSheet from "@/components/mods/DownloadSheet";
 import { useNexusStore } from "@/stores/nexusStore";
 import { formatNexusRelativeTime, primaryNexusTag } from "@/utils/nexusCatalog";
@@ -261,6 +261,27 @@ function ModDetailPage({ id }: { id: number }) {
     const url = file ? `${filesUrl}&file_id=${file.file_id}` : filesUrl;
     try {
       await openNexusFilesPage(url, detail.mod_id, detail.name, file?.file_id);
+    } catch (err) {
+      notify.error(resolveNexusError(err, t));
+    }
+  };
+
+  const directAvailable = isPremium || detail.direct_download;
+  const handleFileAction = async (file: NexusFileEntry) => {
+    if (!directAvailable) {
+      await openFilesInApp(file);
+      return;
+    }
+    try {
+      await startNexusDownload(
+        {
+          mod_id: detail.mod_id,
+          file_id: file.file_id,
+          mod_name: detail.name,
+          file_name: file.name,
+        },
+        { modName: detail.name, fileName: file.name },
+      );
     } catch (err) {
       notify.error(resolveNexusError(err, t));
     }
@@ -587,8 +608,7 @@ function ModDetailPage({ id }: { id: number }) {
                         <button
                           type="button"
                           onClick={() => {
-                            setDownloadFile(file);
-                            setDownloadOpen(true);
+                            void handleFileAction(file);
                           }}
                           aria-label={t("mods.nexus.download.action")}
                           title={t("mods.nexus.download.action")}

@@ -934,7 +934,7 @@ export default function TitleBarSearch() {
         aria-hidden="true"
         onMouseDown={(e) => e.preventDefault()}
         className={cn(
-          "fixed inset-0 z-[270] bg-overlay backdrop-blur-xl transition-[opacity,visibility] duration-150 ease-out motion-reduce:transition-none",
+          "fixed inset-0 z-[270] bg-overlay backdrop-blur-md transition-[opacity,visibility] duration-150 ease-out motion-reduce:transition-none",
           open ? "visible opacity-100" : "invisible opacity-0",
         )}
       />

@@ -114,6 +114,12 @@ export default function App() {
         <main
           ref={mainRef}
           className={cn(
+            // The pane glides to its new width — a hard jump here is exactly the
+            // "突变" this layout must never show. The archive grid no longer reads
+            // this width as its layout input: useGridFlow places cards from a card
+            // width that tweens on the same curve and duration, so the grid changes
+            // shape *with* the pane rather than being re-measured by it. Keep the
+            // duration and easing in sync with CHROME_DURATION_MS / CHROME_EASING.
             "main-content relative h-screen flex-1 overflow-y-auto bg-canvas transition-[margin] duration-[240ms] ease-[cubic-bezier(0.32,0.72,0,1)]",
             sidebarVisible && "border-l border-line",
             titleBarVisible && "border-t border-line",

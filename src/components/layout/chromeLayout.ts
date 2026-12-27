@@ -97,7 +97,18 @@ export const DOCK_LAYOUT = {
   radius: RADIUS.surface,
 } as const;
 
+/**
+ * The chrome's glide, as CSS and as the numbers JS needs.
+ *
+ * Anything that must stay welded to the pane while it slides — the archive grid's
+ * card width, for one — has to travel on exactly these values, otherwise it
+ * finishes early or late and the mismatch reads as a hitch. The class below is a
+ * literal because Tailwind only sees classes that appear verbatim in source; the
+ * three constants must be kept in sync by hand.
+ */
 export const CHROME_TRANSITION = "duration-[240ms] ease-[cubic-bezier(0.32,0.72,0,1)]";
+export const CHROME_DURATION_MS = 240;
+export const CHROME_EASING = "cubic-bezier(0.32,0.72,0,1)";
 
 /**
  * The one chrome surface shared by the sidebar and the titlebar.

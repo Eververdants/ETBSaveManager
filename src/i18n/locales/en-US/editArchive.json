@@ -101,7 +101,7 @@
   "unsavedConfirm": "Discard and leave",
   "unsavedCancel": "Keep editing",
   "unlockMainBadge": "Main ending unlocked",
-  "steamIdFormatHint": "17-digit Steam ID, or offline ID (xxxxx-xxxxxxxxxxxxxxx)",
+  "steamIdFormatHint": "17 digits, or offline 5-15 digit ID",
   "unsavedBadge": "Unsaved",
   "revertChanges": "Revert changes",
   "revertConfirmMessage": "Discard unsaved changes and restore the original values?",

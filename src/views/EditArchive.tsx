@@ -707,14 +707,7 @@ export default function EditArchive() {
           {tab === "players" && (
             <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
               <aside className="rounded-surface bg-surface p-4 shadow-[0_2px_12px_rgba(0,0,0,0.04)] lg:sticky lg:top-24">
-                <div className="flex items-center justify-between gap-3">
-                  <h2 className="text-sm font-semibold text-fg">{t("editArchive.playerManagement")}</h2>
-                  <span className="inline-flex h-5 items-center rounded-pill bg-fg/[0.06] px-2 text-xs tabular-nums text-fg-secondary">
-                    {players.length}
-                  </span>
-                </div>
-
-                <div className="mt-4 flex flex-col gap-2">
+                <div className="flex flex-col gap-2">
                   <div className="flex gap-2">
                     <input
                       value={newSteamId}

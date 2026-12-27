@@ -97,18 +97,16 @@ export default function EditPreviewCard({ name, levelKey, difficulty, onOpenLeve
         </div>
 
         <div className="pointer-events-none absolute inset-x-0 bottom-0 px-4 pt-10 pb-4">
-          <p className="text-xs font-medium text-white/68">{t("editArchive.currentLevelLabel")}</p>
-          <h2 className="mt-1 truncate text-xl font-semibold tracking-tight text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.35)]">
-            {levelName}
+          <h2 className="truncate text-xl font-semibold tracking-tight text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.35)]">
+            {displayName}
           </h2>
-          <div className="mt-2 flex items-center justify-between gap-3">
-            <p className="truncate font-mono text-xs text-white/65">{levelKey}</p>
+          <div className="mt-1 flex items-center justify-between gap-3">
+            <p className="truncate text-sm text-white/80">{levelName}</p>
             <span className="flex h-7 shrink-0 items-center gap-1 rounded-control bg-white/16 px-2 text-xs font-medium text-white backdrop-blur-md transition-colors duration-200 group-hover:bg-white/26">
               {t("common.edit")}
               <Icon icon={ChevronRight} className="h-3 w-3" />
             </span>
           </div>
-          <p className="sr-only">{displayName}</p>
         </div>
       </div>
     </article>

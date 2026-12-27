@@ -107,7 +107,7 @@
   "unsavedConfirm": "放弃更改并离开",
   "unsavedCancel": "继续编辑",
   "unlockMainBadge": "已解锁主线结局",
-  "steamIdFormatHint": "17 位 Steam ID，或离线 ID（xxxxx-xxxxxxxxxxxxxxx）",
+  "steamIdFormatHint": "17 位数字，或 5 位-15 位离线 ID",
   "unsavedBadge": "未保存",
   "revertChanges": "还原更改",
   "revertConfirmMessage": "确定放弃当前未保存的更改并还原到初始状态吗？",

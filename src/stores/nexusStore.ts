@@ -15,11 +15,14 @@ interface NexusState {
   failed: boolean;
   /** Search text coming from the titlebar; the grid filters on it. */
   query: string;
+  /** Selected Nexus tag ("type"); null means every type. */
+  tag: string | null;
   initialize: () => Promise<void>;
   refresh: () => Promise<void>;
   saveKey: (key: string) => Promise<NexusKeyStatus>;
   clearKey: () => Promise<void>;
   setQuery: (query: string) => void;
+  setTag: (tag: string | null) => void;
 }
 
 let initPromise: Promise<void> | null = null;
@@ -31,6 +34,7 @@ export const useNexusStore = create<NexusState>((set, get) => ({
   busy: false,
   failed: false,
   query: "",
+  tag: null,
 
   initialize: async () => {
     if (initPromise) return initPromise;
@@ -86,12 +90,15 @@ export const useNexusStore = create<NexusState>((set, get) => ({
       },
       catalog: null,
       query: "",
+      tag: null,
       failed: false,
       loading: false,
     });
   },
 
   setQuery: (query) => set({ query }),
+
+  setTag: (tag) => set({ tag }),
 }));
 
 export default useNexusStore;

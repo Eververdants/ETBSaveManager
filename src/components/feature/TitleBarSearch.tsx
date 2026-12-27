@@ -509,6 +509,7 @@ export default function TitleBarSearch() {
   const isModsPage = location.pathname.startsWith("/mods");
   const nexusCatalog = useNexusStore((s) => s.catalog);
   const nexusLoading = useNexusStore((s) => s.loading);
+  const nexusTag = useNexusStore((s) => s.tag);
   const setNexusQuery = useNexusStore((s) => s.setQuery);
 
   const archives = useArchiveStore((s) => s.archives);
@@ -1006,13 +1007,14 @@ export default function TitleBarSearch() {
     if (!isModsPage) return [];
     const list = nexusCatalog?.mods ?? [];
     const needle = query.trim().toLowerCase();
+    const byType = nexusTag ? list.filter((mod) => mod.tags.includes(nexusTag)) : list;
     const filtered = needle
-      ? list.filter(
+      ? byType.filter(
           (mod) => mod.name.toLowerCase().includes(needle) || (mod.author ?? "").toLowerCase().includes(needle),
         )
-      : list;
+      : byType;
     return filtered;
-  }, [isModsPage, nexusCatalog, query]);
+  }, [isModsPage, nexusCatalog, query, nexusTag]);
 
   const resultCount = isModsPage ? modResults.length : results.length;
   const selectedIndex = resultCount === 0 ? -1 : Math.min(activeIndex, resultCount - 1);

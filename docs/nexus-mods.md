@@ -55,6 +55,17 @@ mod 138，`Nightmare Save Unlocker` 为 mod 214）。
 轮换步骤：Nexus → Account → API Access → 删除旧 key → 生成新 key → 粘进应用。泄露时先在
 网站撤销，再更换。
 
+## 类型筛选
+
+Nexus 的 `category` 对这个游戏只有一个值（Miscellaneous），当筛选项没有意义；真正区分类型的是
+`tags`（Gameplay / Quality of Life / User Interface / Translation…）。整库 127 个模组里 46 个带标签，
+共 28 种。
+
+- 目录查询里一起取 `tags { name }`，与列表同一次请求，不额外消耗额度。
+- 缓存存英文原名，作为筛选键；显示时经 `src/utils/nexusTags.ts` 映射到 `mods.nexus.tags.*`，
+  没映射过的新标签直接显示英文，不会露出 key。
+- 选中的标签同时作用于主网格和标题栏搜索；刷新后该标签不存在了会自动回到「全部类型」。
+
 ## 为什么没有「一键安装」
 
 Personal API key 非 Premium 时，`download_link.json` 返回 403；直链下载属于 Premium 权益。

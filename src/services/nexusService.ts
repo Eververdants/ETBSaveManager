@@ -21,6 +21,8 @@ export interface NexusMod {
   updated_ts: number;
   cover_url: string | null;
   category: string | null;
+  /** Nexus tags; for ETB they carry the real type (Gameplay, User Interface, Translation…). */
+  tags: string[];
   direct_download: boolean;
   page_url: string;
 }

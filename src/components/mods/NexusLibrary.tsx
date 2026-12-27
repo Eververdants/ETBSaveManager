@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { ArrowUpRight, Download, KeyRound, LoaderCircle, Package, RotateCw } from "lucide-react";
+import { ArrowUpRight, Check, ChevronDown, Download, KeyRound, LoaderCircle, Package, RotateCw } from "lucide-react";
 import { useI18n } from "@/i18n/loader";
 import notify from "@/services/notificationService";
 import { resolveNexusError, type NexusMod } from "@/services/nexusService";
 import { useNexusStore } from "@/stores/nexusStore";
+import { nexusTagLabel } from "@/utils/nexusTags";
 import { cn } from "@/lib/utils";
 import Icon from "@/components/ui/Icon";
 
@@ -39,6 +40,109 @@ function SortTrack({ value, onChange }: { value: SortMode; onChange: (mode: Sort
   );
 }
 
+function TypeFilter({
+  value,
+  options,
+  onSelect,
+}: {
+  value: string | null;
+  options: { name: string; count: number }[];
+  onSelect: (tag: string | null) => void;
+}) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: MouseEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
+  return (
+    <div ref={rootRef} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        className={cn(
+          "inline-flex h-9 max-w-44 items-center gap-1.5 rounded-control border px-2.5 text-xs transition-colors duration-150",
+          value
+            ? "border-line-strong bg-fg/[0.05] text-fg"
+            : "border-line text-fg-secondary hover:bg-fg/[0.05] hover:text-fg",
+        )}
+      >
+        <span className="truncate">{value ? nexusTagLabel(value, t) : t("mods.nexus.allTypes")}</span>
+        <Icon
+          icon={ChevronDown}
+          className={cn("h-3 w-3 shrink-0 opacity-60 transition-transform duration-150", open && "rotate-180")}
+        />
+      </button>
+
+      {open && (
+        <div
+          role="listbox"
+          className="search-scrollbar absolute top-full right-0 z-20 mt-1.5 max-h-[264px] w-56 overflow-y-auto overscroll-contain rounded-surface border border-line bg-elevated p-1 shadow-card-hover"
+        >
+          <button
+            type="button"
+            role="option"
+            aria-selected={value === null}
+            onClick={() => {
+              onSelect(null);
+              setOpen(false);
+            }}
+            className={cn(
+              "flex h-8 w-full items-center gap-2 rounded-control px-2 text-xs transition-colors duration-150",
+              value === null ? "bg-fg/[0.06] text-fg" : "text-fg-secondary hover:bg-fg/[0.05]",
+            )}
+          >
+            <span className="truncate">{t("mods.nexus.allTypes")}</span>
+            <Icon
+              icon={Check}
+              className={cn("ml-auto h-3 w-3 shrink-0", value === null ? "opacity-100" : "opacity-0")}
+            />
+          </button>
+          {options.map((option) => (
+            <button
+              key={option.name}
+              type="button"
+              role="option"
+              aria-selected={value === option.name}
+              onClick={() => {
+                onSelect(option.name);
+                setOpen(false);
+              }}
+              className={cn(
+                "flex h-8 w-full items-center gap-2 rounded-control px-2 text-xs transition-colors duration-150",
+                value === option.name ? "bg-fg/[0.06] text-fg" : "text-fg-secondary hover:bg-fg/[0.05]",
+              )}
+            >
+              <span className="truncate">{nexusTagLabel(option.name, t)}</span>
+              <span className="ml-auto shrink-0 text-[10px] tabular-nums text-fg-tertiary">{option.count}</span>
+              <Icon
+                icon={Check}
+                className={cn("h-3 w-3 shrink-0", value === option.name ? "opacity-100" : "opacity-0")}
+              />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function ModCard({ mod, onOpen }: { mod: NexusMod; onOpen: () => void }) {
   const { t, locale } = useI18n();
   const [broken, setBroken] = useState(false);
@@ -68,7 +172,12 @@ function ModCard({ mod, onOpen }: { mod: NexusMod; onOpen: () => void }) {
             <Icon icon={Package} className="h-6 w-6" />
           </span>
         )}
-        <span className="absolute top-2 right-2 flex h-7 w-7 items-center justify-center rounded-control bg-black/45 text-white opacity-0 backdrop-blur-md transition-opacity duration-150 group-hover:opacity-100">
+        {mod.tags[0] && (
+          <span className="absolute top-2 left-2 max-w-[calc(100%-3.5rem)] truncate rounded-mark bg-black/55 px-1.5 py-0.5 text-[10px] leading-4 font-medium text-white">
+            {nexusTagLabel(mod.tags[0], t)}
+          </span>
+        )}
+        <span className="absolute top-2 right-2 flex h-7 w-7 items-center justify-center rounded-control bg-black/45 text-white opacity-0 transition-opacity duration-150 group-hover:opacity-100">
           <Icon icon={ArrowUpRight} className="h-3.5 w-3.5" />
         </span>
       </span>
@@ -92,6 +201,8 @@ export default function NexusLibrary() {
   const busy = useNexusStore((s) => s.busy);
   const failed = useNexusStore((s) => s.failed);
   const query = useNexusStore((s) => s.query);
+  const tag = useNexusStore((s) => s.tag);
+  const setTag = useNexusStore((s) => s.setTag);
   const initialize = useNexusStore((s) => s.initialize);
   const refresh = useNexusStore((s) => s.refresh);
   const saveKey = useNexusStore((s) => s.saveKey);
@@ -124,13 +235,35 @@ export default function NexusLibrary() {
   const visible = useMemo(() => {
     const list = catalog?.mods ?? [];
     const needle = query.trim().toLowerCase();
-    const filtered = needle
-      ? list.filter((m) => m.name.toLowerCase().includes(needle) || (m.author ?? "").toLowerCase().includes(needle))
-      : list;
+    const filtered = list.filter((m) => {
+      if (tag && !m.tags.includes(tag)) return false;
+      if (!needle) return true;
+      return m.name.toLowerCase().includes(needle) || (m.author ?? "").toLowerCase().includes(needle);
+    });
     return [...filtered].sort((a, b) =>
       sort === "downloads" ? b.downloads - a.downloads : b.updated_ts - a.updated_ts,
     );
-  }, [catalog, query, sort]);
+  }, [catalog, query, tag, sort]);
+
+  const tagOptions = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const mod of catalog?.mods ?? []) {
+      for (const name of mod.tags) {
+        if (!name) continue;
+        counts.set(name, (counts.get(name) ?? 0) + 1);
+      }
+    }
+    return [...counts.entries()]
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  }, [catalog]);
+
+  // A refresh can drop the selected tag; fall back to "all types" instead of an empty grid.
+  useEffect(() => {
+    if (tag && tagOptions.length > 0 && !tagOptions.some((option) => option.name === tag)) {
+      setTag(null);
+    }
+  }, [tag, tagOptions, setTag]);
 
   const handleSaveKey = async () => {
     const key = keyDraft.trim();
@@ -193,6 +326,7 @@ export default function NexusLibrary() {
 
         {!showLoading && !needsKey && (
           <div className="ml-auto flex flex-wrap items-center gap-2">
+            <TypeFilter value={tag} options={tagOptions} onSelect={setTag} />
             <SortTrack value={sort} onChange={setSort} />
             <button
               type="button"

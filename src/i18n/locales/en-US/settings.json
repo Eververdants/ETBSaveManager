@@ -219,10 +219,8 @@
   "languageSwitchFailed": "Failed to switch language",
   "languageInitFailed": "Failed to initialize language",
   "themeChangeFailed": "Theme change failed: {error}",
-  "navAppearance": "Appearance",
   "navSystem": "System",
   "navTools": "Save Tools",
-  "navDeveloper": "Developer",
   "sidebarPinned": "Pin Sidebar",
   "gpuAcceleration": "GPU Acceleration",
   "gpuRestartDescription": "Takes effect after restarting the app",
@@ -232,5 +230,6 @@
   "retry": "Retry",
   "parseSav": "Parse Save",
   "packSav": "Pack Save",
-  "chooseFile": "Choose File"
+  "chooseFile": "Choose File",
+  "preview": "Live Preview"
 }

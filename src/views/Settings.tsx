@@ -1,20 +1,18 @@
-import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 import { readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import {
-  ChevronRight,
-  Code2,
+  ArrowRight,
+  CircleCheck,
+  Cpu,
   Download,
-  FileInput,
-  FileOutput,
+  FileCode,
+  FileJson,
+  FolderOpen,
   LoaderCircle,
-  Palette,
   RotateCcw,
   SlidersHorizontal,
-  Wrench,
-  type LucideIcon,
 } from "lucide-react";
 import { useI18n } from "@/i18n/loader";
 import { useAppStore } from "@/stores/appStore";
@@ -25,24 +23,15 @@ import Icon from "@/components/ui/Icon";
 import Switch from "@/components/ui/Switch";
 import SegmentedControl from "@/components/ui/SegmentedControl";
 import ConfirmModal from "@/components/ui/ConfirmModal";
-import { SettingsGroup, SettingsRow, useSettingsSurfaceStyle } from "@/components/settings/SettingsGroup";
-import ThemeGallery from "@/components/settings/ThemeGallery";
+import ThemeStudio from "@/components/settings/ThemeStudio";
 import { useAppUpdate } from "@/hooks/useAppUpdate";
 import { cn } from "@/lib/utils";
-
-type SectionId = "appearance" | "system" | "tools" | "developer";
-
-interface SectionItem {
-  id: SectionId;
-  label: string;
-  icon: LucideIcon;
-}
 
 const secondaryButtonClass =
   "inline-flex h-8 items-center justify-center gap-1 rounded-control bg-fg/[0.07] px-3 text-xs font-medium text-fg transition-colors duration-150 hover:bg-fg/[0.12] disabled:opacity-40";
 
 export default function Settings() {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const language = useAppStore((s) => s.language);
   const setLanguage = useAppStore((s) => s.setLanguage);
   const sidebarPinned = useAppStore((s) => s.sidebarPinned);
@@ -61,10 +50,8 @@ export default function Settings() {
   const [restarting, setRestarting] = useState(false);
   const [isParsing, setIsParsing] = useState(false);
   const [isPacking, setIsPacking] = useState(false);
-  const [activeSection, setActiveSection] = useState<SectionId>("appearance");
 
   const update = useAppUpdate(true);
-  const surfaceStyle = useSettingsSurfaceStyle();
 
   useEffect(() => {
     let alive = true;
@@ -79,54 +66,6 @@ export default function Settings() {
       alive = false;
     };
   }, []);
-
-  const sections = useMemo<SectionItem[]>(() => {
-    const items: SectionItem[] = [
-      { id: "appearance", label: t("settings.navAppearance"), icon: Palette },
-      { id: "system", label: t("settings.navSystem"), icon: SlidersHorizontal },
-      { id: "tools", label: t("settings.navTools"), icon: Wrench },
-    ];
-    if (developerModeEnabled) {
-      items.push({ id: "developer", label: t("settings.navDeveloper"), icon: Code2 });
-    }
-    return items;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [developerModeEnabled, locale]);
-
-  useEffect(() => {
-    if (!developerModeEnabled && activeSection === "developer") {
-      setActiveSection("system");
-    }
-  }, [developerModeEnabled, activeSection]);
-
-  useEffect(() => {
-    const main = document.querySelector("main");
-    const onScroll = () => {
-      if (main && main.scrollTop + main.clientHeight >= main.scrollHeight - 8) {
-        setActiveSection(sections[sections.length - 1].id);
-        return;
-      }
-      const threshold = (main?.getBoundingClientRect().top ?? 0) + 64;
-      let current: SectionId = sections[0].id;
-      for (const item of sections) {
-        const element = document.getElementById(item.id);
-        if (element && element.getBoundingClientRect().top <= threshold) current = item.id;
-      }
-      setActiveSection(current);
-    };
-    window.addEventListener("scroll", onScroll, true);
-    return () => window.removeEventListener("scroll", onScroll, true);
-  }, [sections]);
-
-  const activeIndex = Math.max(
-    0,
-    sections.findIndex((item) => item.id === activeSection),
-  );
-
-  const jumpTo = (id: SectionId) => {
-    setActiveSection(id);
-    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
 
   const handleGpuToggle = async (enabled: boolean) => {
     if (gpuChanging) return;
@@ -219,7 +158,7 @@ export default function Settings() {
     }
   };
 
-  const updateDescription =
+  const updateTitle =
     update.phase === "checking"
       ? t("settings.checking")
       : update.phase === "error"
@@ -228,110 +167,183 @@ export default function Settings() {
           ? t("settings.newVersionAvailable", { version: update.availableVersion ?? "" })
           : update.phase === "latest"
             ? t("settings.latestVersion")
-            : t("settings.currentVersionLabel", { version: APP_VERSION });
+            : t("settings.checkUpdates");
 
   return (
-    <div className="mx-auto grid w-full max-w-6xl grid-cols-[144px_minmax(0,1fr)] items-start gap-4 px-4 py-6 min-[1120px]:grid-cols-[168px_minmax(0,1fr)] min-[1120px]:gap-6 min-[1120px]:px-6">
-      <aside className="sticky top-6 flex flex-col gap-4">
-        <div>
-          <h1 className="mb-2 h-5 px-1 text-xs leading-5 font-semibold text-fg-secondary">{t("sidebar.settings")}</h1>
-          <nav
-            aria-label={t("sidebar.settings")}
-            style={surfaceStyle}
-            className="relative flex flex-col gap-1 rounded-surface p-2 shadow-[0_2px_16px_rgba(0,0,0,0.04)]"
-          >
-            <span
-              aria-hidden="true"
-              style={{ transform: `translateY(${activeIndex * 36}px)` }}
-              className="pointer-events-none absolute top-2 right-2 left-2 h-8 rounded-control bg-primary/12 transition-transform duration-200 ease-[cubic-bezier(0.32,0.72,0,1)]"
-            />
-            {sections.map((item) => {
-              const active = item.id === activeSection;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  aria-current={active ? "true" : undefined}
-                  onClick={() => jumpTo(item.id)}
-                  className={cn(
-                    "relative z-10 flex h-8 w-full items-center gap-2 rounded-control px-2 text-[13px] whitespace-nowrap transition-colors duration-150",
-                    active ? "font-semibold text-fg" : "font-medium text-fg-secondary hover:text-fg",
-                  )}
-                >
-                  <Icon icon={item.icon} className={cn("h-4 w-4", active ? "text-primary" : "text-fg-tertiary")} />
-                  <span className="truncate">{item.label}</span>
-                </button>
-              );
-            })}
-          </nav>
-        </div>
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-6 py-6">
+      <ThemeStudio sidebarPinned={sidebarPinned} onSidebarPinnedChange={setSidebarPinned} />
 
-        <Link
-          to="/about"
-          style={surfaceStyle}
-          className="flex items-center gap-3 rounded-surface p-2 shadow-[0_2px_16px_rgba(0,0,0,0.04)] transition-shadow duration-150 hover:shadow-[0_4px_20px_rgba(0,0,0,0.08)]"
-        >
-          <img src="/app-icon.png" alt="" className="h-8 w-8 shrink-0 rounded-control" />
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span className="truncate text-xs leading-4 font-semibold text-fg">{t("sidebar.about")}</span>
-            <span className="text-xs leading-4 text-fg-tertiary">v{APP_VERSION}</span>
-          </span>
-          <Icon icon={ChevronRight} className="h-4 w-4 text-fg-tertiary" />
-        </Link>
-      </aside>
+      {/* System controls + Save conversion studio */}
+      <div className="grid grid-cols-1 items-stretch gap-4 min-[960px]:grid-cols-12">
+        <section className="flex flex-col rounded-surface bg-surface p-4 shadow-[0_2px_12px_rgba(0,0,0,0.04)] min-[960px]:col-span-5">
+          <h2 className="mb-2 flex h-6 items-center gap-2 px-1 text-xs leading-4 font-semibold text-fg-secondary">
+            <Icon icon={SlidersHorizontal} className="h-4 w-4 text-primary" />
+            {t("settings.navSystem")}
+          </h2>
 
-      <div className="flex min-w-0 flex-col gap-6">
-        <SettingsGroup id="appearance" title={t("settings.theme")}>
-          <div className="p-4">
-            <ThemeGallery />
+          <div className="divide-y divide-fg/[0.06]">
+            <div className="flex min-h-11 flex-wrap items-center justify-between gap-3 py-2">
+              <span className="text-[13px] leading-5 font-medium text-fg">{t("settings.language")}</span>
+              <SegmentedControl
+                label={t("settings.language")}
+                value={language}
+                onChange={(next) => void handleLanguage(next)}
+                options={[
+                  { value: "zh-CN", label: "简体中文" },
+                  { value: "zh-TW", label: "繁體中文" },
+                  { value: "en-US", label: "English" },
+                ]}
+                className="w-56 max-w-full"
+              />
+            </div>
+
+            <div className="flex min-h-11 flex-wrap items-center justify-between gap-3 py-2">
+              <div className="min-w-0">
+                <div className="text-[13px] leading-5 font-medium text-fg">{t("settings.gpuAcceleration")}</div>
+                <div className="text-xs leading-4 text-fg-tertiary">{t("settings.gpuRestartDescription")}</div>
+              </div>
+              <Switch
+                checked={!gpuDisabled}
+                onChange={(enabled) => void handleGpuToggle(enabled)}
+                disabled={gpuChanging}
+                label={t("settings.gpuAcceleration")}
+              />
+            </div>
+
+            <div className="flex min-h-11 flex-wrap items-center justify-between gap-3 py-2">
+              <span className="text-[13px] leading-5 font-medium text-fg">{t("settings.developerMode")}</span>
+              <Switch checked={developerModeEnabled} onChange={setDeveloperMode} label={t("settings.developerMode")} />
+            </div>
           </div>
-        </SettingsGroup>
+        </section>
 
-        <SettingsGroup id="system" title={t("settings.navSystem")}>
-          <SettingsRow label={t("settings.language")}>
-            <SegmentedControl
-              label={t("settings.language")}
-              value={language}
-              onChange={(next) => void handleLanguage(next)}
-              options={[
-                { value: "zh-CN", label: "简体中文" },
-                { value: "zh-TW", label: "繁體中文" },
-                { value: "en-US", label: "English" },
-              ]}
-              className="w-72 max-w-full"
-            />
-          </SettingsRow>
+        <section className="flex flex-col rounded-surface bg-surface p-4 shadow-[0_2px_12px_rgba(0,0,0,0.04)] min-[960px]:col-span-7">
+          <h2 className="mb-3 flex h-6 items-center justify-between gap-3 px-1 text-xs leading-4 font-semibold text-fg-secondary">
+            <span>{t("settings.navTools")}</span>
+            <span className="font-mono text-xs font-normal text-fg-tertiary">.sav ⇄ .json</span>
+          </h2>
 
-          <SettingsRow label={t("settings.sidebarPinned")}>
-            <Switch checked={sidebarPinned} onChange={setSidebarPinned} label={t("settings.sidebarPinned")} />
-          </SettingsRow>
+          <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2">
+            <button
+              type="button"
+              disabled={isParsing}
+              onClick={() => void parseSav()}
+              className="group flex flex-col justify-between rounded-group bg-gradient-to-br from-primary/[0.14] to-primary/[0.03] p-4 text-left transition-[background-color,transform,box-shadow] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-1 hover:shadow-[0_8px_24px_-8px_color-mix(in_srgb,var(--primary)_35%,transparent)] active:translate-y-0 disabled:opacity-50"
+            >
+              <div className="flex items-center gap-2">
+                <span className="flex h-9 items-center gap-1 rounded-control bg-surface px-2 shadow-[0_2px_6px_rgba(0,0,0,0.06)]">
+                  <Icon icon={FileCode} className="h-4 w-4 text-fg-secondary" />
+                  <span className="font-mono text-xs font-bold text-fg">SAV</span>
+                </span>
+                <Icon
+                  icon={ArrowRight}
+                  className="h-4 w-4 shrink-0 text-primary transition-transform duration-200 group-hover:translate-x-1"
+                />
+                <span className="flex h-9 items-center gap-1 rounded-control bg-primary px-2 text-white shadow-[0_4px_12px_color-mix(in_srgb,var(--primary)_30%,transparent)]">
+                  <Icon icon={FileJson} className="h-4 w-4" />
+                  <span className="font-mono text-xs font-bold">JSON</span>
+                </span>
+              </div>
 
-          <SettingsRow label={t("settings.gpuAcceleration")} description={t("settings.gpuRestartDescription")}>
-            <Switch
-              checked={!gpuDisabled}
-              onChange={(enabled) => void handleGpuToggle(enabled)}
-              disabled={gpuChanging}
-              label={t("settings.gpuAcceleration")}
-            />
-          </SettingsRow>
+              <div className="mt-4 flex items-center justify-between gap-2">
+                <span className="text-sm leading-5 font-semibold text-fg">{t("settings.parseSav")}</span>
+                <span className="flex items-center gap-1 text-xs leading-4 font-medium text-fg-secondary transition-colors group-hover:text-primary">
+                  <Icon icon={isParsing ? LoaderCircle : FolderOpen} className="h-4 w-4" spin={isParsing} />
+                  {isParsing ? t("settings.parsing") : t("settings.chooseFile")}
+                </span>
+              </div>
+            </button>
 
-          <SettingsRow
-            label={t("settings.checkUpdates")}
-            description={updateDescription}
-            descriptionClassName={update.phase === "error" ? "text-danger" : undefined}
-          >
+            <button
+              type="button"
+              disabled={isPacking}
+              onClick={() => void packJson()}
+              className="group flex flex-col justify-between rounded-group bg-gradient-to-bl from-primary/[0.14] to-primary/[0.03] p-4 text-left transition-[background-color,transform,box-shadow] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-1 hover:shadow-[0_8px_24px_-8px_color-mix(in_srgb,var(--primary)_35%,transparent)] active:translate-y-0 disabled:opacity-50"
+            >
+              <div className="flex items-center gap-2">
+                <span className="flex h-9 items-center gap-1 rounded-control bg-surface px-2 shadow-[0_2px_6px_rgba(0,0,0,0.06)]">
+                  <Icon icon={FileJson} className="h-4 w-4 text-fg-secondary" />
+                  <span className="font-mono text-xs font-bold text-fg">JSON</span>
+                </span>
+                <Icon
+                  icon={ArrowRight}
+                  className="h-4 w-4 shrink-0 text-primary transition-transform duration-200 group-hover:translate-x-1"
+                />
+                <span className="flex h-9 items-center gap-1 rounded-control bg-primary px-2 text-white shadow-[0_4px_12px_color-mix(in_srgb,var(--primary)_30%,transparent)]">
+                  <Icon icon={FileCode} className="h-4 w-4" />
+                  <span className="font-mono text-xs font-bold">SAV</span>
+                </span>
+              </div>
+
+              <div className="mt-4 flex items-center justify-between gap-2">
+                <span className="text-sm leading-5 font-semibold text-fg">{t("settings.packSav")}</span>
+                <span className="flex items-center gap-1 text-xs leading-4 font-medium text-fg-secondary transition-colors group-hover:text-primary">
+                  <Icon icon={isPacking ? LoaderCircle : FolderOpen} className="h-4 w-4" spin={isPacking} />
+                  {isPacking ? t("settings.packing") : t("settings.chooseFile")}
+                </span>
+              </div>
+            </button>
+          </div>
+        </section>
+      </div>
+
+      {/* Update banner + developer strip */}
+      <div className={cn("grid grid-cols-1 items-stretch gap-4", developerModeEnabled && "min-[960px]:grid-cols-12")}>
+        <section
+          className={cn(
+            "flex flex-wrap items-center justify-between gap-4 rounded-surface px-4 py-3 shadow-[0_2px_12px_rgba(0,0,0,0.04)]",
+            update.phase === "available" ? "bg-gradient-to-r from-primary/[0.12] via-surface to-surface" : "bg-surface",
+            developerModeEnabled && "min-[960px]:col-span-7",
+          )}
+        >
+          <div className="flex min-w-0 items-center gap-3">
+            <span
+              className={cn(
+                "flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors duration-200",
+                update.phase === "available"
+                  ? "bg-primary text-white"
+                  : update.phase === "latest"
+                    ? "bg-ok-soft text-ok"
+                    : update.phase === "error"
+                      ? "bg-danger-soft text-danger"
+                      : "bg-fg/[0.06] text-fg-secondary",
+              )}
+            >
+              <Icon
+                icon={
+                  update.phase === "checking"
+                    ? LoaderCircle
+                    : update.phase === "available"
+                      ? Download
+                      : update.phase === "latest"
+                        ? CircleCheck
+                        : Cpu
+                }
+                className="h-4 w-4"
+                spin={update.phase === "checking"}
+              />
+            </span>
+            <div className="min-w-0">
+              <h2 className="text-sm leading-5 font-semibold text-fg">{updateTitle}</h2>
+              <p
+                className={cn("mt-1 text-xs leading-4", update.phase === "error" ? "text-danger" : "text-fg-tertiary")}
+              >
+                {update.phase === "error"
+                  ? update.errorMessage
+                  : t("settings.currentVersionLabel", { version: APP_VERSION })}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
             {update.phase === "available" && (
               <button
                 type="button"
                 disabled={update.downloading}
                 onClick={() => void update.download()}
-                className="inline-flex h-8 items-center justify-center gap-1 rounded-control bg-primary px-3 text-xs font-semibold text-white transition-colors duration-150 hover:bg-primary-hover disabled:opacity-40"
+                className="inline-flex h-8 items-center justify-center gap-1 rounded-control bg-primary px-4 text-xs font-semibold text-white shadow-[0_2px_8px_color-mix(in_srgb,var(--primary)_25%,transparent)] transition-colors duration-150 hover:bg-primary-hover disabled:opacity-40"
               >
-                <Icon
-                  icon={update.downloading ? LoaderCircle : Download}
-                  className="h-4 w-4"
-                  spin={update.downloading}
-                />
+                {update.downloading && <Icon icon={LoaderCircle} className="h-4 w-4" spin />}
                 {t("settings.download")}
               </button>
             )}
@@ -348,37 +360,21 @@ export default function Settings() {
                   ? t("settings.retry")
                   : t("settings.check")}
             </button>
-          </SettingsRow>
-        </SettingsGroup>
-
-        <SettingsGroup id="tools" title={t("settings.navTools")}>
-          <SettingsRow label={t("settings.parseSav")} description="SAV → JSON">
-            <button type="button" disabled={isParsing} onClick={() => void parseSav()} className={secondaryButtonClass}>
-              <Icon icon={isParsing ? LoaderCircle : FileInput} className="h-4 w-4" spin={isParsing} />
-              {isParsing ? t("settings.parsing") : t("settings.chooseFile")}
-            </button>
-          </SettingsRow>
-          <SettingsRow label={t("settings.packSav")} description="JSON → SAV">
-            <button type="button" disabled={isPacking} onClick={() => void packJson()} className={secondaryButtonClass}>
-              <Icon icon={isPacking ? LoaderCircle : FileOutput} className="h-4 w-4" spin={isPacking} />
-              {isPacking ? t("settings.packing") : t("settings.chooseFile")}
-            </button>
-          </SettingsRow>
-        </SettingsGroup>
+          </div>
+        </section>
 
         {developerModeEnabled && (
-          <SettingsGroup id="developer" title={t("settings.navDeveloper")}>
-            <SettingsRow label={t("settings.developerMode")}>
-              <Switch checked={developerModeEnabled} onChange={setDeveloperMode} label={t("settings.developerMode")} />
-            </SettingsRow>
-            <SettingsRow label={t("settings.performanceMonitor")}>
+          <section className="flex flex-wrap items-center justify-between gap-4 rounded-surface bg-surface p-4 shadow-[0_2px_12px_rgba(0,0,0,0.04)] min-[960px]:col-span-5">
+            <div className="flex items-center gap-3">
+              <span className="text-[13px] leading-5 font-medium text-fg">{t("settings.performanceMonitor")}</span>
               <Switch
                 checked={performanceMonitorEnabled}
                 onChange={setPerformanceMonitor}
                 label={t("settings.performanceMonitor")}
               />
-            </SettingsRow>
-            <SettingsRow label={t("settings.resetTutorial")}>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-xs leading-4 text-fg-secondary">{t("settings.resetTutorial")}</span>
               <button
                 type="button"
                 onClick={() => {
@@ -390,8 +386,8 @@ export default function Settings() {
                 <Icon icon={RotateCcw} className="h-4 w-4" />
                 {t("settings.resetTutorialButton")}
               </button>
-            </SettingsRow>
-          </SettingsGroup>
+            </div>
+          </section>
         )}
       </div>
 

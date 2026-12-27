@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { Check, PanelLeft, Plus } from "lucide-react";
+import { Check, Plus } from "lucide-react";
 import { useI18n } from "@/i18n/loader";
 import { THEME_COLORS, THEME_ORDER, useThemeStore } from "@/styles/themeStore";
-import Switch from "@/components/ui/Switch";
+import { useAppStore } from "@/stores/appStore";
 import Icon from "@/components/ui/Icon";
 import { cn } from "@/lib/utils";
 
@@ -19,16 +19,11 @@ function readableInk(hex: string): string {
 
 const NAV_BARS = [16, 12, 14, 10];
 
-export default function ThemeStudio({
-  sidebarPinned,
-  onSidebarPinnedChange,
-}: {
-  sidebarPinned: boolean;
-  onSidebarPinnedChange: (pinned: boolean) => void;
-}) {
+export default function ThemeStudio() {
   const { t } = useI18n();
   const currentThemeId = useThemeStore((s) => s.currentThemeId);
   const setTheme = useThemeStore((s) => s.setTheme);
+  const sidebarPinned = useAppStore((s) => s.sidebarPinned);
   const [previewId, setPreviewId] = useState<string | null>(null);
 
   const activeId = currentThemeId ?? "light";
@@ -39,10 +34,10 @@ export default function ThemeStudio({
   const accentInk = readableInk(colors.accent);
 
   return (
-    <section className="rounded-sheet bg-surface p-3 shadow-[0_8px_32px_rgba(0,0,0,0.06)]">
+    <section className="flex flex-col rounded-sheet bg-surface p-3 shadow-[0_8px_32px_rgba(0,0,0,0.06)]">
       <div className="grid grid-cols-1 items-start gap-3 min-[960px]:grid-cols-12">
         {/* Live miniature window — 12px radius inside 24px card with 12px padding */}
-        <div className="min-[960px]:col-span-7">
+        <div className="flex flex-col min-[960px]:col-span-7">
           <div className="mb-2 flex h-6 items-center justify-between px-1">
             <span className="text-xs leading-4 font-medium text-fg-tertiary">{t("settings.preview")}</span>
             <span className="flex items-center gap-2 text-xs leading-4 font-semibold text-fg">
@@ -52,7 +47,7 @@ export default function ThemeStudio({
           </div>
 
           <div
-            className="flex h-60 flex-col overflow-hidden rounded-group shadow-[0_12px_32px_-8px_rgba(0,0,0,0.28)] transition-colors duration-300"
+            className="flex h-72 flex-col overflow-hidden rounded-group shadow-[0_12px_32px_-8px_rgba(0,0,0,0.28)] transition-colors duration-300"
             style={{ background: colors.bg, color: fg }}
           >
             {/* Mini titlebar */}
@@ -122,7 +117,7 @@ export default function ThemeStudio({
               </div>
 
               {/* Mini archive canvas */}
-              <div className="relative flex min-w-0 flex-1 flex-col p-3">
+              <div className="relative flex min-h-0 min-w-0 flex-1 flex-col p-3 pb-12">
                 <div className="flex items-center justify-between">
                   <div>
                     <div className="h-2 w-20 rounded-pill" style={{ background: fg, opacity: 0.8 }} />
@@ -136,14 +131,14 @@ export default function ThemeStudio({
                   </div>
                 </div>
 
-                <div className="mt-3 grid grid-cols-2 gap-3">
+                <div className="mt-3 grid flex-1 grid-cols-2 items-center gap-3">
                   {[
                     { src: "/images/ETB/Level0.webp", label: "Level 0" },
                     { src: "/images/ETB/L_AfterParty.webp", label: "Afterparty" },
                   ].map((card) => (
                     <div
                       key={card.label}
-                      className="relative h-24 overflow-hidden rounded-control shadow-[0_4px_12px_rgba(0,0,0,0.12)] transition-colors duration-300"
+                      className="relative h-40 max-h-full min-h-0 overflow-hidden rounded-control shadow-[0_4px_12px_rgba(0,0,0,0.12)] transition-colors duration-300"
                       style={{ background: colors.card }}
                     >
                       <img
@@ -177,14 +172,13 @@ export default function ThemeStudio({
           </div>
         </div>
 
-        {/* Palette + live pin toggle */}
-        <div className="min-[960px]:col-span-5">
-          <div className="mb-2 flex h-6 items-center justify-between px-1">
+        {/* Palette — vertically centred against the preview window */}
+        <div className="flex flex-col min-[960px]:col-span-5 min-[960px]:h-80">
+          <div className="mb-2 flex h-6 items-center px-1">
             <span className="text-xs leading-4 font-semibold text-fg-secondary">{t("settings.theme")}</span>
-            <span className="text-xs leading-4 text-fg-tertiary">{t(`common.${activeId}`, activeId)}</span>
           </div>
 
-          <div className="grid grid-cols-2 gap-2" onMouseLeave={() => setPreviewId(null)}>
+          <div className="grid grid-cols-2 gap-2 min-[960px]:my-auto" onMouseLeave={() => setPreviewId(null)}>
             {THEME_ORDER.map((id) => {
               const theme = THEME_COLORS[id];
               const active = id === activeId;
@@ -198,7 +192,7 @@ export default function ThemeStudio({
                   onBlur={() => setPreviewId(null)}
                   onClick={() => void setTheme(id)}
                   className={cn(
-                    "flex h-8 min-w-0 items-center gap-2 rounded-group px-2 text-left transition-colors duration-150",
+                    "flex h-10 min-w-0 items-center gap-2 rounded-group px-2 text-left transition-colors duration-150",
                     active ? "bg-primary/12" : "hover:bg-fg/[0.05]",
                   )}
                   style={
@@ -224,14 +218,6 @@ export default function ThemeStudio({
                 </button>
               );
             })}
-          </div>
-
-          <div className="mt-2 flex h-10 items-center justify-between gap-3 rounded-group bg-fg/[0.04] px-3">
-            <span className="flex min-w-0 items-center gap-2 truncate text-xs leading-4 font-medium text-fg">
-              <Icon icon={PanelLeft} className="h-4 w-4 text-fg-tertiary" />
-              {t("settings.sidebarPinned")}
-            </span>
-            <Switch checked={sidebarPinned} onChange={onSidebarPinnedChange} label={t("settings.sidebarPinned")} />
           </div>
         </div>
       </div>

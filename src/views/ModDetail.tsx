@@ -75,6 +75,14 @@ export default function ModDetail() {
   // The catalogue already knows every mod, so a dependency can stay in-app.
   const catalogIds = useMemo(() => new Set((catalog?.mods ?? []).map((mod) => mod.mod_id)), [catalog]);
 
+  // "The file you actually download": Nexus tags it MAIN; archived versions are noise.
+  const mainFiles = useMemo(() => {
+    if (!detail) return [];
+    const newestFirst = [...detail.files].sort((a, b) => b.uploaded_ts - a.uploaded_ts);
+    const main = newestFirst.filter((file) => file.category === "MAIN");
+    return main.length > 0 ? main : newestFirst.slice(0, 1);
+  }, [detail]);
+
   const openExternal = async (url: string) => {
     try {
       await openUrl(url);
@@ -253,17 +261,11 @@ export default function ModDetail() {
           <section className="rounded-surface border border-line bg-surface p-3">
             <dl className="flex flex-col gap-2 text-xs">
               {detail.version && <InfoRow label={t("mods.nexus.detail.version")}>{detail.version}</InfoRow>}
-              <InfoRow label={t("mods.nexus.detail.size")}>{formatSize(detail.file_size_kb)}</InfoRow>
               <InfoRow label={t("mods.nexus.detail.downloads")}>{numbers.format(detail.downloads)}</InfoRow>
               <InfoRow label={t("mods.nexus.detail.endorsements")}>{numbers.format(detail.endorsements)}</InfoRow>
               {detail.created_at && (
                 <InfoRow label={t("mods.nexus.detail.published")}>
                   {shortDate.format(new Date(detail.created_at))}
-                </InfoRow>
-              )}
-              {detail.updated_at && (
-                <InfoRow label={t("mods.nexus.detail.updated")}>
-                  {shortDate.format(new Date(detail.updated_at))}
                 </InfoRow>
               )}
             </dl>
@@ -303,23 +305,35 @@ export default function ModDetail() {
             </section>
           )}
 
-          {detail.files.length > 0 && (
+          {mainFiles.length > 0 && (
             <section className="rounded-surface border border-line bg-surface p-3">
               <h2 className="text-[11px] font-medium tracking-wide text-fg-tertiary uppercase">
-                {t("mods.nexus.detail.files")}
+                {t("mods.nexus.detail.mainFile")}
               </h2>
-              <ul className="mt-2 flex flex-col gap-1.5">
-                {detail.files.map((file) => (
-                  <li
-                    key={`${file.name}-${file.version}-${file.uploaded_ts}`}
-                    className="flex items-baseline justify-between gap-2 text-xs"
-                    title={`${file.version} · ${file.category}`}
-                  >
-                    <span className="min-w-0 truncate text-fg-secondary">{file.name}</span>
-                    <span className="shrink-0 tabular-nums text-fg-tertiary">{formatSize(file.size_kb)}</span>
+              <ul className="mt-2 flex flex-col gap-2">
+                {mainFiles.map((file) => (
+                  <li key={`${file.name}-${file.version}-${file.uploaded_ts}`} className="flex flex-col gap-1">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="min-w-0 truncate text-xs text-fg">{file.name}</span>
+                      <span className="shrink-0 text-[11px] tabular-nums text-fg-tertiary">
+                        {formatSize(file.size_kb)}
+                      </span>
+                    </div>
+                    <dl className="flex flex-col gap-1 text-[11px]">
+                      <InfoRow label={t("mods.nexus.detail.uploaded")}>
+                        {shortDate.format(new Date(file.uploaded_ts * 1000))}
+                      </InfoRow>
+                    </dl>
                   </li>
                 ))}
               </ul>
+              {detail.updated_at && (
+                <dl className="mt-1.5 flex flex-col gap-1 border-t border-line pt-1.5 text-[11px]">
+                  <InfoRow label={t("mods.nexus.detail.updated")}>
+                    {shortDate.format(new Date(detail.updated_at))}
+                  </InfoRow>
+                </dl>
+              )}
             </section>
           )}
         </aside>

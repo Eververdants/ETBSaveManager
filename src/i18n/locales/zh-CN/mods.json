@@ -48,13 +48,13 @@
       "back": "返回",
       "about": "简介",
       "version": "版本",
-      "size": "大小",
       "downloads": "下载",
       "endorsements": "点赞",
       "published": "发布",
       "updated": "更新",
       "requires": "前置模组",
-      "files": "文件",
+      "mainFile": "本体文件",
+      "uploaded": "上传",
       "retry": "重试"
     },    "tags": {
       "gameplay": "玩法",

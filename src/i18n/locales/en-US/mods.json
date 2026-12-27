@@ -48,13 +48,13 @@
       "back": "Back",
       "about": "About",
       "version": "Version",
-      "size": "Size",
       "downloads": "Downloads",
       "endorsements": "Endorsements",
       "published": "Published",
       "updated": "Updated",
       "requires": "Requires",
-      "files": "Files",
+      "mainFile": "Main file",
+      "uploaded": "Uploaded",
       "retry": "Retry"
     },    "tags": {
       "gameplay": "Gameplay",

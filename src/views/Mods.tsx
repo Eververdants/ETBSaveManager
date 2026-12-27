@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { open as openFileDialog } from "@tauri-apps/plugin-dialog";
-import { Folder, FolderOpen } from "lucide-react";
+import { Check, ChevronDown, Folder, FolderOpen, LoaderCircle } from "lucide-react";
 import { useI18n } from "@/i18n/loader";
 import notify from "@/services/notificationService";
 import storageService from "@/services/storageService";
@@ -17,6 +17,8 @@ export default function Mods() {
   const [pathValid, setPathValid] = useState<boolean | null>(null);
   const [pathReason, setPathReason] = useState("");
   const [busy, setBusy] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   const commitValidPath = useCallback((root: string) => {
     setGameRoot(root);
@@ -62,6 +64,22 @@ export default function Mods() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!menuRef.current?.contains(event.target as Node)) setMenuOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [menuOpen]);
+
   const pickGameFolder = async () => {
     try {
       const selected = await openFileDialog({ directory: true, multiple: false });
@@ -73,16 +91,18 @@ export default function Mods() {
         return;
       }
       commitValidPath(info.canonical_root || selected);
+      setMenuOpen(false);
     } catch (err) {
       notify.error(extractModErrorMessage(err) || t("mods.gamePath.openFailed"));
     }
   };
 
-  const openModsFolder = async () => {
+  const openGameFolder = async () => {
     if (!gameRoot || pathValid !== true || busy) return;
     setBusy(true);
     try {
       await invoke("open_mods_folder", { gameRoot });
+      setMenuOpen(false);
     } catch (err) {
       notify.error(extractModErrorMessage(err) || t("mods.gamePath.openFailed"));
     } finally {
@@ -94,57 +114,80 @@ export default function Mods() {
   const pathErrorText =
     pathValid === false ? (pathErrorKey ? t(pathErrorKey) : pathReason || t("mods.gamePath.invalidNotGameRoot")) : "";
 
-  const secondaryButton =
-    "inline-flex h-10 items-center justify-center gap-2 rounded-control bg-fg/[0.06] px-3 text-xs font-medium text-fg transition-colors duration-150 hover:bg-fg/[0.1] disabled:opacity-40";
+  const pathControl = (
+    <div ref={menuRef} className="relative">
+      <button
+        type="button"
+        onClick={() => setMenuOpen((open) => !open)}
+        aria-expanded={menuOpen}
+        aria-haspopup="dialog"
+        title={gameRoot || t("mods.gamePath.title")}
+        className={cn(
+          "inline-flex h-9 max-w-48 items-center gap-2 rounded-control border bg-surface px-2.5 text-xs transition-colors duration-150",
+          pathValid === false
+            ? "border-danger/35 text-danger hover:bg-danger-soft"
+            : "border-line text-fg-secondary hover:bg-fg/[0.04] hover:text-fg",
+        )}
+      >
+        <span
+          aria-hidden="true"
+          className={cn(
+            "h-1.5 w-1.5 shrink-0 rounded-full",
+            pathValid === true ? "bg-ok" : pathValid === false ? "bg-danger" : "bg-fg-tertiary",
+          )}
+        />
+        <Icon icon={Folder} className="h-3.5 w-3.5 shrink-0" />
+        <span className="truncate">{t("mods.gamePath.title")}</span>
+        <Icon
+          icon={ChevronDown}
+          className={cn("h-3 w-3 shrink-0 opacity-60 transition-transform duration-150", menuOpen && "rotate-180")}
+        />
+      </button>
 
-  return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-6 py-8">
-      <h1 className="sr-only">{t("sidebar.mods")}</h1>
-
-      <section className="flex flex-wrap items-center gap-4 rounded-surface border border-line bg-surface p-4 shadow-card">
-        <div className="flex min-w-0 flex-1 basis-64 items-center gap-3">
-          <span
-            className={cn(
-              "flex h-10 w-10 shrink-0 items-center justify-center rounded-control",
-              pathValid === false ? "bg-danger-soft text-danger" : "bg-primary/10 text-primary",
-            )}
-          >
-            <Icon icon={Folder} className="h-5 w-5" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2">
-              <h2 className="text-xs font-semibold text-fg-secondary">{t("mods.gamePath.title")}</h2>
-              {pathValid !== null && (
-                <span className={cn("h-2 w-2 rounded-full", pathValid ? "bg-ok" : "bg-danger")} aria-hidden="true" />
-              )}
-            </div>
+      {menuOpen && (
+        <div className="absolute top-full right-0 z-40 mt-2 w-80 rounded-surface border border-line bg-elevated p-3 shadow-card-hover">
+          <div className="flex items-start gap-2.5 rounded-control bg-fg/[0.035] p-2.5">
+            <Icon icon={Folder} className="mt-0.5 h-4 w-4 shrink-0 text-fg-tertiary" />
             <p
-              className={cn(
-                "mt-1 truncate font-mono text-xs leading-4",
-                gameRoot && pathValid !== false ? "text-fg" : "text-fg-tertiary",
-              )}
+              className="line-clamp-2 min-w-0 flex-1 font-mono text-xs leading-5 break-all text-fg"
               title={gameRoot || undefined}
             >
               {gameRoot || t("mods.gamePath.notSet")}
             </p>
-            {pathErrorText && <p className="mt-1 text-xs leading-4 text-danger">{pathErrorText}</p>}
+            {pathValid === true && <Icon icon={Check} className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ok" />}
+          </div>
+
+          {pathErrorText && <p className="mt-2 px-0.5 text-xs leading-4 text-danger">{pathErrorText}</p>}
+
+          <div className="mt-3 flex items-center justify-end gap-2">
+            {gameRoot && pathValid === true && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void openGameFolder()}
+                className="inline-flex h-8 items-center gap-1.5 rounded-control bg-fg/[0.06] px-2.5 text-xs font-medium text-fg transition-colors duration-150 hover:bg-fg/[0.1] disabled:opacity-40"
+              >
+                <Icon icon={busy ? LoaderCircle : FolderOpen} className="h-3.5 w-3.5" spin={busy} />
+                {t("mods.gamePath.openFolder")}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => void pickGameFolder()}
+              className="inline-flex h-8 items-center rounded-control bg-primary px-2.5 text-xs font-medium text-white transition-colors duration-150 hover:bg-primary-hover"
+            >
+              {t("mods.gamePath.choose")}
+            </button>
           </div>
         </div>
+      )}
+    </div>
+  );
 
-        <div className="flex shrink-0 items-center gap-2">
-          {gameRoot && pathValid === true && (
-            <button type="button" disabled={busy} onClick={() => void openModsFolder()} className={secondaryButton}>
-              <Icon icon={FolderOpen} className="h-4 w-4" />
-              {t("mods.gamePath.openFolder")}
-            </button>
-          )}
-          <button type="button" disabled={busy} onClick={() => void pickGameFolder()} className={secondaryButton}>
-            {t("mods.gamePath.choose")}
-          </button>
-        </div>
-      </section>
-
-      <NexusLibrary />
+  return (
+    <div className="mx-auto flex w-full max-w-[1440px] flex-col px-6 py-6">
+      <h1 className="sr-only">{t("sidebar.mods")}</h1>
+      <NexusLibrary pathControl={pathControl} />
     </div>
   );
 }

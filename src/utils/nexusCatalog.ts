@@ -51,10 +51,19 @@ export function filterNexusMods(mods: readonly NexusMod[], options: NexusFilterO
   });
 }
 
-export function collectNexusTagOptions(
-  mods: readonly NexusMod[],
-  labelOf: (tag: string) => string,
-): NexusTagOption[] {
+export function formatNexusRelativeTime(tsSeconds: number, locale: string, nowMs = Date.now()): string {
+  if (!tsSeconds) return "";
+  const relative = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
+  const diffMs = tsSeconds * 1000 - nowMs;
+  const abs = Math.abs(diffMs);
+  if (abs < 60 * 60 * 1000) return relative.format(Math.round(diffMs / 60000), "minute");
+  if (abs < 24 * 60 * 60 * 1000) return relative.format(Math.round(diffMs / 3600000), "hour");
+  if (abs < 30 * 24 * 60 * 60 * 1000) return relative.format(Math.round(diffMs / 86400000), "day");
+  if (abs < 365 * 24 * 60 * 60 * 1000) return relative.format(Math.round(diffMs / (30 * 86400000)), "month");
+  return relative.format(Math.round(diffMs / (365 * 86400000)), "year");
+}
+
+export function collectNexusTagOptions(mods: readonly NexusMod[], labelOf: (tag: string) => string): NexusTagOption[] {
   const counts = new Map<string, number>();
   for (const mod of mods) {
     for (const name of new Set(mod.tags)) {
@@ -63,5 +72,7 @@ export function collectNexusTagOptions(
   }
   return [...counts.entries()]
     .map(([name, count]) => ({ name, count }))
-    .sort((a, b) => b.count - a.count || labelOf(a.name).localeCompare(labelOf(b.name)) || a.name.localeCompare(b.name));
+    .sort(
+      (a, b) => b.count - a.count || labelOf(a.name).localeCompare(labelOf(b.name)) || a.name.localeCompare(b.name),
+    );
 }

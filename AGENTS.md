@@ -39,7 +39,7 @@ src/
 │   ├── modal/              # PromptPopup (global popup host)
 │   ├── system/             # PerformanceMonitor
 │   ├── theme/              # ThemeSelector (Tailwind theme picker)
-│   └── ui/                 # BaseModal, EmptyState + ConfirmModal, ErrorBoundary, Icon, NotificationPopup
+│   └── ui/                 # BaseModal, ConfirmModal, EmptyState, ErrorBoundary, Icon, NotificationPopup
 ├── config/                 # features, sidebarMenu, updateConfig, version
 ├── data/                   # endingsData (level routes)
 ├── domain/                 # Pure business logic (archive/player models, validators, services)

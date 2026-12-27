@@ -96,8 +96,11 @@ export const ModCard = memo(function ModCard({
   const hint = mod.author ? `${mod.name} · ${mod.author}` : mod.name;
 
   return (
+    // No outline/ring: a 1px line traces the 16px bottom arc and reads as a drawn
+    // border there. Separation comes from the tonal step (surface-2 vs canvas) plus
+    // the shadow; hover deepens the shadow instead of adding a stroke.
     <article
-      className="group relative flex h-full w-full flex-col overflow-hidden rounded-surface bg-surface-2 shadow-card ring-1 ring-fg/15 transition-shadow duration-150 hover:ring-primary/50"
+      className="group relative flex h-full w-full flex-col overflow-hidden rounded-surface bg-surface-2 shadow-card transition-shadow duration-150 hover:shadow-card-hover"
       style={{ contain: "layout" }}
     >
       {/* Cover stage: `rounded-none` cancels the global 8px button radius so the art's
@@ -177,7 +180,7 @@ export const ModCard = memo(function ModCard({
 
 export function ModCardSkeleton() {
   return (
-    <div className="overflow-hidden rounded-surface bg-surface-2 shadow-card ring-1 ring-fg/15">
+    <div className="overflow-hidden rounded-surface bg-surface-2 shadow-card">
       <div className="aspect-video animate-pulse bg-neutral-900" />
       <div className="h-8 border-y border-fg/10 bg-fg/[0.055]" />
       <div className="flex h-14 flex-col justify-center gap-1 px-4">

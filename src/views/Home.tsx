@@ -17,7 +17,7 @@ import { ConfirmModal } from "@/components/ui/EmptyState";
 import BaseModal from "@/components/ui/BaseModal";
 import { Plus, Trash2 } from "lucide-react";
 import Icon from "@/components/ui/Icon";
-import { useFlipLayout } from "@/hooks/useFlipLayout";
+import { useGridFlow } from "@/hooks/useGridFlow";
 import { cn } from "@/lib/utils";
 
 const FILTER_STORAGE_KEY = "archive-list-filters";
@@ -143,7 +143,19 @@ export default function Home() {
   }, [archives, selected]);
 
   const gridRef = useRef<HTMLDivElement>(null);
-  useFlipLayout(gridRef, [filtered]);
+  // Cards are placed by a continuous layout model instead of CSS auto-fill, so the
+  // sidebar glide can never flip the column count underneath a card's size.
+  //
+  // Compact's minimum column width is 212, not 190, and that number is load-bearing:
+  // the pane is 1168 with the sidebar collapsed and 1000 with it open, so the minimum
+  // has to sit in 190.4 < min ≤ 224 for the collapsed pane to fit five columns and the
+  // open one four. Below that window the column count never drops and squeezing the
+  // pane just squeezes every card — opening the sidebar would shrink the cards while
+  // the roomy density grows them.
+  useGridFlow(gridRef, [filtered, gridDensity], {
+    minColumnWidth: gridDensity === "compact" ? 212 : 248,
+    gap: gridDensity === "compact" ? 12 : 16,
+  });
 
   const clearFilters = useCallback(() => {
     setArchiveDifficulty("");
@@ -402,10 +414,16 @@ export default function Home() {
     return () => ro.disconnect();
   }, [filtered.length, gridDensity]);
 
+  // Skeleton only. The live grid is positioned by useGridFlow, which arrives at the
+  // same resting geometry from its own model; this keeps the placeholder from
+  // jumping when the first cards mount.
   const gridClassName =
     gridDensity === "compact"
-      ? "relative grid grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-3"
+      ? "relative grid grid-cols-[repeat(auto-fill,minmax(212px,1fr))] gap-3"
       : "relative grid grid-cols-[repeat(auto-fill,minmax(248px,1fr))] gap-4";
+
+  const loadingCards = loading && !dataLoadComplete;
+  const hasCards = !loadingCards && filtered.length > 0;
 
   return (
     <div ref={rootRef} className="flex min-h-full flex-col px-6 pt-6 pb-24">
@@ -413,52 +431,60 @@ export default function Home() {
         <MainsaveWarningBanner error={mainsaveStatus.error} />
       )}
 
-      {loading && !dataLoadComplete ? (
-        <div className={gridClassName} aria-busy="true" aria-label={t("common.loading")}>
-          {Array.from({ length: 8 }).map((_, index) => (
-            <div key={index} className="aspect-[16/10] rounded-surface bg-fg/[0.045] ring-1 ring-fg/[0.05]" />
-          ))}
-        </div>
-      ) : filtered.length === 0 ? (
-        <div className="flex flex-1 items-center justify-center py-24">
-          <div className="flex flex-col items-center text-center">
-            <span className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-fg/[0.05] text-fg-tertiary ring-1 ring-fg/[0.05]">
-              <SidebarGlyph name="archives" strokeWidth={1.6} className="h-5 w-5" />
-            </span>
-            <p className="text-[14px] font-semibold text-fg">
-              {t(archives.length === 0 ? "archiveSearch.emptyTitle" : "archiveSearch.noResults")}
-            </p>
-            <button
-              type="button"
-              onClick={archives.length === 0 ? () => navigate("/select-create-mode") : clearFilters}
-              className={cn(
-                "mt-4 inline-flex h-9 items-center gap-2 rounded-control px-4 text-[12.5px] font-medium transition-[background-color,color,scale] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98]",
-                archives.length === 0
-                  ? "bg-primary text-white shadow-[0_1px_2px_rgba(0,0,0,0.12)] hover:bg-primary-hover"
-                  : "bg-fg/[0.06] text-fg hover:bg-fg/[0.1]",
-              )}
-            >
-              {archives.length === 0 && <Icon icon={Plus} className="h-3.5 w-3.5" strokeWidth={2} />}
-              {t(archives.length === 0 ? "archiveSearch.createArchive" : "archiveSearch.clearFilters")}
-            </button>
+      {/* One permanent host for the grid: cards are absolutely positioned inside it
+          by useGridFlow, and it also owns the loading and empty states so the hook
+          always has a container to measure — a ref that only exists in the "has
+          cards" branch would leave the grid uninitialised on first paint.
+          `flex-1` only while it has no cards: as a flex item its `flex-basis: 0%`
+          would override the pixel height the hook writes, which is what makes the
+          list scroll. */}
+      <div ref={gridRef} className={cn("relative", !hasCards && "flex-1")}>
+        {loadingCards ? (
+          <div className={gridClassName} aria-busy="true" aria-label={t("common.loading")}>
+            {Array.from({ length: 8 }).map((_, index) => (
+              <div key={index} className="aspect-[16/10] rounded-surface bg-fg/[0.045] ring-1 ring-fg/[0.05]" />
+            ))}
           </div>
-        </div>
-      ) : (
-        <div ref={gridRef} className={gridClassName}>
-          {filtered.map((archive) => (
-            <ArchiveCard
-              key={`${archive.id}-${archive.path}`}
-              archive={archive}
-              selected={selected.has(archive.id)}
-              multiSelectMode={multiSelect}
-              onToggleVisibility={handleToggleVisibility}
-              onEdit={handleEdit}
-              onDelete={setArchiveToDelete}
-              onToggleSelect={toggleSelect}
-            />
-          ))}
-        </div>
-      )}
+        ) : !hasCards ? (
+          <div className="flex h-full items-center justify-center py-24">
+            <div className="flex flex-col items-center text-center">
+              <span className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-fg/[0.05] text-fg-tertiary ring-1 ring-fg/[0.05]">
+                <SidebarGlyph name="archives" strokeWidth={1.6} className="h-5 w-5" />
+              </span>
+              <p className="text-[14px] font-semibold text-fg">
+                {t(archives.length === 0 ? "archiveSearch.emptyTitle" : "archiveSearch.noResults")}
+              </p>
+              <button
+                type="button"
+                onClick={archives.length === 0 ? () => navigate("/select-create-mode") : clearFilters}
+                className={cn(
+                  "mt-4 inline-flex h-9 items-center gap-2 rounded-control px-4 text-[12.5px] font-medium transition-[background-color,color,scale] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98]",
+                  archives.length === 0
+                    ? "bg-primary text-white shadow-[0_1px_2px_rgba(0,0,0,0.12)] hover:bg-primary-hover"
+                    : "bg-fg/[0.06] text-fg hover:bg-fg/[0.1]",
+                )}
+              >
+                {archives.length === 0 && <Icon icon={Plus} className="h-3.5 w-3.5" strokeWidth={2} />}
+                {t(archives.length === 0 ? "archiveSearch.createArchive" : "archiveSearch.clearFilters")}
+              </button>
+            </div>
+          </div>
+        ) : (
+          filtered.map((archive) => (
+            <div key={`${archive.id}-${archive.path}`} data-card-slot={archive.path} className="absolute top-0 left-0">
+              <ArchiveCard
+                archive={archive}
+                selected={selected.has(archive.id)}
+                multiSelectMode={multiSelect}
+                onToggleVisibility={handleToggleVisibility}
+                onEdit={handleEdit}
+                onDelete={setArchiveToDelete}
+                onToggleSelect={toggleSelect}
+              />
+            </div>
+          ))
+        )}
+      </div>
 
       {/* Soft bottom scroll-edge fade — only shown when content actually scrolls. */}
       <div

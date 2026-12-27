@@ -20,6 +20,8 @@ export interface GridFlowOptions {
   gap: number;
   /** Card height ÷ card width. */
   ratio: number;
+  /** Fixed pixel chrome (e.g. meta bar below a 16:9 cover) added on top of the proportional part. */
+  extraHeight?: number;
 }
 
 export interface GridFlowSlot {
@@ -67,7 +69,7 @@ export function computeGridFlow(
   count: number,
   options: GridFlowOptions,
 ): GridFlowLayout {
-  const { gap, ratio } = options;
+  const { gap, ratio, extraHeight = 0 } = options;
   const cardWidth = Math.max(1, visualWidth);
   // Half a pixel of slack: a tween lands on 280.00, and a stray 280.004 must not
   // leave the grid one column short for a frame.
@@ -85,7 +87,7 @@ export function computeGridFlow(
   );
   const rowWidth = columns * cardWidth + (columns - 1) * gap;
   const offsetX = Math.max(0, (paneWidth - rowWidth) / 2);
-  const rowHeight = cardWidth * ratio;
+  const rowHeight = cardWidth * ratio + extraHeight;
   const rows = Math.max(1, Math.ceil(Math.max(1, count) / columns));
   const height = count > 0 ? rows * (rowHeight + gap) - gap : 0;
 

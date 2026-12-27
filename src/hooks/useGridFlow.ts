@@ -18,8 +18,10 @@ export interface GridFlowOptionsInput {
   minColumnWidth: number;
   /** Column and row gap in px. */
   gap?: number;
-  /** Card height ÷ card width. Archive cards are a fixed 16:10 frame, so this is exact. */
+  /** Proportional card height ÷ card width (e.g. cover area height ÷ cover width). */
   ratio?: number;
+  /** Fixed pixel height below the proportional area (e.g. meta strip and caption inside the card). */
+  extraHeight?: number;
 }
 
 const DEFAULT_GAP = 16;
@@ -107,6 +109,7 @@ export function useGridFlow(
         targetX: number;
         targetY: number;
         lastWidth: string;
+        lastHeight: string;
         readyAt: number;
         placed: boolean;
         lastTransform: string;
@@ -132,6 +135,7 @@ export function useGridFlow(
         minColumnWidth: Math.max(1, optionsRef.current.minColumnWidth),
         gap: Math.max(0, optionsRef.current.gap ?? DEFAULT_GAP),
         ratio: Math.max(0.1, optionsRef.current.ratio ?? DEFAULT_RATIO),
+        extraHeight: Math.max(0, optionsRef.current.extraHeight ?? 0),
       });
 
       /**
@@ -222,7 +226,7 @@ export function useGridFlow(
         sampleTweensFrame([widthTween, heightTween], now);
 
         const visualWidth = Math.max(1, widthTween.value);
-        const cardHeight = visualWidth * options.ratio;
+        const cardHeight = visualWidth * options.ratio + (options.extraHeight ?? 0);
 
         // 2. Place every card.
         const seen = new Set<string>();
@@ -244,6 +248,7 @@ export function useGridFlow(
               targetX: 0,
               targetY: 0,
               lastWidth: "",
+              lastHeight: "",
               readyAt: 0,
               placed: false,
               lastTransform: "",
@@ -330,6 +335,11 @@ export function useGridFlow(
           if (slot.lastWidth !== widthCss) {
             el.style.width = widthCss;
             slot.lastWidth = widthCss;
+          }
+          const slotHeightCss = `${cardHeight.toFixed(2)}px`;
+          if (slot.lastHeight !== slotHeightCss) {
+            el.style.height = slotHeightCss;
+            slot.lastHeight = slotHeightCss;
           }
 
           const x = targetX + slot.slideX.value;
@@ -428,6 +438,7 @@ export function useGridFlow(
           slot.el.style.transform = "";
           slot.el.style.transformOrigin = "";
           slot.el.style.width = "";
+          slot.el.style.height = "";
           slot.el.style.opacity = "";
           slot.el.style.zIndex = "";
         }

@@ -171,6 +171,15 @@ describe("glide geometry", () => {
       expect(slot.y + layout.rowHeight).toBeLessThanOrEqual(layout.height + 1e-6);
     }
   });
+
+  it("adds a fixed chrome height on top of the proportional cover height", () => {
+    const withFooter = { ...OPTIONS, ratio: 9 / 16, extraHeight: 88 };
+    const layout = computeGridFlow(1120, 256, 12, withFooter);
+    expect(layout.rowHeight).toBeCloseTo(256 * (9 / 16) + 88, 6);
+    expect(layout.slots[3]?.y).toBe(0);
+    const rowTwo = layout.slots.find((slot) => slot.row === 1);
+    expect(rowTwo?.y).toBeCloseTo(layout.rowHeight + OPTIONS.gap, 6);
+  });
 });
 
 /**

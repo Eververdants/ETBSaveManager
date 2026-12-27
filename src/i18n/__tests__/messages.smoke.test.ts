@@ -23,6 +23,8 @@ const ACTION_KEYS: Array<[string, Record<string, unknown> | undefined]> = [
   ["archive.actions.batchDeleteComplete", { success: 1, failed: 1 }],
   ["trash.searchPlaceholder", undefined],
   ["trash.sortSize", undefined],
+  ["trash.metaLabel", { count: 2, size: "1 MB" }],
+  ["titlebar.searchTrash", undefined],
   ["trash.batch.restoreSuccess", { count: 2 }],
   ["trash.batch.restorePartial", { success: 1, failed: 1 }],
   ["trash.batch.restoreDescription", { count: 2 }],

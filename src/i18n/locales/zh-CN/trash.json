@@ -5,6 +5,7 @@
   "loadFailed": "加载回收站失败",
   "searchPlaceholder": "搜索名称或文件名",
   "sortSize": "大小",
+  "metaLabel": "共 {count} 个存档，占用 {size}",
   "empty": {
     "title": "回收站是空的",
     "description": "删除的存档会暂时保留在这里，方便你恢复"

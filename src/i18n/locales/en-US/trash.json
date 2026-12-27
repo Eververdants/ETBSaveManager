@@ -5,6 +5,7 @@
   "loadFailed": "Failed to load the trash",
   "searchPlaceholder": "Search name or filename",
   "sortSize": "Size",
+  "metaLabel": "{count} archives, {size} used",
   "empty": {
     "title": "Trash is empty",
     "description": "Deleted archives are kept here temporarily so you can restore them"

@@ -929,16 +929,6 @@ export default function TitleBarSearch() {
   return (
     <>
       <div
-        aria-hidden="true"
-        onMouseDown={(e) => e.preventDefault()}
-        style={{ top: TITLEBAR_HEIGHT }}
-        className={cn(
-          "fixed inset-x-0 bottom-0 z-[270] bg-black/[0.12] transition-[opacity,visibility] duration-150 ease-out",
-          open ? "visible opacity-100" : "invisible opacity-0",
-        )}
-      />
-
-      <div
         ref={rootRef}
         data-tauri-drag-region="false"
         className="pointer-events-none fixed inset-x-0 top-0 z-[280] select-none"

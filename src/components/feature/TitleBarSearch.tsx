@@ -7,11 +7,13 @@ import type { ArchiveData } from "@/types";
 import { getLevelImage } from "@/utils/levelUtils";
 import { searchArchives, splitHighlightSegments } from "@/utils/archiveSearch";
 import type { ArchiveSearchLabels, HighlightSegment } from "@/utils/archiveSearch";
-import { createTween, easeOut, retargetTween, sampleTweensFrame } from "@/utils/motion";
+import { createTween, easeChrome, easeOut, retargetTween, sampleTweensFrame } from "@/utils/motion";
 import { CornerDownLeft, EyeOff, Layers, ListFilter, X, type LucideIcon } from "lucide-react";
 import SidebarGlyph from "@/components/layout/SidebarGlyph";
 import { Icon } from "@/components/ui/Icon";
-import { SEARCH_LAYOUT, TITLEBAR_HEIGHT } from "@/components/layout/chromeLayout";
+import { CHROME_DURATION_MS, SEARCH_LAYOUT, SIDEBAR_LAYOUT, TITLEBAR_HEIGHT } from "@/components/layout/chromeLayout";
+import { getDockWidth, publishDockSearchOpen, subscribeDockState } from "@/components/layout/dockGeometry";
+import { useAppStore } from "@/stores/appStore";
 
 const CLOSED_HEIGHT = SEARCH_LAYOUT.closedHeight;
 const ROW_HEIGHT = SEARCH_LAYOUT.rowHeight;
@@ -46,6 +48,10 @@ interface MorphController {
   setTargetHeight: (height: number) => void;
   setFilterMode: (filterMode: boolean) => void;
   snapFilterMode: (filterMode: boolean) => void;
+  /** Closed-state footprint: the dock's measured width. */
+  setDockWidth: (width: number) => void;
+  /** Sidebar inset; the closed capsule centres on the same axis the dock does. */
+  setSidebarOffset: (offset: number) => void;
   dispose: () => void;
 }
 
@@ -412,6 +418,10 @@ export default function TitleBarSearch() {
   const [activeIndex, setActiveIndex] = useState(0);
   const [loadingData, setLoadingData] = useState(false);
 
+  const sidebarVisible = useAppStore((s) => s.sidebarVisible);
+  const sidebarPinned = useAppStore((s) => s.sidebarPinned);
+  const sidebarOffset = sidebarVisible ? (sidebarPinned ? SIDEBAR_LAYOUT.expanded : SIDEBAR_LAYOUT.collapsed) : 0;
+
   const openSearch = useCallback(() => {
     openRef.current = true;
     setSkipRowAnim(false);
@@ -489,12 +499,23 @@ export default function TitleBarSearch() {
     const openHeight = createTween(356);
     // Ease-out, not in-out: a view switch must move on the first frame, not ease in from zero.
     const mix = createTween(0, easeOut);
-    const tweens = [progress, openHeight, mix];
+    // Sidebar inset, on the same curve the dock container's `left` transition uses.
+    const state = useAppStore.getState();
+    const initialOffset = state.sidebarVisible
+      ? state.sidebarPinned
+        ? SIDEBAR_LAYOUT.expanded
+        : SIDEBAR_LAYOUT.collapsed
+      : 0;
+    const offsetTween = createTween(initialOffset, easeChrome);
+    const tweens = [progress, openHeight, mix, offsetTween];
 
     let rafId: number | null = null;
     let resizeRafId: number | null = null;
     let vw = window.innerWidth;
-    let closedW = Math.min(SEARCH_LAYOUT.closedWidth, vw * 0.36);
+    // Closed footprint is owned by the dock: identical width, identical right edge.
+    // The offset slides on the SAME chrome curve the dock uses, so the two stay welded
+    // instead of the search chasing a measured rect a frame late.
+    let dockWidth = getDockWidth();
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     // Last written frame inputs: redundant applyFrame() calls (layout effects, resize bursts while
@@ -506,6 +527,8 @@ export default function TitleBarSearch() {
     let lastOpen = -1;
     let lastClipW = Number.NaN;
     let lastClipH = Number.NaN;
+    let lastW = Number.NaN;
+    let lastX = Number.NaN;
 
     const applyFrame = () => {
       const p = progress.value;
@@ -514,15 +537,29 @@ export default function TitleBarSearch() {
       const openNow = openRef.current;
       const openFlag = openNow ? 1 : 0;
       const fullW = Math.min(SEARCH_LAYOUT.maxWidth, vw - 32);
+      // Falls back to the historical 248 before the dock has reported its width.
+      const closedW = Math.max(96, Math.min(dockWidth || SEARCH_LAYOUT.closedWidth, vw - 32));
       const w = Math.max(32, closedW + (fullW - closedW) * p);
       const h = Math.max(16, CLOSED_HEIGHT + (targetH - CLOSED_HEIGHT) * p);
       const y = CLOSED_TOP + (OPEN_TOP - CLOSED_TOP) * p;
+      // The right edge is the anchor. Closed, it IS the dock's right edge; opening unfolds
+      // leftward from it, so the right-hand controls never travel and the capsule grows out
+      // of the dock instead of sliding sideways first.
+      const offset = offsetTween.value;
+      const rightEdge = vw / 2 + offset / 2 + closedW / 2;
+      const x = rightEdge - w;
       const capsuleBottom = y + h;
       const clipW = Math.max(0, w - 2);
       const clipH = Math.max(0, capsuleBottom - RESULTS_TOP - 1);
 
       const geometryChanged =
-        vw !== lastVw || p !== lastProgress || targetH !== lastHeight || clipW !== lastClipW || clipH !== lastClipH;
+        vw !== lastVw ||
+        p !== lastProgress ||
+        targetH !== lastHeight ||
+        clipW !== lastClipW ||
+        clipH !== lastClipH ||
+        w !== lastW ||
+        x !== lastX;
       // Mix-driven layers are untouched while only the outline moves (opening/closing): rewriting
       // the same opacity/transform each frame needlessly re-dirties two composited layers.
       const openToggled = openFlag !== lastOpen;
@@ -536,14 +573,17 @@ export default function TitleBarSearch() {
       lastOpen = openFlag;
       lastClipW = clipW;
       lastClipH = clipH;
-
-      const x = (vw - w) / 2;
+      lastW = w;
+      lastX = x;
 
       if (geometryChanged || openToggled) {
         // Surface owns its own shape; elevation is a separate layer (see below).
         surface.style.transform = `translate3d(${x}px, ${y}px, 0)`;
         surface.style.width = `${w}px`;
         surface.style.height = `${h}px`;
+        // Swallows clicks only while closed: the capsule is as wide as the dock, so the
+        // empty stretch right of the input must still open search instead of dead-ending.
+        surface.style.pointerEvents = openNow ? "none" : "auto";
 
         // Elevation is only painted once the outline stops moving: a 40px blur re-rastered on
         // every resize frame is exactly the cost that starves the compositor. While hidden
@@ -620,7 +660,6 @@ export default function TitleBarSearch() {
       resizeRafId = requestAnimationFrame(() => {
         resizeRafId = null;
         vw = window.innerWidth;
-        closedW = Math.min(SEARCH_LAYOUT.closedWidth, vw * 0.36);
         applyFrame();
       });
     };
@@ -680,6 +719,17 @@ export default function TitleBarSearch() {
         mix.duration = 0;
         applyFrame();
       },
+      setDockWidth: (width) => {
+        if (width === dockWidth) return;
+        dockWidth = width;
+        // applyFrame() is idempotent per value, so redundant reports are free.
+        applyFrame();
+      },
+      setSidebarOffset: (offset) => {
+        // Same duration and easing as the dock container's `transition-[left]`.
+        retargetTween(offsetTween, offset, performance.now(), CHROME_DURATION_MS);
+        start();
+      },
       dispose: () => {
         if (rafId !== null) cancelAnimationFrame(rafId);
         if (resizeRafId !== null) cancelAnimationFrame(resizeRafId);
@@ -693,6 +743,23 @@ export default function TitleBarSearch() {
       controllerRef.current = null;
     };
   }, []);
+
+  // Imperative subscriptions: dock width and sidebar inset change outside React's
+  // render path, so the capsule reads them directly instead of re-rendering.
+  useLayoutEffect(() => {
+    const applyWidth = () => controllerRef.current?.setDockWidth(getDockWidth());
+    applyWidth();
+    return subscribeDockState(applyWidth);
+  }, []);
+
+  useLayoutEffect(() => {
+    controllerRef.current?.setSidebarOffset(sidebarOffset);
+  }, [sidebarOffset]);
+
+  // Tell the dock to park at the window centre while the capsule is unfolded.
+  useLayoutEffect(() => {
+    publishDockSearchOpen(open);
+  }, [open]);
 
   // Row entrance on the closing→opening edge only. The rows stay mounted (their thumbnails are
   // already decoded), so the stagger is replayed on the existing nodes instead of remounting the
@@ -853,13 +920,12 @@ export default function TitleBarSearch() {
     }
   };
 
-  // Read once: window.innerWidth forces a style/layout flush, and the value is only the
-  // pre-morph placeholder — applyFrame() owns the surface geometry from the first frame on.
-  const [closedInitialWidth] = useState(() =>
-    typeof window !== "undefined"
-      ? Math.min(SEARCH_LAYOUT.closedWidth, window.innerWidth * 0.36)
-      : SEARCH_LAYOUT.closedWidth,
-  );
+  // Read once: the value is only the pre-morph placeholder — applyFrame() owns the
+  // surface geometry from the first frame on.
+  const [closedInitialWidth] = useState(() => {
+    if (typeof window === "undefined") return SEARCH_LAYOUT.closedWidth;
+    return Math.max(96, Math.min(getDockWidth() || SEARCH_LAYOUT.closedWidth, window.innerWidth - 32));
+  });
 
   return (
     <>
@@ -898,6 +964,9 @@ export default function TitleBarSearch() {
           id="titlebar-search-surface"
           ref={surfaceRef}
           aria-hidden="true"
+          onClick={() => {
+            if (!openRef.current) openSearch();
+          }}
           style={{
             borderRadius: SEARCH_LAYOUT.radius,
             backgroundColor: "var(--bg-elevated)",
@@ -905,7 +974,7 @@ export default function TitleBarSearch() {
             width: closedInitialWidth,
             height: CLOSED_HEIGHT,
           }}
-          className="pointer-events-none fixed top-0 left-0"
+          className={cn("fixed top-0 left-0", open ? "pointer-events-none" : "cursor-text")}
         />
 
         <div
@@ -1070,7 +1139,7 @@ export default function TitleBarSearch() {
         <div
           ref={clusterRef}
           style={{ top: ROW_SCREEN_TOP, height: ROW_HEIGHT, width: CLUSTER_WIDTH }}
-          className="pointer-events-auto fixed left-0 z-20 flex items-center justify-end gap-1"
+          className="pointer-events-none fixed left-0 z-20 flex items-center justify-end gap-1"
         >
           {/* Order matters: every optional control sits LEFT of the filter button, so opening
               (ESC) or typing (clear) never knocks the filter button sideways. */}
@@ -1086,7 +1155,7 @@ export default function TitleBarSearch() {
               }}
               title={t("titlebar.clearSearch")}
               aria-label={t("titlebar.clearSearch")}
-              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-fg-tertiary transition-colors hover:bg-fg/[0.07] hover:text-fg"
+              className="pointer-events-auto flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-fg-tertiary transition-colors hover:bg-fg/[0.07] hover:text-fg"
             >
               <InlineIcon kind="close" className="h-3 w-3" />
             </button>
@@ -1122,7 +1191,7 @@ export default function TitleBarSearch() {
             aria-expanded={open && filterMode}
             title={t("archiveSearch.filter")}
             className={cn(
-              "relative flex h-5 w-5 shrink-0 items-center justify-center rounded-control transition-colors duration-150",
+              "relative flex h-5 w-5 shrink-0 items-center justify-center rounded-control pointer-events-auto transition-colors duration-150",
               filterMode || activeFilterCount > 0
                 ? "bg-primary/[0.12] text-primary"
                 : "text-fg-tertiary hover:bg-fg/[0.07] hover:text-fg",

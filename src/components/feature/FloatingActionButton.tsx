@@ -3,6 +3,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type CSSProperties,
   type MouseEvent as ReactMouseEvent,
 } from "react";
@@ -27,6 +28,7 @@ import {
 import { Icon } from "@/components/ui/Icon";
 import { useAppStore } from "@/stores/appStore";
 import { CHROME_TRANSITION, DOCK_LAYOUT, SIDEBAR_LAYOUT } from "@/components/layout/chromeLayout";
+import { getDockSearchOpen, publishDockWidth, subscribeDockState } from "@/components/layout/dockGeometry";
 import { easeChrome } from "@/utils/motion";
 import { cn } from "@/lib/utils";
 
@@ -178,6 +180,28 @@ export default function FloatingActionButton({
   const sidebarVisible = useAppStore((s) => s.sidebarVisible);
   const sidebarPinned = useAppStore((s) => s.sidebarPinned);
   const sidebarOffset = sidebarVisible ? (sidebarPinned ? SIDEBAR_LAYOUT.expanded : SIDEBAR_LAYOUT.collapsed) : 0;
+  // Opening the search parks the dock at the window centre; closing sends it back under
+  // the capsule. Both go through the same `left` transition, so the move is one gesture.
+  const searchOpen = useSyncExternalStore(subscribeDockState, getDockSearchOpen, () => false);
+  const dockInset = searchOpen ? 0 : sidebarOffset;
+
+  // Publish the dock's measured width so the titlebar capsule can match it exactly.
+  // Placement is not published: the search derives the centre from the sidebar offset
+  // and animates it on the same curve, which keeps both welded mid-glide.
+  useLayoutEffect(() => {
+    const el = dockRef.current;
+    if (!el) return;
+    // Layout width only: the entrance keyframes scale the dock, so a rect read taken
+    // while they run reports the scaled box — and ResizeObserver never reports it again.
+    const publish = () => publishDockWidth(el.offsetWidth);
+    publish();
+    const observer = new ResizeObserver((entries) => {
+      const inline = entries[0]?.borderBoxSize?.[0]?.inlineSize;
+      publishDockWidth(typeof inline === "number" ? inline : el.offsetWidth);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   const sortFullLabel =
     sortBy === "name"
@@ -299,7 +323,7 @@ export default function FloatingActionButton({
 
   return (
     <div
-      style={{ left: sidebarOffset, right: 0 }}
+      style={{ left: dockInset, right: 0 }}
       className={cn(
         "pointer-events-none fixed bottom-4 z-[85] flex justify-center transition-[left]",
         CHROME_TRANSITION,

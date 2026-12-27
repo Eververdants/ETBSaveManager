@@ -378,27 +378,10 @@ fn open_download_window_inner(
         .center()
         .incognito(false)
         .on_page_load(move |window, payload| {
-            let app = window.app_handle();
-            diag(app, format!("page load: {}", redact_url(payload.url())));
-            if payload
-                .url()
-                .host_str()
-                .map(|host| host.ends_with("nexusmods.com"))
-                .unwrap_or(false)
-            {
-                match window.cookies() {
-                    Ok(cookies) => {
-                        let mut names: Vec<String> = cookies
-                            .iter()
-                            .map(|cookie| cookie.name().to_string())
-                            .collect();
-                        names.sort();
-                        names.dedup();
-                        diag(app, format!("cookies: [{}]", names.join(",")));
-                    }
-                    Err(err) => diag(app, format!("cookies error: {err}")),
-                }
-            }
+            diag(
+                window.app_handle(),
+                format!("page load: {}", redact_url(payload.url())),
+            );
         })
         .on_navigation(move |url| {
             diag(&nav_app, format!("navigation: {}", redact_url(url)));

@@ -928,6 +928,17 @@ export default function TitleBarSearch() {
 
   return (
     <>
+      {/* Focus scrim: the whole window — titlebar included — drops back behind the capsule,
+          so nothing on the chrome shifts tone against a dimmed background. */}
+      <div
+        aria-hidden="true"
+        onMouseDown={(e) => e.preventDefault()}
+        className={cn(
+          "fixed inset-0 z-[270] bg-overlay backdrop-blur-xl transition-[opacity,visibility] duration-150 ease-out motion-reduce:transition-none",
+          open ? "visible opacity-100" : "invisible opacity-0",
+        )}
+      />
+
       <div
         ref={rootRef}
         data-tauri-drag-region="false"

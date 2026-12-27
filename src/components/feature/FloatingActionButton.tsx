@@ -539,7 +539,7 @@ export default function FloatingActionButton({
                 setOpenPanel(null);
                 onBatchDelete();
               }}
-              className="inline-flex h-8 items-center gap-2 rounded-control bg-danger px-2 text-[12px] font-medium text-white transition-[filter,scale] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] hover:brightness-95 active:scale-[0.98] disabled:opacity-35"
+              className="inline-flex h-8 items-center gap-2 rounded-control bg-danger px-2 text-[12px] font-medium text-white transition-[background-color,scale] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-danger-hover active:scale-[0.98] disabled:opacity-35"
             >
               <DockGlyph kind="trash" className="h-3.5 w-3.5" />
               {t("common.delete")}

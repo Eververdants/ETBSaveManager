@@ -62,7 +62,7 @@
    * 状态颜色 (Status Colors)
    * ========================================== */
   --success-color: #a3c4a3;
-  --error-color: #d4a0a0;
+  --error-color: #dc2626;
   --warning-color: #d4c4a0;
   --info-color: #a0a8b0;
 
@@ -177,13 +177,13 @@
   --color-success-bg: rgba(163, 196, 163, 0.12);
   --color-success-border: rgba(163, 196, 163, 0.28);
 
-  /* 🌸 错误 — 烟粉玫瑰 */
-  --color-error: #d4a0a0;
-  --color-error-light: #f0e4e4;
-  --color-error-dark: #c08484;
-  --color-error-hover: #c08484;
-  --color-error-bg: rgba(212, 160, 160, 0.12);
-  --color-error-border: rgba(212, 160, 160, 0.28);
+  /* 错误 — 警示红 */
+  --color-error: #dc2626;
+  --color-error-light: #fee2e2;
+  --color-error-dark: #b91c1c;
+  --color-error-hover: #b91c1c;
+  --color-error-bg: rgba(220, 38, 38, 0.1);
+  --color-error-border: rgba(220, 38, 38, 0.24);
 
   /* 🌾 警告 — 暖沙色 */
   --color-warning: #d4c4a0;

@@ -135,7 +135,7 @@ export default function Trash() {
             type="button"
             disabled={loading || emptying || items.length === 0}
             onClick={() => setShowEmptyConfirm(true)}
-            className="inline-flex items-center gap-2 rounded-pill bg-danger px-4 py-2 text-sm font-medium text-white transition hover:brightness-95 disabled:opacity-40"
+            className="inline-flex items-center gap-2 rounded-pill bg-danger px-4 py-2 text-sm font-medium text-white transition hover:bg-danger-hover disabled:opacity-40"
           >
             <Icon icon={Trash2} className="text-xs" />
             {t("trash.emptyTrash")}

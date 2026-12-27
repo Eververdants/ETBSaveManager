@@ -182,7 +182,7 @@ export function ConfirmModal({
             onClick={onConfirm}
             className={cn(
               "inline-flex h-8 min-w-16 items-center justify-center gap-2 rounded-control px-3 text-xs font-medium text-white transition-[filter,background-color,scale] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98] disabled:opacity-40",
-              type === "danger" ? "bg-danger hover:brightness-95" : "bg-primary hover:bg-primary-hover",
+              type === "danger" ? "bg-danger hover:bg-danger-hover" : "bg-primary hover:bg-primary-hover",
             )}
           >
             {loading && <Icon icon={LoaderCircle} className="h-3.5 w-3.5" spin />}

@@ -41,6 +41,7 @@
   --color-ok: var(--color-success);
   --color-ok-soft: var(--color-success-bg);
   --color-danger: var(--color-error);
+  --color-danger-hover: var(--color-error-hover);
   --color-danger-soft: var(--color-error-bg);
   --color-warn: var(--color-warning);
   --color-warn-soft: var(--color-warning-bg);

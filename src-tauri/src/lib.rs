@@ -88,6 +88,8 @@ pub fn run() {
             nexus_download::nexus_embed_close,
             nexus_download::nexus_embed_resize,
             nexus_download::nexus_embed_reload,
+            nexus_download::nexus_embed_set_visible,
+            nexus_download::nexus_embed_login_state,
             nexus_download::nexus_downloads_dir
         ])
         .run(tauri::generate_context!())

@@ -112,8 +112,15 @@ impl DownloadInner {
 
     fn begin_webview(&self, job: WebviewJob) {
         if let Ok(mut guard) = self.webview_jobs.lock() {
+            // A WebView2 download that restarts keeps the same destination; drop
+            // the stale job so completion is matched to the fresh attempt.
+            guard.retain(|_, existing| existing.path != job.path);
             guard.insert(job.id.clone(), job);
         }
+    }
+
+    fn take_webview(&self, id: &str) -> Option<WebviewJob> {
+        self.webview_jobs.lock().ok()?.remove(id)
     }
 
     fn has_webview(&self, id: &str) -> bool {
@@ -142,6 +149,15 @@ impl DownloadInner {
         let id = guard
             .iter()
             .find(|(_, job)| job.path == path)
+            .map(|(id, _)| id.clone())?;
+        guard.remove(&id)
+    }
+
+    fn take_latest_webview(&self) -> Option<WebviewJob> {
+        let mut guard = self.webview_jobs.lock().ok()?;
+        let id = guard
+            .iter()
+            .max_by_key(|(_, job)| job.started)
             .map(|(id, _)| id.clone())?;
         guard.remove(&id)
     }
@@ -544,6 +560,47 @@ pub fn nexus_embed_reload(app: AppHandle) -> AppResult<()> {
     Ok(())
 }
 
+/// Show or hide the embedded page without tearing it down, so the frontend can
+/// put a downloading mask over the placeholder while keeping the page alive.
+#[tauri::command]
+pub fn nexus_embed_set_visible(app: AppHandle, visible: bool) {
+    let Some(overlay) = app.get_webview_window(EMBED_LABEL) else {
+        return;
+    };
+    if visible {
+        sync_embed_position(&app);
+        let _ = overlay.show();
+    } else {
+        let _ = overlay.hide();
+    }
+    diag(&app, format!("embed visible: {visible}"));
+}
+
+/// Read the embedded WebView2 cookie jar on a worker thread: `cookies()` blocks
+/// until WebView2 answers on the UI thread, so it must never run there.
+#[tauri::command]
+pub async fn nexus_embed_login_state(app: AppHandle) -> AppResult<Option<bool>> {
+    let Some(overlay) = app.get_webview_window(EMBED_LABEL) else {
+        return Ok(None);
+    };
+    let logged_in = tokio::task::spawn_blocking(move || {
+        overlay
+            .cookies()
+            .map(|cookies| {
+                cookies.iter().any(|cookie| {
+                    let domain = cookie.domain().unwrap_or_default();
+                    cookie.name() == "nexusmods_session"
+                        && domain.contains("nexusmods.com")
+                        && !cookie.value().is_empty()
+                })
+            })
+            .unwrap_or(false)
+    })
+    .await
+    .unwrap_or(false);
+    Ok(Some(logged_in))
+}
+
 fn handle_download_event(
     download_app: &AppHandle,
     download_manager: &DownloadManager,
@@ -617,16 +674,30 @@ fn handle_download_event(
                 download_app,
                 format!("webview download finished: success={success} path={path:?}"),
             );
+            // WebView2 does not always hand back a destination path (for example
+            // when the transfer is aborted early), so fall back to the most
+            // recent job instead of dropping the result on the floor.
             let job = path
                 .as_deref()
-                .and_then(|path| download_inner.take_webview_by_path(path));
+                .and_then(|path| download_inner.take_webview_by_path(path))
+                .or_else(|| {
+                    diag(
+                        download_app,
+                        "webview download finished without path match; using latest job",
+                    );
+                    download_inner.take_latest_webview()
+                });
             if job.is_none() {
                 diag(download_app, "webview download: no matching job");
             }
             if let Some(job) = job {
+                if !success {
+                    let _ = fs::remove_file(&job.path);
+                }
                 let size = path
                     .as_deref()
                     .and_then(|path| fs::metadata(path).ok())
+                    .or_else(|| fs::metadata(&job.path).ok())
                     .map(|meta| meta.len())
                     .unwrap_or(0);
                 emit_update(
@@ -645,7 +716,7 @@ fn handle_download_event(
                         total: size,
                         state: if success { "completed".into() } else { "failed".into() },
                         path: Some(job.path.to_string_lossy().to_string()),
-                        error: (!success).then(|| "nexus-download-failed".to_string()),
+                        error: (!success).then(|| "nexus-download-interrupted".to_string()),
                     },
                 );
             }
@@ -660,8 +731,10 @@ fn emit_update(app: &AppHandle, update: NexusDownloadUpdate) {
 }
 
 fn spawn_webview_progress(app: AppHandle, inner: Arc<DownloadInner>, id: String, path: PathBuf) {
+    const STALL_TIMEOUT: Duration = Duration::from_secs(30);
     tauri::async_runtime::spawn(async move {
         let mut last_size = 0u64;
+        let mut last_change = Instant::now();
         loop {
             tokio::time::sleep(Duration::from_millis(400)).await;
             let alive = inner.has_webview(&id);
@@ -673,6 +746,7 @@ fn spawn_webview_progress(app: AppHandle, inner: Arc<DownloadInner>, id: String,
                 .map(|elapsed| elapsed > Duration::from_secs(60 * 60 * 2))
                 .unwrap_or(false)
             {
+                inner.take_webview(&id);
                 break;
             }
             let size = tokio::fs::metadata(&path)
@@ -681,6 +755,7 @@ fn spawn_webview_progress(app: AppHandle, inner: Arc<DownloadInner>, id: String,
                 .unwrap_or(0);
             if size > last_size {
                 last_size = size;
+                last_change = Instant::now();
                 let job = inner.webview_job(&id);
                 if let Some(job) = job {
                     emit_update(
@@ -703,6 +778,33 @@ fn spawn_webview_progress(app: AppHandle, inner: Arc<DownloadInner>, id: String,
                         },
                     );
                 }
+            } else if last_change.elapsed() >= STALL_TIMEOUT {
+                // WebView2 can sit on an interrupted transfer without reporting
+                // a finished state; stop waiting and let the UI offer a retry.
+                if let Some(job) = inner.take_webview(&id) {
+                    diag(&app, format!("webview download stalled: {}", job.path.display()));
+                    let _ = tokio::fs::remove_file(&job.path).await;
+                    emit_update(
+                        &app,
+                        NexusDownloadUpdate {
+                            id: job.id,
+                            mod_id: job.mod_id,
+                            mod_name: job.mod_name,
+                            file_id: job.file_id,
+                            file_name: job
+                                .path
+                                .file_name()
+                                .map(|name| name.to_string_lossy().to_string())
+                                .unwrap_or_default(),
+                            received: last_size,
+                            total: 0,
+                            state: "failed".into(),
+                            path: None,
+                            error: Some("nexus-download-interrupted".into()),
+                        },
+                    );
+                }
+                break;
             }
         }
     });

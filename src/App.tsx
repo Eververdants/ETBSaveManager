@@ -12,7 +12,6 @@ import PerformanceMonitor from "@/components/system/PerformanceMonitor";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import NotificationPopup from "@/components/ui/NotificationPopup";
 import PromptPopup from "@/components/modal/PromptPopup";
-import DownloadTray from "@/components/mods/DownloadTray";
 import { disposeDownloadEvents, initDownloadEvents } from "@/stores/downloadStore";
 import Home from "@/views/Home";
 
@@ -81,7 +80,7 @@ export default function App() {
     if (mainRef.current) mainRef.current.scrollTop = 0;
   }, [location.pathname]);
 
-  // Downloads keep running while the user navigates; the tray is global.
+  // Downloads keep running while the user navigates; stop state lives in the store.
   useEffect(() => {
     let alive = true;
     let stop: (() => void) | undefined;
@@ -172,7 +171,6 @@ export default function App() {
       </div>
       <NotificationPopup />
       <PromptPopup />
-      {!(location.pathname.startsWith("/mods/") && location.pathname.endsWith("/download")) && <DownloadTray />}
     </div>
   );
 }

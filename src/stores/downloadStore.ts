@@ -2,11 +2,13 @@
  * Nexus download queue.
  *
  * The Rust side owns the actual transfer and emits one progress event per
- * update; this store keeps the tray and the detail page in sync.
+ * update; the download page reads this store and toasts carry the final result.
  */
 import { create } from "zustand";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import { nexusDownloads, type NexusDownloadRequest, type NexusDownloadUpdate } from "@/services/nexusService";
+import { t } from "@/i18n/loader";
+import notify from "@/services/notificationService";
+import { nexusDownloads, resolveNexusError, type NexusDownloadRequest, type NexusDownloadUpdate } from "@/services/nexusService";
 
 export interface DownloadItem extends NexusDownloadUpdate {
   /** True until the backend sends its first progress event. */
@@ -15,23 +17,18 @@ export interface DownloadItem extends NexusDownloadUpdate {
 
 interface DownloadStore {
   items: DownloadItem[];
-  collapsed: boolean;
   upsert: (update: NexusDownloadUpdate) => void;
   patch: (id: string, patch: Partial<DownloadItem>) => void;
-  remove: (id: string) => void;
-  clearFinished: () => void;
-  setCollapsed: (collapsed: boolean) => void;
 }
 
 export const useDownloadStore = create<DownloadStore>((set) => ({
   items: [],
-  collapsed: false,
 
   upsert: (update) =>
     set((state) => {
       const index = state.items.findIndex((item) => item.id === update.id);
       if (index === -1) {
-        return { items: [update, ...state.items].slice(0, 20), collapsed: false };
+        return { items: [update, ...state.items].slice(0, 20) };
       }
       const items = [...state.items];
       items[index] = { ...items[index], ...update, pending: false };
@@ -42,21 +39,21 @@ export const useDownloadStore = create<DownloadStore>((set) => ({
     set((state) => ({
       items: state.items.map((item) => (item.id === id ? { ...item, ...patch } : item)),
     })),
-
-  remove: (id) => set((state) => ({ items: state.items.filter((item) => item.id !== id) })),
-
-  clearFinished: () => set((state) => ({ items: state.items.filter((item) => item.state === "downloading") })),
-
-  setCollapsed: (collapsed) => set({ collapsed }),
 }));
 
 let listening: Promise<UnlistenFn> | null = null;
 
-/** Subscribe once; the tray and the detail page both read the same store. */
+/** Subscribe once; the download page reads this store and toasts carry the result. */
 export function initDownloadEvents(): Promise<UnlistenFn> {
   if (!listening) {
     listening = listen<NexusDownloadUpdate>("nexus-download-progress", (event) => {
-      useDownloadStore.getState().upsert(event.payload);
+      const update = event.payload;
+      useDownloadStore.getState().upsert(update);
+      if (update.state === "completed") {
+        void notify.success(t("mods.nexus.download.completedToast", { file: update.file_name }));
+      } else if (update.state === "failed") {
+        void notify.error(resolveNexusError(new Error(update.error ?? "nexus-download-interrupted"), t));
+      }
     });
   }
   return listening;
@@ -85,6 +82,7 @@ export async function startNexusDownload(
     error: null,
   });
   useDownloadStore.getState().patch(id, { pending: true });
+  void notify.info(t("mods.nexus.download.directStarted", { file: display.fileName }));
   return id;
 }
 

@@ -179,6 +179,7 @@ export function resolveNexusError(err: unknown, t: (key: string, params?: Record
   if (raw.includes("nexus-download-key-invalid")) return t("mods.nexus.download.keyRejected");
   if (raw.includes("nexus-download-file-missing")) return t("mods.nexus.download.fileMissing");
   if (raw.includes("nexus-download-wrong-game")) return t("mods.nexus.download.wrongGame");
+  if (raw.includes("nexus-download-interrupted")) return t("mods.nexus.download.interrupted");
   if (raw.includes("nexus-download")) return t("mods.nexus.download.failed");
   return t("mods.nexus.error");
 }

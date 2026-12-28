@@ -446,7 +446,7 @@ export default function ModDownload() {
             <DownloadMask
               job={job}
               onRetry={() => void retry()}
-              onBack={() => navigate(-1)}
+              onBack={() => navigate(`/mods/${id}`, { replace: true })}
             />
           )}
         </section>

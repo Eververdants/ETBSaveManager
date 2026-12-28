@@ -162,11 +162,6 @@ export const nexusDownloads = {
     return invoke("nexus_cancel_download", { id });
   },
 
-  /** Open the Nexus files page inside an in-app WebView window. */
-  openWindow(url: string, modId: number, modName: string, fileId?: number): Promise<void> {
-    return invoke("nexus_open_download_window", { url, modId, modName, fileId });
-  },
-
   dir(): Promise<string> {
     return invoke("nexus_downloads_dir");
   },

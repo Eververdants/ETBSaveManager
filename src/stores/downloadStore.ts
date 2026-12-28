@@ -88,8 +88,4 @@ export async function startNexusDownload(
   return id;
 }
 
-export async function openNexusFilesPage(url: string, modId: number, modName: string, fileId?: number): Promise<void> {
-  await nexusDownloads.openWindow(url, modId, modName, fileId);
-}
-
 export default useDownloadStore;

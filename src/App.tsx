@@ -20,6 +20,7 @@ const About = lazy(() => import("@/views/About"));
 const Settings = lazy(() => import("@/views/Settings"));
 const Mods = lazy(() => import("@/views/Mods"));
 const ModDetail = lazy(() => import("@/views/ModDetail"));
+const ModDownload = lazy(() => import("@/views/ModDownload"));
 const Trash = lazy(() => import("@/views/Trash"));
 const SelectCreateMode = lazy(() => import("@/views/SelectCreateMode"));
 const CreateArchive = lazy(() => import("@/views/CreateArchive"));
@@ -156,6 +157,7 @@ export default function App() {
                 <Route path="/about" element={<About />} />
                 <Route path="/settings" element={<Settings />} />
                 <Route path="/mods" element={<Mods />} />
+                <Route path="/mods/:modId/download" element={<ModDownload />} />
                 <Route path="/mods/:modId" element={<ModDetail />} />
                 <Route path="/trash" element={<Trash />} />
                 <Route path="/select-create-mode" element={<SelectCreateMode />} />
@@ -170,7 +172,7 @@ export default function App() {
       </div>
       <NotificationPopup />
       <PromptPopup />
-      <DownloadTray />
+      {!(location.pathname.startsWith("/mods/") && location.pathname.endsWith("/download")) && <DownloadTray />}
     </div>
   );
 }

@@ -16,7 +16,7 @@ import {
 import { useI18n } from "@/i18n/loader";
 import notify from "@/services/notificationService";
 import { resolveNexusError, nexusService, type NexusFileEntry, type NexusModDetail } from "@/services/nexusService";
-import { openNexusFilesPage, startNexusDownload } from "@/stores/downloadStore";
+import { startNexusDownload } from "@/stores/downloadStore";
 import DownloadSheet from "@/components/mods/DownloadSheet";
 import { useNexusStore } from "@/stores/nexusStore";
 import { formatNexusRelativeTime, primaryNexusTag } from "@/utils/nexusCatalog";
@@ -257,13 +257,11 @@ function ModDetailPage({ id }: { id: number }) {
   const summary = detail.summary?.replace(/\s+/g, " ").trim() ?? "";
   const coverBroken = Boolean(detail.cover_url) && failedCover === detail.cover_url;
   const filesUrl = nexusFilesUrl(detail.page_url);
-  const openFilesInApp = async (file?: NexusFileEntry | null) => {
+  const openFilesInApp = (file?: NexusFileEntry | null) => {
     const url = file ? `${filesUrl}&file_id=${file.file_id}` : filesUrl;
-    try {
-      await openNexusFilesPage(url, detail.mod_id, detail.name, file?.file_id);
-    } catch (err) {
-      notify.error(resolveNexusError(err, t));
-    }
+    navigate(`/mods/${detail.mod_id}/download${file ? `?file_id=${file.file_id}` : ""}`, {
+      state: { modName: detail.name, url, fileId: file?.file_id },
+    });
   };
 
   const directAvailable = isPremium || detail.direct_download;

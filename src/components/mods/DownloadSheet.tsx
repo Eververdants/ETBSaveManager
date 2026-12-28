@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { useI18n } from "@/i18n/loader";
 import notify from "@/services/notificationService";
 import { resolveNexusError, type NexusFileEntry, type NexusModDetail } from "@/services/nexusService";
-import { startNexusDownload, openNexusFilesPage } from "@/stores/downloadStore";
+import { startNexusDownload } from "@/stores/downloadStore";
 import { nexusFilesUrl } from "@/utils/nexusDetail";
 import { cn } from "@/lib/utils";
 import Icon from "@/components/ui/Icon";
@@ -50,13 +50,11 @@ export function DownloadSheet({ open, onClose, detail, file, isPremium, hasKey }
     }
   };
 
-  const handleBrowser = async () => {
-    try {
-      await openNexusFilesPage(filesPageUrl(), detail.mod_id, detail.name, file?.file_id);
-      onClose();
-    } catch (err) {
-      notify.error(resolveNexusError(err, t));
-    }
+  const handleBrowser = () => {
+    navigate(`/mods/${detail.mod_id}/download${file ? `?file_id=${file.file_id}` : ""}`, {
+      state: { modName: detail.name, url: filesPageUrl(), fileId: file?.file_id },
+    });
+    onClose();
   };
 
   const handleCopy = async () => {
@@ -118,7 +116,7 @@ export function DownloadSheet({ open, onClose, detail, file, isPremium, hasKey }
           icon={Globe2}
           title={t("mods.nexus.download.browser")}
           hint={t("mods.nexus.download.browserHint")}
-          onClick={() => void handleBrowser()}
+          onClick={handleBrowser}
         />
 
         <OptionRow

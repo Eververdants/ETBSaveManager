@@ -52,7 +52,7 @@ export function DownloadSheet({ open, onClose, detail, file, isPremium, hasKey }
 
   const handleBrowser = () => {
     navigate(`/mods/${detail.mod_id}/download${file ? `?file_id=${file.file_id}` : ""}`, {
-      state: { modName: detail.name, url: filesPageUrl(), fileId: file?.file_id },
+      state: { modName: detail.name, url: filesPageUrl(), fileId: file?.file_id, fileName: file?.name },
     });
     onClose();
   };

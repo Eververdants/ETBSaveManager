@@ -260,7 +260,7 @@ function ModDetailPage({ id }: { id: number }) {
   const openFilesInApp = (file?: NexusFileEntry | null) => {
     const url = file ? `${filesUrl}&file_id=${file.file_id}` : filesUrl;
     navigate(`/mods/${detail.mod_id}/download${file ? `?file_id=${file.file_id}` : ""}`, {
-      state: { modName: detail.name, url, fileId: file?.file_id },
+      state: { modName: detail.name, url, fileId: file?.file_id, fileName: file?.name },
     });
   };
 

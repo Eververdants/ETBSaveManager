@@ -19,14 +19,17 @@ use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 use tauri::webview::{DownloadEvent, NewWindowResponse};
-use tauri::{AppHandle, Emitter, Manager, State, Url, WebviewUrl, WebviewWindowBuilder};
+use tauri::{
+    AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, State, Url, WebviewUrl,
+    WebviewWindowBuilder, Window, WindowEvent,
+};
 use tokio::io::AsyncWriteExt;
 
 use crate::error::{AppError, AppResult};
 use crate::nexus::{self, GAME_DOMAIN};
 
 pub const DOWNLOAD_EVENT: &str = "nexus-download-progress";
-const WINDOW_LABEL: &str = "nexus-download";
+const EMBED_LABEL: &str = "nexus-embed";
 const API_BASE: &str = "https://api.nexusmods.com/v1";
 const DOWNLOAD_SUBDIR: &str = "ETB Mods";
 
@@ -77,11 +80,20 @@ struct WebviewJob {
     started: Instant,
 }
 
+#[derive(Clone, Copy)]
+struct EmbedRect {
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+}
+
 #[derive(Default)]
 struct DownloadInner {
     cancelled: Mutex<Vec<String>>,
     webview_jobs: Mutex<HashMap<String, WebviewJob>>,
     active: Mutex<Option<WebviewContext>>,
+    embed_rect: Mutex<Option<EmbedRect>>,
 }
 
 /// Cloneable handle used by commands and WebView callbacks.
@@ -212,28 +224,6 @@ pub async fn nexus_download_file(
     Ok(id)
 }
 
-#[tauri::command]
-pub async fn nexus_open_download_window(
-    app: AppHandle,
-    manager: State<'_, DownloadManager>,
-    url: String,
-    mod_id: i64,
-    mod_name: String,
-    file_id: Option<i64>,
-) -> AppResult<()> {
-    let manager = (*manager).clone();
-    let (tx, rx) = tokio::sync::oneshot::channel();
-    std::thread::spawn(move || {
-        let app_for_main = app.clone();
-        let _ = app.run_on_main_thread(move || {
-            let result = open_download_window_inner(&app_for_main, &manager, url, mod_id, mod_name, file_id);
-            let _ = tx.send(result);
-        });
-    });
-    rx.await
-        .map_err(|_| AppError::General("nexus-download-window: cancelled".into()))?
-}
-
 /// Append one line to the download diagnostic log. Never logs cookie values,
 /// API keys, or nxm `key` values.
 fn diag(app: &AppHandle, message: impl AsRef<str>) {
@@ -308,241 +298,361 @@ fn spawn_nxm_handler(app: &AppHandle, inner: &Arc<DownloadInner>, link: String) 
     });
 }
 
-fn open_download_window_inner(
+fn embed_screen_position(main: &tauri::WebviewWindow, x: f64, y: f64) -> AppResult<(f64, f64)> {
+    let origin = main
+        .inner_position()
+        .map_err(|err| AppError::General(format!("nexus-embed-position: {err}")))?;
+    let scale = main
+        .scale_factor()
+        .map_err(|err| AppError::General(format!("nexus-embed-scale: {err}")))?;
+    Ok((origin.x as f64 / scale + x, origin.y as f64 / scale + y))
+}
+
+fn sync_embed_position(app: &AppHandle) {
+    let Some(overlay) = app.get_webview_window(EMBED_LABEL) else {
+        return;
+    };
+    let Some(main) = app.get_webview_window("main") else {
+        return;
+    };
+    let manager = app.state::<DownloadManager>();
+    let rect = manager
+        .inner
+        .embed_rect
+        .lock()
+        .ok()
+        .and_then(|guard| *guard);
+    let Some(rect) = rect else {
+        return;
+    };
+    let Ok(scale) = main.scale_factor() else {
+        return;
+    };
+    let Ok(main_origin) = main.inner_position() else {
+        return;
+    };
+    // The overlay keeps an invisible resize frame, so its WebView origin sits a
+    // few pixels inside the outer rect; measure both and offset back so the
+    // page itself lands exactly on the placeholder rect.
+    let _ = overlay.set_size(LogicalSize::new(rect.width, rect.height));
+    let (Ok(overlay_origin), Ok(overlay_outer)) =
+        (overlay.inner_position(), overlay.outer_position())
+    else {
+        return;
+    };
+    let target_x = main_origin.x as f64 + rect.x * scale;
+    let target_y = main_origin.y as f64 + rect.y * scale;
+    let outer_x = overlay_outer.x as f64 + target_x - overlay_origin.x as f64;
+    let outer_y = overlay_outer.y as f64 + target_y - overlay_origin.y as f64;
+    let _ = overlay.set_position(LogicalPosition::new(outer_x / scale, outer_y / scale));
+}
+
+#[tauri::command]
+pub async fn nexus_embed_open(
+    app: AppHandle,
+    window: Window,
+    manager: State<'_, DownloadManager>,
+    url: String,
+    mod_id: i64,
+    mod_name: String,
+    file_id: Option<i64>,
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+) -> AppResult<()> {
+    // WebView2 must be created from the main thread; a sync command runs there
+    // directly and deadlocks the event loop, so hop over from the async runtime.
+    let manager = (*manager).clone();
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    let app_inner = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        let result = embed_open_inner(
+            &app_inner, &window, &manager, url, mod_id, mod_name, file_id, x, y, width, height,
+        );
+        let _ = tx.send(result);
+    });
+    rx.await
+        .map_err(|_| AppError::General("nexus-embed: cancelled".into()))?
+}
+
+fn embed_open_inner(
     app: &AppHandle,
+    window: &Window,
     manager: &DownloadManager,
     url: String,
     mod_id: i64,
     mod_name: String,
     file_id: Option<i64>,
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
 ) -> AppResult<()> {
-    let parsed = Url::parse(&url).map_err(|_| AppError::Validation("nexus-download-bad-url".into()))?;
+    let parsed =
+        Url::parse(&url).map_err(|_| AppError::Validation("nexus-download-bad-url".into()))?;
     if parsed.scheme() != "https" {
         return Err(AppError::Validation("nexus-download-bad-url".into()));
     }
-    diag(
-        app,
-        format!(
-            "window request: {} mod_id={mod_id} mod_name={mod_name} file_id={file_id:?}",
-            redact_url(&parsed)
-        ),
-    );
-
-    let title = if mod_name.trim().is_empty() {
-        "Nexus 下载".to_string()
-    } else {
-        format!("下载 · {mod_name}")
-    };
-
     manager.set_active(WebviewContext {
         mod_id,
         mod_name: mod_name.clone(),
         file_id: file_id.unwrap_or(0),
     });
-
-    // Reuse the window: closing and rebuilding with the same label races the
-    // asynchronous destroy and can take the fresh window down with it.
-    if let Some(existing) = app.get_webview_window(WINDOW_LABEL) {
-        diag(app, "window reuse: navigate existing");
-        let _ = existing.set_title(&title);
+    if let Ok(mut guard) = manager.inner.embed_rect.lock() {
+        *guard = Some(EmbedRect {
+            x,
+            y,
+            width,
+            height,
+        });
+    }
+    if let Some(existing) = app.get_webview_window(EMBED_LABEL) {
+        diag(app, "embed reuse: navigate existing");
         let _ = existing.navigate(parsed);
         let _ = existing.show();
-        let _ = existing.set_focus();
+        sync_embed_position(app);
         return Ok(());
     }
-
     let inner = manager.inner.clone();
-    let download_manager = (*manager).clone();
     let nav_app = app.clone();
     let nav_inner = inner.clone();
-    let new_window_app = app.clone();
-    let new_window_inner = inner.clone();
+    let new_app = app.clone();
+    let new_inner = inner.clone();
     let download_app = app.clone();
+    let download_manager = manager.clone();
     let download_inner = inner.clone();
-
+    let page_app = app.clone();
+    let main = app
+        .get_webview_window(window.label())
+        .or_else(|| app.get_webview_window("main"))
+        .ok_or_else(|| AppError::General("nexus-embed-main-window".into()))?;
     let browser_args = app
         .config()
         .app
         .windows
         .first()
         .and_then(|window| window.additional_browser_args.clone());
-
-    // Use the app's existing WebView2 profile so the Nexus login the user
-    // already has is preserved. Never point this at a fresh temporary profile.
-    diag(app, "window create: default WebView2 profile");
-
-    let mut builder = WebviewWindowBuilder::new(app, WINDOW_LABEL, WebviewUrl::External(parsed))
-        .title(title)
-        .inner_size(1100.0, 820.0)
-        .min_inner_size(880.0, 600.0)
-        .center()
+    let (screen_x, screen_y) = embed_screen_position(&main, x, y)?;
+    let mut builder = WebviewWindowBuilder::new(app, EMBED_LABEL, WebviewUrl::External(parsed))
+        .title("Nexus")
+        .inner_size(width, height)
+        .position(screen_x, screen_y)
+        .parent(&main)
+        .map_err(|err| AppError::General(format!("nexus-embed-parent: {err}")))?
         .incognito(false)
-        .on_page_load(move |window, payload| {
+        .on_page_load(move |_window, payload| {
             diag(
-                window.app_handle(),
-                format!("page load: {}", redact_url(payload.url())),
+                &page_app,
+                format!("embed page load: {}", redact_url(payload.url())),
             );
         })
         .on_navigation(move |url| {
-            diag(&nav_app, format!("navigation: {}", redact_url(url)));
+            diag(&nav_app, format!("embed navigation: {}", redact_url(url)));
             if url.scheme() != "nxm" {
                 return true;
             }
-            diag(&nav_app, format!("nxm navigation: {}", redact_url(url)));
             spawn_nxm_handler(&nav_app, &nav_inner, url.to_string());
             false
         })
         .on_new_window(move |url, _features| {
-            diag(&new_window_app, format!("new-window: {}", redact_url(&url)));
+            diag(&new_app, format!("embed new-window: {}", redact_url(&url)));
             if url.scheme() == "nxm" {
-                diag(&new_window_app, format!("nxm new-window: {}", redact_url(&url)));
-                spawn_nxm_handler(&new_window_app, &new_window_inner, url.to_string());
-                return NewWindowResponse::Deny;
+                spawn_nxm_handler(&new_app, &new_inner, url.to_string());
             }
-            NewWindowResponse::Allow
+            NewWindowResponse::Deny
         })
-        .on_download(move |_webview, event| match event {
-            DownloadEvent::Requested { url, destination } => {
-                diag(
-                    &download_app,
-                    format!(
-                        "webview download requested: {} dest={}",
-                        redact_url(&url),
-                        destination.display()
-                    ),
-                );
-                let context = download_manager.active();
-                let Some(context) = context else {
-                    diag(&download_app, "webview download: no active context");
-                    return false;
-                };
-                let file_name = url
-                    .path_segments()
-                    .and_then(|segments| segments.last())
-                    .filter(|name| !name.is_empty())
-                    .unwrap_or("nexus-download.bin");
-                let folder = safe_component(&context.mod_name, "Nexus Mods");
-                let name = safe_component(file_name, "nexus-download.bin");
-                let Ok(root) = downloads_root() else {
-                    return false;
-                };
-                let path = unique_path(root.join(folder), &name);
-                diag(&download_app, format!("webview download target: {}", path.display()));
-                if let Some(parent) = path.parent() {
-                    let _ = fs::create_dir_all(parent);
-                }
-                *destination = path.clone();
-
-                let id = uuid::Uuid::new_v4().to_string();
-                download_inner.begin_webview(WebviewJob {
-                    id: id.clone(),
-                    path: path.clone(),
-                    mod_id: context.mod_id,
-                    mod_name: context.mod_name.clone(),
-                    file_id: context.file_id,
-                    started: Instant::now(),
-                });
-                emit_update(
-                    &download_app,
-                    NexusDownloadUpdate {
-                        id: id.clone(),
-                        mod_id: context.mod_id,
-                        mod_name: context.mod_name,
-                        file_id: context.file_id,
-                        file_name: name,
-                        received: 0,
-                        total: 0,
-                        state: "downloading".into(),
-                        path: Some(path.to_string_lossy().to_string()),
-                        error: None,
-                    },
-                );
-                spawn_webview_progress(download_app.clone(), download_inner.clone(), id, path);
-                true
-            }
-            DownloadEvent::Finished { path, success, .. } => {
-                diag(
-                    &download_app,
-                    format!("webview download finished: success={success} path={path:?}"),
-                );
-                let job = path.as_deref().and_then(|path| download_inner.take_webview_by_path(path));
-                if job.is_none() {
-                    diag(&download_app, "webview download: no matching job");
-                }
-                if let Some(job) = job {
-                    let size = path
-                        .as_deref()
-                        .and_then(|path| fs::metadata(path).ok())
-                        .map(|meta| meta.len())
-                        .unwrap_or(0);
-                    emit_update(
-                        &download_app,
-                        NexusDownloadUpdate {
-                            id: job.id,
-                            mod_id: job.mod_id,
-                            mod_name: job.mod_name,
-                            file_id: job.file_id,
-                            file_name: job
-                                .path
-                                .file_name()
-                                .map(|name| name.to_string_lossy().to_string())
-                                .unwrap_or_default(),
-                            received: size,
-                            total: size,
-                            state: if success { "completed".into() } else { "failed".into() },
-                            path: Some(job.path.to_string_lossy().to_string()),
-                            error: (!success).then(|| "nexus-download-failed".to_string()),
-                        },
-                    );
-                }
-                true
-            }
-            _ => true,
+        .on_download(move |_window, event| {
+            handle_download_event(&download_app, &download_manager, &download_inner, event)
         });
-
     if let Some(args) = browser_args {
         builder = builder.additional_browser_args(&args);
     }
-
-    let window = builder
+    diag(
+        &app,
+        format!(
+            "embed open: url={} rect=({x},{y},{width},{height})",
+            redact_url(
+                &Url::parse(&url).unwrap_or_else(|_| Url::parse("https://invalid").unwrap())
+            )
+        ),
+    );
+    let overlay = builder
         .build()
-        .map_err(|err| AppError::General(format!("nexus-download-window: {err}")))?;
-
-    let close_inner = inner.clone();
-    let close_app = app.clone();
+        .map_err(|err| AppError::General(format!("nexus-embed: {err}")))?;
+    let _ = overlay.set_decorations(false);
+    let _ = overlay.set_skip_taskbar(true);
+    let _ = overlay.set_resizable(false);
+    sync_embed_position(app);
+    let _ = overlay.show();
+    diag(
+        &app,
+        format!(
+            "embed overlay created url={:?} visible={:?}",
+            overlay.url().map(|url| url.to_string()),
+            overlay.is_visible()
+        ),
+    );
+    let sync_app = app.clone();
     window.on_window_event(move |event| {
-        if !matches!(event, tauri::WindowEvent::Destroyed) {
-            return;
+        if matches!(event, WindowEvent::Moved(_) | WindowEvent::Resized(_)) {
+            sync_embed_position(&sync_app);
         }
-        let jobs: Vec<WebviewJob> = close_inner
-            .webview_jobs
-            .lock()
-            .map(|mut guard| guard.drain().map(|(_, job)| job).collect())
-            .unwrap_or_default();
-        for job in jobs {
+    });
+    Ok(())
+}
+
+#[tauri::command]
+pub fn nexus_embed_close(app: AppHandle, manager: State<'_, DownloadManager>) {
+    if let Some(overlay) = app.get_webview_window(EMBED_LABEL) {
+        let _ = overlay.hide();
+        diag(&app, "embed hide");
+    }
+    if let Ok(mut guard) = manager.inner.embed_rect.lock() {
+        *guard = None;
+    }
+}
+
+#[tauri::command]
+pub fn nexus_embed_resize(
+    app: AppHandle,
+    manager: State<'_, DownloadManager>,
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+) {
+    if let Ok(mut guard) = manager.inner.embed_rect.lock() {
+        *guard = Some(EmbedRect {
+            x,
+            y,
+            width,
+            height,
+        });
+    }
+    sync_embed_position(&app);
+}
+
+#[tauri::command]
+pub fn nexus_embed_reload(app: AppHandle) -> AppResult<()> {
+    if let Some(overlay) = app.get_webview_window(EMBED_LABEL) {
+        diag(&app, "embed reload");
+        overlay
+            .reload()
+            .map_err(|err| AppError::General(format!("nexus-embed-reload: {err}")))?;
+    }
+    Ok(())
+}
+
+fn handle_download_event(
+    download_app: &AppHandle,
+    download_manager: &DownloadManager,
+    download_inner: &Arc<DownloadInner>,
+    event: DownloadEvent<'_>,
+) -> bool {
+    match event {
+        DownloadEvent::Requested { url, destination } => {
+            diag(
+                download_app,
+                format!(
+                    "webview download requested: {} dest={}",
+                    redact_url(&url),
+                    destination.display()
+                ),
+            );
+            let context = download_manager.active();
+            let Some(context) = context else {
+                diag(download_app, "webview download: no active context");
+                return false;
+            };
+            let file_name = url
+                .path_segments()
+                .and_then(|segments| segments.last())
+                .filter(|name| !name.is_empty())
+                .unwrap_or("nexus-download.bin");
+            let folder = safe_component(&context.mod_name, "Nexus Mods");
+            let name = safe_component(file_name, "nexus-download.bin");
+            let Ok(root) = downloads_root() else {
+                return false;
+            };
+            let path = unique_path(root.join(folder), &name);
+            diag(
+                download_app,
+                format!("webview download target: {}", path.display()),
+            );
+            if let Some(parent) = path.parent() {
+                let _ = fs::create_dir_all(parent);
+            }
+            *destination = path.clone();
+
+            let id = uuid::Uuid::new_v4().to_string();
+            download_inner.begin_webview(WebviewJob {
+                id: id.clone(),
+                path: path.clone(),
+                mod_id: context.mod_id,
+                mod_name: context.mod_name.clone(),
+                file_id: context.file_id,
+                started: Instant::now(),
+            });
             emit_update(
-                &close_app,
+                download_app,
                 NexusDownloadUpdate {
-                    id: job.id,
-                    mod_id: job.mod_id,
-                    mod_name: job.mod_name,
-                    file_id: job.file_id,
-                    file_name: job
-                        .path
-                        .file_name()
-                        .map(|name| name.to_string_lossy().to_string())
-                        .unwrap_or_default(),
+                    id: id.clone(),
+                    mod_id: context.mod_id,
+                    mod_name: context.mod_name,
+                    file_id: context.file_id,
+                    file_name: name,
                     received: 0,
                     total: 0,
-                    state: "cancelled".into(),
-                    path: None,
+                    state: "downloading".into(),
+                    path: Some(path.to_string_lossy().to_string()),
                     error: None,
                 },
             );
+            spawn_webview_progress(download_app.clone(), download_inner.clone(), id, path);
+            true
         }
-    });
-
-    Ok(())
+        DownloadEvent::Finished { path, success, .. } => {
+            diag(
+                download_app,
+                format!("webview download finished: success={success} path={path:?}"),
+            );
+            let job = path
+                .as_deref()
+                .and_then(|path| download_inner.take_webview_by_path(path));
+            if job.is_none() {
+                diag(download_app, "webview download: no matching job");
+            }
+            if let Some(job) = job {
+                let size = path
+                    .as_deref()
+                    .and_then(|path| fs::metadata(path).ok())
+                    .map(|meta| meta.len())
+                    .unwrap_or(0);
+                emit_update(
+                    download_app,
+                    NexusDownloadUpdate {
+                        id: job.id,
+                        mod_id: job.mod_id,
+                        mod_name: job.mod_name,
+                        file_id: job.file_id,
+                        file_name: job
+                            .path
+                            .file_name()
+                            .map(|name| name.to_string_lossy().to_string())
+                            .unwrap_or_default(),
+                        received: size,
+                        total: size,
+                        state: if success { "completed".into() } else { "failed".into() },
+                        path: Some(job.path.to_string_lossy().to_string()),
+                        error: (!success).then(|| "nexus-download-failed".to_string()),
+                    },
+                );
+            }
+            true
+        }
+        _ => true,
+    }
 }
 
 fn emit_update(app: &AppHandle, update: NexusDownloadUpdate) {

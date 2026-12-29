@@ -10,14 +10,16 @@ import {
   Download,
   FileArchive,
   Layers,
+  Package,
   RotateCw,
   ThumbsUp,
 } from "lucide-react";
 import { useI18n } from "@/i18n/loader";
 import notify from "@/services/notificationService";
 import { resolveNexusError, nexusService, type NexusFileEntry, type NexusModDetail } from "@/services/nexusService";
-import { startNexusDownload } from "@/stores/downloadStore";
+import { startNexusDownload, useDownloadStore } from "@/stores/downloadStore";
 import DownloadSheet from "@/components/mods/DownloadSheet";
+import ModInstallSheet, { type InstallTarget } from "@/components/mods/ModInstallSheet";
 import { useNexusStore } from "@/stores/nexusStore";
 import { formatNexusRelativeTime, primaryNexusTag } from "@/utils/nexusCatalog";
 import { formatNexusFileSize, mainNexusFile, nexusFilesUrl, sortNexusFiles } from "@/utils/nexusDetail";
@@ -30,6 +32,10 @@ import { CoverPlaceholder } from "@/components/mods/ModCard";
 /** Session memory for instant revisits on top of the backend's 24h disk cache. */
 const detailCache = new Map<number, NexusModDetail>();
 const MAX_MEMORY_DETAILS = 16;
+/** Download jobs that already opened the install sheet this session. */
+const consumedInstallJobs = new Set<string>();
+/** Archive path last installed per mod, so returning to the page keeps the state. */
+const installedArchives = new Map<number, string>();
 const FILE_GRID = "grid-cols-[minmax(0,1fr)_88px_88px_120px_40px]";
 
 function rememberDetail(detail: NexusModDetail) {
@@ -136,6 +142,10 @@ function ModDetailPage({ id }: { id: number }) {
   const [contentTab, setContentTab] = useState<DetailTab>("about");
   const [downloadOpen, setDownloadOpen] = useState(false);
   const [downloadFile, setDownloadFile] = useState<NexusFileEntry | null>(null);
+  const [installTarget, setInstallTarget] = useState<InstallTarget | null>(null);
+  const [installOpen, setInstallOpen] = useState(false);
+  const [installedArchive, setInstalledArchive] = useState<string | null>(() => installedArchives.get(id) ?? null);
+  const downloadItems = useDownloadStore((s) => s.items);
   const keyStatus = useNexusStore((s) => s.keyStatus);
   const hasKey = Boolean(keyStatus?.configured && keyStatus.valid);
   const isPremium = Boolean(keyStatus?.is_premium);
@@ -184,6 +194,28 @@ function ModDetailPage({ id }: { id: number }) {
     const primary = primaryNexusTag(tags);
     return primary ? [primary, ...tags.filter((tag) => tag !== primary)] : tags;
   }, [detail]);
+
+  // A finished download opens the install sheet once; downloading stays the only manual step.
+  useEffect(() => {
+    if (!validId || !detail) return;
+    const job = downloadItems.find((item) => item.mod_id === id && item.state === "completed" && Boolean(item.path));
+    if (!job || !job.path) return;
+    const file = detail.files.find((entry) => entry.file_id === job.file_id);
+    const nextTarget: InstallTarget = {
+      archivePath: job.path,
+      fileName: job.file_name,
+      fileId: job.file_id,
+      version: file?.version || detail.version || "",
+    };
+    if (!installTarget && job.path !== installedArchive) {
+      setInstallTarget(nextTarget);
+    }
+    if (consumedInstallJobs.has(job.id)) return;
+    consumedInstallJobs.add(job.id);
+    setInstallTarget(nextTarget);
+    setDownloadOpen(false);
+    setInstallOpen(true);
+  }, [downloadItems, detail, id, validId, installTarget, installedArchive]);
 
   const openExternal = async (url: string) => {
     try {
@@ -458,6 +490,19 @@ function ModDetailPage({ id }: { id: number }) {
               <Icon icon={Bookmark} className={cn("h-4 w-4", favorite && "fill-current")} />
               {favorite ? t("mods.nexus.unfavorite") : t("mods.nexus.favorite")}
             </button>
+            {installTarget && installTarget.archivePath !== installedArchive && !installOpen && (
+              <button
+                type="button"
+                onClick={() => setInstallOpen(true)}
+                className={cn(
+                  "inline-flex h-12 items-center justify-center gap-2 rounded-pill bg-surface-2 px-4 text-xs font-medium text-fg-secondary transition-colors duration-150 hover:text-fg",
+                  FOCUS_RING,
+                )}
+              >
+                <Icon icon={Package} className="h-4 w-4" />
+                {t("mods.nexus.install.action")}
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -664,6 +709,17 @@ function ModDetailPage({ id }: { id: number }) {
         file={downloadFile}
         isPremium={isPremium}
         hasKey={hasKey}
+      />
+      <ModInstallSheet
+        open={installOpen}
+        onClose={() => setInstallOpen(false)}
+        detail={detail}
+        target={installTarget}
+        onInstalled={() => {
+          if (!installTarget) return;
+          installedArchives.set(detail.mod_id, installTarget.archivePath);
+          setInstalledArchive(installTarget.archivePath);
+        }}
       />
     </div>
   );

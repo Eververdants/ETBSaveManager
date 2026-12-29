@@ -5,6 +5,7 @@ mod error;
 mod gensave_rename;
 mod get_file_path;
 mod gpu_settings;
+pub mod mod_install;
 pub mod mods;
 pub mod new_save;
 pub mod nexus;
@@ -77,6 +78,11 @@ pub fn run() {
             mods::validate_game_path,
             mods::detect_game_path,
             mods::open_mods_folder,
+            mods::install_ue4ss,
+            mod_install::plan_mod_install,
+            mod_install::apply_mod_install,
+            mod_install::uninstall_mod,
+            mod_install::list_installed_mods,
             nexus::nexus_key_status,
             nexus::nexus_save_key,
             nexus::nexus_clear_key,

@@ -72,7 +72,7 @@ fn validation(reason: &str) -> AppError {
 // ─── Path layout ─────────────────────────────────────────────────────────────
 
 /// `<game_root>/EscapeTheBackrooms/Binaries/Win64`
-fn win64_dir(game_root: &Path) -> PathBuf {
+pub(crate) fn win64_dir(game_root: &Path) -> PathBuf {
     game_root
         .join("EscapeTheBackrooms")
         .join("Binaries")
@@ -80,13 +80,13 @@ fn win64_dir(game_root: &Path) -> PathBuf {
 }
 
 /// `<win64>/ue4ss/Mods`
-fn ue4ss_mods_dir(win64: &Path) -> PathBuf {
+pub(crate) fn ue4ss_mods_dir(win64: &Path) -> PathBuf {
     win64.join("ue4ss").join("Mods")
 }
 
 /// A real game root must contain the shipping executable inside the expected
 /// layout. This is the single source of truth for path validation.
-fn is_valid_game_root(root: &Path) -> bool {
+pub(crate) fn is_valid_game_root(root: &Path) -> bool {
     root.join("EscapeTheBackrooms")
         .join("Binaries")
         .join("Win64")
@@ -170,7 +170,7 @@ pub async fn validate_game_path(path: String) -> AppResult<GamePathInfo> {
 
 /// Convert a path to a string with forward slashes normalized to backslashes
 /// on Windows for consistent display.
-fn path_to_string(path: &Path) -> String {
+pub(crate) fn path_to_string(path: &Path) -> String {
     #[cfg(target_os = "windows")]
     {
         path.to_string_lossy().replace('/', "\\")
@@ -392,7 +392,7 @@ fn mods_txt_lock() -> MutexGuard<'static, ()> {
 }
 
 /// Read the enabled value (0/1) for `mod_name` from mods.txt, if present.
-fn read_mods_txt_value(mods_dir: &Path, mod_name: &str) -> Option<i32> {
+pub(crate) fn read_mods_txt_value(mods_dir: &Path, mod_name: &str) -> Option<i32> {
     let text = fs::read_to_string(mods_dir.join(MODS_TXT)).ok()?;
     parse_mods_line(&text, mod_name)
 }
@@ -415,7 +415,11 @@ fn parse_mods_line(text: &str, mod_name: &str) -> Option<i32> {
 ///
 /// Read-modify-write is serialized process-wide so concurrent commands
 /// (e.g. a toggle racing an uninstall) cannot interleave and lose updates.
-fn update_mods_txt(mods_dir: &Path, mod_name: &str, value: Option<bool>) -> AppResult<()> {
+pub(crate) fn update_mods_txt(
+    mods_dir: &Path,
+    mod_name: &str,
+    value: Option<bool>,
+) -> AppResult<()> {
     let _guard = mods_txt_lock();
     let path = mods_dir.join(MODS_TXT);
     let original = if path.exists() {

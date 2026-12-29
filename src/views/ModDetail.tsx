@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import {
   ArrowLeft,
@@ -126,6 +126,7 @@ export default function ModDetail() {
 
 function ModDetailPage({ id }: { id: number }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const { t, locale } = useI18n();
   const validId = Number.isFinite(id) && id > 0;
   const catalog = useNexusStore((s) => s.catalog);
@@ -225,7 +226,10 @@ function ModDetailPage({ id }: { id: number }) {
     }
   };
 
-  const goBack = () => navigate("/mods");
+  const goBack = () => {
+    const state = location.state as { fromMod?: number } | null;
+    navigate(state?.fromMod ? `/mods/${state.fromMod}` : "/mods");
+  };
 
   if (loading && !detail) {
     return (

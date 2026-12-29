@@ -291,7 +291,7 @@ export function ModInstallSheet({ open, onClose, detail, target, onInstalled }: 
       const result = await openFolderDialog({
         directory: true,
         multiple: false,
-        defaultPath: gameRoot || undefined,
+        defaultPath: gameRoot ? `${gameRoot.replace(/[\\/]+$/, "")}\\EscapeTheBackrooms` : undefined,
       });
       picked = typeof result === "string" ? result : null;
     } catch (err) {
@@ -348,7 +348,7 @@ export function ModInstallSheet({ open, onClose, detail, target, onInstalled }: 
     if (!plan || installing || loaderBusy) return;
     if (plan.missing_loaders.includes("interpose")) {
       onClose();
-      navigate("/mods/7");
+      navigate("/mods/7", { state: { fromMod: detail.mod_id } });
       return;
     }
     const root = await currentRoot();

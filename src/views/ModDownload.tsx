@@ -8,6 +8,7 @@ import {
   CircleAlert,
   CircleCheck,
   Download,
+  FileDown,
   FolderOpen,
   LoaderCircle,
   RefreshCw,
@@ -49,6 +50,10 @@ function formatBytes(bytes: number): string {
     unit += 1;
   }
   return `${value.toFixed(value >= 10 || unit === 0 ? 0 : 1)} ${units[unit]}`;
+}
+
+function shortPath(path: string): string {
+  return path.split(/[\\/]/).filter(Boolean).slice(-2).join("\\");
 }
 
 export default function ModDownload() {
@@ -199,6 +204,8 @@ export default function ModDownload() {
     void invoke("nexus_embed_set_visible", { visible: !maskCovering }).catch(() => {});
   }, [maskCovering, url]);
 
+  // Re-read the live session instead of caching it: cookies can expire or be
+  // cleared by Nexus security at any time, so every check asks the WebView.
   useEffect(() => {
     if (!url || maskCovering) return;
     let cancelled = false;
@@ -211,12 +218,19 @@ export default function ModDownload() {
       }
     };
     void check();
-    const timer = window.setInterval(() => void check(), 2500);
+    const timer = window.setInterval(() => void check(), 2000);
     return () => {
       cancelled = true;
       window.clearInterval(timer);
     };
   }, [url, maskCovering, authTick]);
+
+  useEffect(() => {
+    if (!url) return;
+    const recheck = () => setAuthTick((tick) => tick + 1);
+    window.addEventListener("focus", recheck);
+    return () => window.removeEventListener("focus", recheck);
+  }, [url]);
 
   const completedJobId = job?.state === "completed" ? job.id : null;
   useEffect(() => {
@@ -274,37 +288,21 @@ export default function ModDownload() {
   const step2Tone: StepTone = loginDone ? (started ? "done" : "active") : "pending";
   const step3Tone: StepTone = completed ? "done" : failed ? "error" : downloading ? "active" : "pending";
 
-  const loginBadge =
+  const loginStatus =
     loggedIn === true ? (
-      <span className="inline-flex items-center rounded-pill bg-ok-soft px-2 py-1 text-xs leading-none font-medium text-ok">
+      <span className="ml-auto shrink-0 text-xs font-medium text-ok">
         {t("mods.nexus.download.stepLoginDone")}
       </span>
     ) : loggedIn === false ? (
-      <span className="inline-flex items-center rounded-pill bg-warn-soft px-2 py-1 text-xs leading-none font-medium text-warn">
+      <span className="ml-auto shrink-0 text-xs font-medium text-warn">
         {t("mods.nexus.download.stepLoginTodo")}
       </span>
     ) : (
-      <span className="inline-flex items-center gap-1 rounded-pill bg-fg/[0.06] px-2 py-1 text-xs leading-none font-medium text-fg-tertiary">
+      <span className="ml-auto inline-flex shrink-0 items-center gap-1 text-xs text-fg-tertiary">
         <Icon icon={LoaderCircle} className="h-3 w-3" spin />
         {t("mods.nexus.download.stepLoginChecking")}
       </span>
     );
-
-  const slowDesc = !loginDone
-    ? t("mods.nexus.download.stepSlowLockedDesc")
-    : started
-      ? t("mods.nexus.download.stepSlowDoneDesc")
-      : t("mods.nexus.download.stepSlowDesc");
-
-  const saveDesc = completed
-    ? t("mods.nexus.download.stepSaveDoneDesc")
-    : failed
-      ? t("mods.nexus.download.stepSaveFailedDesc")
-      : downloading && job
-        ? `${t("mods.nexus.download.stepSaveActiveDesc")}${
-            job.received > 0 ? ` (${formatBytes(job.received)})` : ""
-          }`
-        : t("mods.nexus.download.stepSaveDesc");
 
   const backLocked = job?.state === "downloading" || job?.state === "completed";
 
@@ -333,97 +331,57 @@ export default function ModDownload() {
             {modName || t("mods.nexus.download.title")}
           </h1>
           {fileName && (
-            <p className="mt-1 truncate text-xs leading-5 text-fg-tertiary" title={fileName}>
-              {t("mods.nexus.download.targetFile", { file: fileName })}
-            </p>
+            <div className="mt-1 flex items-center gap-1.5 text-xs leading-5 text-fg-tertiary" title={fileName}>
+              <Icon icon={FileDown} className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">{fileName}</span>
+            </div>
           )}
         </div>
-
-        <span
-          className={cn(
-            "inline-flex h-8 shrink-0 items-center gap-2 rounded-pill px-3 text-xs font-medium",
-            loggedIn === true
-              ? "bg-ok-soft text-ok"
-              : loggedIn === false
-                ? "bg-warn-soft text-warn"
-                : "bg-fg/[0.05] text-fg-tertiary",
-          )}
-        >
-          {loggedIn === null ? (
-            <Icon icon={LoaderCircle} className="h-3.5 w-3.5" spin />
-          ) : (
-            <span aria-hidden="true" className="h-2 w-2 rounded-pill bg-current" />
-          )}
-          {loggedIn === true
-            ? t("mods.nexus.download.stepLoginDone")
-            : loggedIn === false
-              ? t("mods.nexus.download.stepLoginTodo")
-              : t("mods.nexus.download.stepLoginChecking")}
-        </span>
 
         <button
           type="button"
           onClick={() => void refresh()}
           disabled={maskCovering}
+          aria-label={t("mods.nexus.download.refresh")}
+          title={t("mods.nexus.download.refresh")}
           className={cn(
-            "inline-flex h-9 shrink-0 items-center gap-2 rounded-control bg-primary/10 px-3 text-xs font-medium text-primary transition-colors duration-150 hover:bg-primary/15",
+            "flex h-9 w-9 shrink-0 items-center justify-center rounded-control text-fg-secondary transition-colors duration-150 hover:bg-fg/[0.06] hover:text-fg",
             FOCUS_RING,
             maskCovering && "pointer-events-none opacity-40",
           )}
         >
           <Icon icon={RefreshCw} className="h-4 w-4" />
-          {t("mods.nexus.download.refresh")}
         </button>
       </header>
 
       <div className="flex min-h-0 flex-1">
-        <aside className="flex w-[264px] shrink-0 flex-col border-r border-line bg-surface">
+        <aside className="flex w-56 shrink-0 flex-col border-r border-line bg-surface">
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-4">
-            <h2 className="text-xs font-semibold tracking-wide text-fg-tertiary">
-              {t("mods.nexus.download.stepsTitle")}
-            </h2>
-            <p className="mt-1 text-xs leading-5 text-fg-tertiary">
-              {t("mods.nexus.download.stepsIntro")}
-            </p>
-
-            <ol className="mt-4 flex flex-col">
-              <StepRailItem index={1} tone={step1Tone} title={t("mods.nexus.download.stepLoginTitle")} badge={loginBadge}>
-                {loggedIn === true
-                  ? t("mods.nexus.download.stepLoginDoneDesc")
-                  : loggedIn === false
-                    ? t("mods.nexus.download.stepLoginTodoDesc")
-                    : t("mods.nexus.download.stepLoginCheckingDesc")}
+            <ol className="flex flex-col">
+              <StepRailItem index={1} tone={step1Tone} title={t("mods.nexus.download.stepLoginTitle")} status={loginStatus}>
+                {loggedIn === false && (
+                  <p className="mt-1 text-xs leading-5 text-fg-tertiary">
+                    {t("mods.nexus.download.stepLoginHint")}
+                  </p>
+                )}
               </StepRailItem>
-              <StepRailItem index={2} tone={step2Tone} title={t("mods.nexus.download.stepSlowTitle")}>
-                {slowDesc}
-              </StepRailItem>
-              <StepRailItem index={3} tone={step3Tone} title={t("mods.nexus.download.stepSaveTitle")} last>
-                {saveDesc}
-              </StepRailItem>
+              <StepRailItem index={2} tone={step2Tone} title={t("mods.nexus.download.stepSlowTitle")} />
+              <StepRailItem index={3} tone={step3Tone} title={t("mods.nexus.download.stepSaveTitle")} last />
             </ol>
 
-            <div className="mt-auto pt-4">
-              <div className="border-t border-line pt-4">
-                <p className="text-xs text-fg-tertiary">{t("mods.nexus.download.saveLocation")}</p>
-                <p
-                  className="mt-1 truncate text-xs leading-5 font-medium text-fg"
-                  title={downloadDir || undefined}
-                >
-                  {downloadDir || t("mods.nexus.download.saveLocationFallback")}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => void openFolder()}
-                  className={cn(
-                    "mt-3 inline-flex h-8 items-center gap-2 rounded-control bg-fg/[0.05] px-3 text-xs font-medium text-fg-secondary transition-colors duration-150 hover:bg-fg/[0.08] hover:text-fg",
-                    FOCUS_RING,
-                  )}
-                >
-                  <Icon icon={FolderOpen} className="h-4 w-4" />
-                  {t("mods.nexus.download.openFolder")}
-                </button>
-              </div>
-            </div>
+            <button
+              type="button"
+              onClick={() => void openFolder()}
+              aria-label={t("mods.nexus.download.openFolder")}
+              title={downloadDir || undefined}
+              className={cn(
+                "mt-auto flex h-9 w-full items-center gap-2 rounded-control px-2 text-left text-xs text-fg-tertiary transition-colors duration-150 hover:bg-fg/[0.05] hover:text-fg",
+                FOCUS_RING,
+              )}
+            >
+              <Icon icon={FolderOpen} className="h-4 w-4 shrink-0" />
+              <span className="truncate">{shortPath(downloadDir) || t("mods.nexus.download.saveLocationFallback")}</span>
+            </button>
           </div>
         </aside>
 
@@ -442,13 +400,7 @@ export default function ModDownload() {
               {error}
             </div>
           )}
-          {job && (
-            <DownloadMask
-              job={job}
-              onRetry={() => void retry()}
-              onBack={() => navigate(`/mods/${id}`, { replace: true })}
-            />
-          )}
+          {job && <DownloadMask job={job} onRetry={() => void retry()} />}
         </section>
       </div>
     </div>
@@ -459,15 +411,15 @@ function StepRailItem({
   index,
   tone,
   title,
-  badge,
+  status,
   children,
   last = false,
 }: {
   index: number;
   tone: StepTone;
   title: string;
-  badge?: ReactNode;
-  children: ReactNode;
+  status?: ReactNode;
+  children?: ReactNode;
   last?: boolean;
 }) {
   return (
@@ -495,13 +447,13 @@ function StepRailItem({
         )}
       </div>
       <div className={cn("min-w-0 flex-1", !last && "pb-4")}>
-        <div className="flex min-h-6 flex-wrap items-center gap-2">
-          <h3 className={cn("text-sm font-medium", tone === "pending" ? "text-fg-secondary" : "text-fg")}>
+        <div className="flex min-h-6 items-center gap-2">
+          <h3 className={cn("truncate text-sm font-medium", tone === "pending" ? "text-fg-secondary" : "text-fg")}>
             {title}
           </h3>
-          {badge}
+          {status}
         </div>
-        <p className="mt-1 text-xs leading-5 text-fg-tertiary">{children}</p>
+        {children}
       </div>
     </li>
   );
@@ -510,11 +462,9 @@ function StepRailItem({
 function DownloadMask({
   job,
   onRetry,
-  onBack,
 }: {
   job: DownloadItem;
   onRetry: () => void;
-  onBack: () => void;
 }) {
   const { t } = useI18n();
   const downloading = job.state === "downloading";
@@ -534,7 +484,7 @@ function DownloadMask({
       aria-live="polite"
       className="absolute inset-0 z-20 flex items-center justify-center bg-canvas px-6 py-6"
     >
-      <div className="flex w-full max-w-[400px] flex-col items-center rounded-surface bg-elevated px-6 py-6 text-center shadow-media">
+      <div className="flex w-full max-w-[360px] flex-col items-center rounded-surface bg-elevated px-6 py-6 text-center shadow-media">
         <span
           className={cn(
             "flex h-12 w-12 items-center justify-center rounded-pill",
@@ -579,47 +529,23 @@ function DownloadMask({
             <p className="mt-2 text-xs tabular-nums text-fg-tertiary">
               {job.total > 0 ? `${sizeText} / ${formatBytes(job.total)} · ${percent}%` : sizeText}
             </p>
-            <p className="mt-3 text-xs leading-5 text-fg-tertiary">
-              {t("mods.nexus.download.maskDownloadingHint")}
-            </p>
           </>
-        )}
-
-        {completed && (
-          <p className="mt-2 text-xs leading-5 text-fg-tertiary">
-            {t("mods.nexus.download.maskCompletedHint")}
-          </p>
         )}
 
         {failed && (
           <>
             <p className="mt-2 text-sm leading-6 text-fg-secondary">{errorText}</p>
-            <p className="mt-1 text-xs leading-5 text-fg-tertiary">
-              {t("mods.nexus.download.maskFailedHint")}
-            </p>
-            <div className="mt-4 flex w-full flex-col gap-2">
-              <button
-                type="button"
-                onClick={onRetry}
-                className={cn(
-                  "inline-flex h-9 w-full items-center justify-center gap-2 rounded-control bg-primary px-4 text-xs font-medium text-white transition-colors duration-150 hover:bg-primary-hover",
-                  FOCUS_RING,
-                )}
-              >
-                <Icon icon={RefreshCw} className="h-4 w-4" />
-                {t("mods.nexus.download.retry")}
-              </button>
-              <button
-                type="button"
-                onClick={onBack}
-                className={cn(
-                  "inline-flex h-9 w-full items-center justify-center rounded-control px-4 text-xs font-medium text-fg-secondary transition-colors duration-150 hover:bg-fg/[0.06] hover:text-fg",
-                  FOCUS_RING,
-                )}
-              >
-                {t("mods.nexus.download.backToMod")}
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={onRetry}
+              className={cn(
+                "mt-4 inline-flex h-9 w-full items-center justify-center gap-2 rounded-control bg-primary px-4 text-xs font-medium text-white transition-colors duration-150 hover:bg-primary-hover",
+                FOCUS_RING,
+              )}
+            >
+              <Icon icon={RefreshCw} className="h-4 w-4" />
+              {t("mods.nexus.download.retry")}
+            </button>
           </>
         )}
       </div>

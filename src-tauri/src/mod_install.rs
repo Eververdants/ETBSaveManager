@@ -576,6 +576,13 @@ fn classify(scan: &ArchiveScan, req: &InstallRequest) -> Classification {
     );
     let remove_ue4ss = mentions_remove_ue4ss(&all_text);
 
+    let has_interpose_loader = payload
+        .iter()
+        .any(|entry| base_name(&entry.name).eq_ignore_ascii_case("Interpose_P.pak"));
+    if has_interpose_loader {
+        return high_choice(Kind::Interpose, TargetId::InterposeMods);
+    }
+
     let embedded: Vec<(TargetId, String)> = payload
         .iter()
         .filter_map(|entry| embedded_target(&entry.name))
@@ -1556,11 +1563,14 @@ fn build_plan(
         None => (Vec::new(), Vec::new(), Vec::new()),
     };
 
+    let installing_interpose_loader = files
+        .iter()
+        .any(|file| base_name(&file.dest).eq_ignore_ascii_case("Interpose_P.pak"));
     let mut required_loaders = Vec::new();
     let mut missing_loaders = Vec::new();
     if let Some(target) = selected {
         match target {
-            TargetId::InterposeMods => {
+            TargetId::InterposeMods if !installing_interpose_loader => {
                 required_loaders.push("interpose".to_string());
                 if !has_interpose(&root) {
                     missing_loaders.push("interpose".to_string());
@@ -2441,6 +2451,26 @@ mod tests {
         assert_eq!(scan.unsafe_count, 2);
         assert_eq!(scan.entries.len(), 1);
         assert_eq!(scan.entries[0].name, "ok.pak");
+    }
+
+    #[test]
+    fn interpose_loader_itself_does_not_require_interpose() {
+        let dir = temp_dir("interpose-loader");
+        let zip = dir.join("interpose.zip");
+        write_zip(&zip, &[("Interpose_P.pak", b"loader")]);
+        let req = make_request(
+            &zip,
+            "Unzip Interpose.zip and put Interpose_P.pak in Content\\Paks\\interpose_mods.",
+            &[],
+        );
+        let scan = inspect_archive(&zip).unwrap();
+        let classification = classify(&scan, &req);
+        assert_eq!(classification.kind, Kind::Interpose);
+        assert_eq!(classification.recommended, Some(TargetId::InterposeMods));
+        let manifest_dir = dir.join("manifests");
+        let plan = build_plan(&manifest_dir, &req, None, None).unwrap();
+        assert!(plan.public.missing_loaders.is_empty());
+        assert!(plan.public.can_install);
     }
 
     fn setup_game_root(tag: &str) -> PathBuf {

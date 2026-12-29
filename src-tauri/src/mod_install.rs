@@ -26,6 +26,44 @@ const MANIFEST_DIR: &str = "mod-installs";
 const BACKUP_DIR: &str = "mod-install-backups";
 const MANIFEST_VERSION: u32 = 1;
 const KNOWN_LOADER_DLLS: &[&str] = &["dwmapi.dll", "version.dll", "winhttp.dll", "xinput1_3.dll"];
+
+/// Lowercase fingerprints found inside actual `.lua` files.
+const UE4SS_LUA_API_PATTERNS: &[&str] = &[
+    "registerhook",
+    "registerkeybind",
+    "registerconsolecommand",
+    "registerconsolekeybind",
+    "executeingamethread",
+    "executewithdelay",
+    "loopasync",
+    "findfirstof",
+    "findallof",
+    "staticconstructobject",
+    "staticfindobject",
+    "staticloadobject",
+    "notifyonnewobject",
+    "registerloadmapprehook",
+    "registerinitgamestateprehook",
+    "registerbeginplayprehook",
+    "registercustomevent",
+    "ue4ss",
+    "modref",
+    "createinvalidobject",
+];
+
+/// Lowercase fingerprints found inside actual UE4 `.pak` files.
+/// Interpose assets reference the loader's `Z_ModLoader_P` package or its
+/// `BP_M_ModActor` / `F_ModLoader*` structs; UE4SS BPModLoader expects a
+/// `ModActor_C` class in the pak.
+const PAK_FINGERPRINT_PATTERNS: &[&str] = &[
+    "bp_gi_interpose",
+    "bp_gs_interpose",
+    "z_modloader_p",
+    "bp_m_modactor",
+    "f_modloader_modactor",
+    "f_modloader_datatable",
+    "modactor_c",
+];
 const PAK_TARGETS: [TargetId; 4] = [
     TargetId::InterposeMods,
     TargetId::LogicMods,
@@ -256,6 +294,10 @@ struct ArchiveScan {
     entries: Vec<ScannedEntry>,
     texts: Vec<String>,
     unsafe_count: usize,
+    /// Lowercase loader fingerprints found in actual `.pak` bytes.
+    pak_hits: Vec<String>,
+    /// Lowercase UE4SS API fingerprints found in actual `.lua` files.
+    lua_api_hits: Vec<String>,
 }
 
 fn inspect_archive(archive_path: &Path) -> AppResult<ArchiveScan> {
@@ -268,6 +310,8 @@ fn inspect_archive(archive_path: &Path) -> AppResult<ArchiveScan> {
     let mut entries = Vec::new();
     let mut texts = Vec::new();
     let mut text_candidates: Vec<(usize, u64)> = Vec::new();
+    let mut lua_candidates: Vec<usize> = Vec::new();
+    let mut pak_candidates: Vec<usize> = Vec::new();
     let mut unsafe_count = 0usize;
 
     for index in 0..zip.len() {
@@ -295,6 +339,12 @@ fn inspect_archive(archive_path: &Path) -> AppResult<ArchiveScan> {
         {
             text_candidates.push((index, size));
         }
+        if ext == "lua" && size <= 2 * 1024 * 1024 && lua_candidates.len() < 128 {
+            lua_candidates.push(index);
+        }
+        if ext == "pak" && size <= 800 * 1024 * 1024 && pak_candidates.len() < 32 {
+            pak_candidates.push(index);
+        }
         entries.push(ScannedEntry { name, size });
     }
 
@@ -311,11 +361,83 @@ fn inspect_archive(archive_path: &Path) -> AppResult<ArchiveScan> {
         }
     }
 
+    let mut lua_api_hits: Vec<String> = Vec::new();
+    for index in lua_candidates {
+        let mut buf = Vec::new();
+        {
+            let mut entry = zip
+                .by_index(index)
+                .map_err(|e| AppError::Parse(format!("zip entry {index}: {e}")))?;
+            let mut limited = (&mut entry).take(2 * 1024 * 1024);
+            let _ = limited.read_to_end(&mut buf);
+        }
+        let lowercase = String::from_utf8_lossy(&buf).to_ascii_lowercase();
+        for pattern in UE4SS_LUA_API_PATTERNS {
+            if !lua_api_hits.iter().any(|hit| hit == pattern) && lowercase.contains(pattern) {
+                lua_api_hits.push((*pattern).to_string());
+            }
+        }
+    }
+
+    let mut pak_hits: Vec<String> = Vec::new();
+    for index in pak_candidates {
+        scan_zip_entry_patterns(&mut zip, index, PAK_FINGERPRINT_PATTERNS, &mut pak_hits)?;
+    }
+
     Ok(ArchiveScan {
         entries,
         texts,
         unsafe_count,
+        pak_hits,
+        lua_api_hits,
     })
+}
+
+fn scan_zip_entry_patterns(
+    zip: &mut ZipArchive<File>,
+    index: usize,
+    patterns: &[&str],
+    hits: &mut Vec<String>,
+) -> AppResult<()> {
+    let max_len = patterns
+        .iter()
+        .map(|pattern| pattern.len())
+        .max()
+        .unwrap_or(1);
+    let mut entry = zip
+        .by_index(index)
+        .map_err(|e| AppError::Parse(format!("zip entry {index}: {e}")))?;
+    let mut chunk = vec![0u8; 64 * 1024];
+    let mut carry: Vec<u8> = Vec::new();
+    loop {
+        if patterns
+            .iter()
+            .all(|pattern| hits.iter().any(|hit| hit == pattern))
+        {
+            break;
+        }
+        let read = entry.read(&mut chunk)?;
+        if read == 0 {
+            break;
+        }
+        let mut hay = Vec::with_capacity(carry.len() + read);
+        hay.extend_from_slice(&carry);
+        hay.extend_from_slice(&chunk[..read]);
+        hay.make_ascii_lowercase();
+        let hay_text = String::from_utf8_lossy(&hay);
+        for pattern in patterns {
+            if !hits.iter().any(|hit| hit == pattern) && hay_text.contains(pattern) {
+                hits.push((*pattern).to_string());
+            }
+        }
+        let keep = max_len.saturating_sub(1);
+        if hay.len() > keep {
+            carry = hay[hay.len() - keep..].to_vec();
+        } else {
+            carry = hay;
+        }
+    }
+    Ok(())
 }
 
 fn normalize_entry(raw: &str) -> Option<String> {
@@ -507,9 +629,14 @@ fn has_interpose(root: &Path) -> bool {
 
 fn has_ue4ss(root: &Path) -> bool {
     let win64 = win64_dir(root);
-    win64.join("ue4ss").is_dir()
-        || win64.join("UE4SS.dll").is_file()
-        || win64.join("dwmapi.dll").is_file()
+    // A proxy DLL alone is not proof of UE4SS: other mods/tools and leftovers
+    // can leave `dwmapi.dll` behind. Require the core DLL as well.
+    let has_core =
+        win64.join("ue4ss").join("UE4SS.dll").is_file() || win64.join("UE4SS.dll").is_file();
+    let has_proxy = KNOWN_LOADER_DLLS
+        .iter()
+        .any(|dll| win64.join(dll).is_file());
+    has_core && has_proxy
 }
 
 fn classify(scan: &ArchiveScan, req: &InstallRequest) -> Classification {
@@ -581,6 +708,32 @@ fn classify(scan: &ArchiveScan, req: &InstallRequest) -> Classification {
         .any(|entry| base_name(&entry.name).eq_ignore_ascii_case("Interpose_P.pak"));
     if has_interpose_loader {
         return high_choice(Kind::Interpose, TargetId::InterposeMods);
+    }
+
+    // Content-based loader fingerprints: inspect what the mod files actually
+    // contain instead of trusting the summary or the archive layout.
+    if scan
+        .pak_hits
+        .iter()
+        .any(|hit| hit == "bp_gi_interpose" || hit == "bp_gs_interpose")
+    {
+        return high_choice(Kind::Interpose, TargetId::InterposeMods);
+    }
+    if !paks.is_empty()
+        && scan.pak_hits.iter().any(|hit| {
+            matches!(
+                hit.as_str(),
+                "z_modloader_p"
+                    | "bp_m_modactor"
+                    | "f_modloader_modactor"
+                    | "f_modloader_datatable"
+            )
+        })
+    {
+        return high_choice(Kind::Interpose, TargetId::InterposeMods);
+    }
+    if !paks.is_empty() && scan.pak_hits.iter().any(|hit| hit == "modactor_c") {
+        return high_choice(Kind::LogicMods, TargetId::LogicMods);
     }
 
     let embedded: Vec<(TargetId, String)> = payload
@@ -679,7 +832,9 @@ fn classify(scan: &ArchiveScan, req: &InstallRequest) -> Classification {
         };
     }
 
-    if !lua.is_empty() && lua.iter().any(|entry| is_lua_main(&entry.name)) {
+    if !lua.is_empty()
+        && (lua.iter().any(|entry| is_lua_main(&entry.name)) || !scan.lua_api_hits.is_empty())
+    {
         return high_choice(Kind::Ue4ssLua, TargetId::Ue4ssMods);
     }
 
@@ -1565,7 +1720,11 @@ fn build_plan(
 
     let installing_interpose_loader = files
         .iter()
-        .any(|file| base_name(&file.dest).eq_ignore_ascii_case("Interpose_P.pak"));
+        .any(|file| base_name(&file.dest).eq_ignore_ascii_case("Interpose_P.pak"))
+        || scan
+            .pak_hits
+            .iter()
+            .any(|hit| hit == "bp_gi_interpose" || hit == "bp_gs_interpose");
     let mut required_loaders = Vec::new();
     let mut missing_loaders = Vec::new();
     if let Some(target) = selected {
@@ -2473,6 +2632,117 @@ mod tests {
         assert!(plan.public.can_install);
     }
 
+    #[test]
+    fn lua_ue4ss_api_content_requires_ue4ss_even_with_leftover_proxy_dll() {
+        let dir = temp_dir("nsu-content");
+        let zip = dir.join("nsu.zip");
+        write_zip(
+            &zip,
+            &[
+                (
+                    "NightmareSaveUnlocker/Scripts/main.lua",
+                    b"RegisterHook(\"/Script/Engine.KismetStringLibrary:Contains\", function() end)\nprint(\"[NB] Nightmare Bypass Active\")",
+                ),
+                ("NightmareSaveUnlocker/README.md", b"Nightmare Save Unlocker"),
+            ],
+        );
+        let req = make_request(&zip, "", &[]);
+        let root = PathBuf::from(&req.game_root);
+        let win64 = root.join("EscapeTheBackrooms/Binaries/Win64");
+        // A leftover proxy DLL alone must not count as a UE4SS install.
+        fs::write(win64.join("dwmapi.dll"), b"leftover").unwrap();
+        let manifest_dir = dir.join("manifests");
+        let plan = build_plan(&manifest_dir, &req, None, None).unwrap();
+        assert_eq!(plan.public.kind, "ue4ss_lua");
+        assert_eq!(plan.public.target_id.as_deref(), Some("ue4ss_mods"));
+        assert!(plan
+            .public
+            .required_loaders
+            .iter()
+            .any(|name| name == "ue4ss"));
+        assert!(plan
+            .public
+            .missing_loaders
+            .iter()
+            .any(|name| name == "ue4ss"));
+        assert!(!plan.public.can_install);
+
+        // Core DLL + proxy DLL together are a real UE4SS install.
+        fs::create_dir_all(win64.join("ue4ss")).unwrap();
+        fs::write(win64.join("ue4ss").join("UE4SS.dll"), b"core").unwrap();
+        let plan = build_plan(&manifest_dir, &req, None, None).unwrap();
+        assert!(plan.public.missing_loaders.is_empty());
+        assert!(plan.public.can_install);
+    }
+
+    #[test]
+    fn pak_content_interpose_reference_is_detected_without_description() {
+        let dir = temp_dir("pak-interpose");
+        let zip = dir.join("mod.zip");
+        write_zip(
+            &zip,
+            &[(
+                "Mystery_P.pak",
+                b"header /Game/Mods/Z_ModLoader_P/Blueprints/BP_M_ModActor F_ModLoaderDataTable",
+            )],
+        );
+        let req = make_request(&zip, "", &[]);
+        let manifest_dir = dir.join("manifests");
+        let plan = build_plan(&manifest_dir, &req, None, None).unwrap();
+        assert_eq!(plan.public.kind, "interpose");
+        assert_eq!(plan.public.target_id.as_deref(), Some("interpose_mods"));
+        assert!(plan
+            .public
+            .missing_loaders
+            .iter()
+            .any(|name| name == "interpose"));
+        assert!(!plan.public.can_install);
+    }
+
+    #[test]
+    fn pak_content_interpose_loader_assets_are_self_contained() {
+        let dir = temp_dir("pak-interpose-loader");
+        let zip = dir.join("mod.zip");
+        write_zip(
+            &zip,
+            &[(
+                "LoaderPak.pak",
+                b"EscapeTheBackrooms/Content/Mods/Z_ModLoader_P/Blueprints/BP_GI_Interpose BP_GS_Interpose",
+            )],
+        );
+        let req = make_request(&zip, "", &[]);
+        let manifest_dir = dir.join("manifests");
+        let plan = build_plan(&manifest_dir, &req, None, None).unwrap();
+        assert_eq!(plan.public.kind, "interpose");
+        assert_eq!(plan.public.target_id.as_deref(), Some("interpose_mods"));
+        assert!(plan.public.missing_loaders.is_empty());
+        assert!(plan.public.can_install);
+    }
+
+    #[test]
+    fn pak_content_modactor_c_is_detected_as_logicmod() {
+        let dir = temp_dir("pak-logicmod");
+        let zip = dir.join("mod.zip");
+        write_zip(
+            &zip,
+            &[(
+                "CoolLogic_P.pak",
+                b"asset /Game/Mods/CoolLogic_P/ModActor ModActor_C",
+            )],
+        );
+        let req = make_request(&zip, "", &[]);
+        let manifest_dir = dir.join("manifests");
+        let plan = build_plan(&manifest_dir, &req, None, None).unwrap();
+        assert_eq!(plan.public.kind, "logicmods");
+        assert_eq!(plan.public.target_id.as_deref(), Some("logicmods"));
+        assert!(plan
+            .public
+            .missing_loaders
+            .iter()
+            .any(|name| name == "ue4ss_or_interpose"));
+        assert!(!plan.public.can_install);
+    }
+
     fn setup_game_root(tag: &str) -> PathBuf {
         let root = temp_dir(&format!("game-{tag}"));
         fs::create_dir_all(root.join("EscapeTheBackrooms/Binaries/Win64")).unwrap();
@@ -2588,6 +2858,16 @@ mod tests {
         let mods_dir = root.join("EscapeTheBackrooms/Binaries/Win64/ue4ss/Mods");
         fs::create_dir_all(&mods_dir).unwrap();
         fs::write(mods_dir.join("mods.txt"), "OtherMod : 1\n").unwrap();
+        fs::write(
+            root.join("EscapeTheBackrooms/Binaries/Win64/dwmapi.dll"),
+            b"proxy",
+        )
+        .unwrap();
+        fs::write(
+            root.join("EscapeTheBackrooms/Binaries/Win64/ue4ss/UE4SS.dll"),
+            b"core",
+        )
+        .unwrap();
 
         let work = temp_dir("lua-work");
         let archive = work.join("menu.zip");

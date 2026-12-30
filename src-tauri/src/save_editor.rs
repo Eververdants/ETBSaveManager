@@ -88,24 +88,56 @@ fn extract_inventory_items(json_data: &JsonValue, steam_id: &str) -> Vec<String>
     items
 }
 
-/// Update existing player data
+/// Update existing player data. Missing fields are added (their schemas are
+/// recorded by `record_player_data_schemas` before this runs) so an edit is
+/// never silently dropped when a save stores an older or partial player struct.
 fn update_player_data(player_struct: &mut Properties, steam_id: &str, json_data: &JsonValue) {
-    // Modify inventory
-    if let Some(Property::Array(ValueVec::Name(ref mut str_values))) =
-        save_shared::get_property_by_name_mut(player_struct, save_shared::INVENTORY_PROP_NAME)
-    {
-        *str_values = extract_inventory_items(json_data, steam_id);
+    // Modify or add inventory
+    let inventory_items = extract_inventory_items(json_data, steam_id);
+    match save_shared::get_property_by_name_mut(player_struct, save_shared::INVENTORY_PROP_NAME) {
+        Some(Property::Array(ValueVec::Name(str_values))) => {
+            *str_values = inventory_items;
+        }
+        Some(slot) => {
+            tracing::warn!(
+                "Player {}: Inventory field had an unexpected type; rebuilding it",
+                steam_id
+            );
+            *slot = save_shared::create_inventory_property(inventory_items);
+        }
+        None => {
+            tracing::info!("Player {}: adding missing Inventory field", steam_id);
+            player_struct.0.insert(
+                PropertyKey(0, save_shared::INVENTORY_PROP_NAME.to_string()),
+                save_shared::create_inventory_property(inventory_items),
+            );
+        }
     }
 
-    // Modify sanity
-    if let Some(Property::Float(ref mut val)) =
-        save_shared::get_property_by_name_mut(player_struct, save_shared::SANITY_PROP_NAME)
-    {
-        let new_sanity = json_data["playerSanity"][steam_id]
-            .as_f64()
-            .map(|v| v as f32)
-            .unwrap_or(100.0);
-        *val = uesave::Float(new_sanity.clamp(0.0, 100.0));
+    // Modify or add sanity
+    let new_sanity = json_data["playerSanity"][steam_id]
+        .as_f64()
+        .map(|v| v as f32)
+        .unwrap_or(100.0)
+        .clamp(0.0, 100.0);
+    match save_shared::get_property_by_name_mut(player_struct, save_shared::SANITY_PROP_NAME) {
+        Some(Property::Float(val)) => {
+            *val = uesave::Float(new_sanity);
+        }
+        Some(slot) => {
+            tracing::warn!(
+                "Player {}: Sanity field had an unexpected type; rebuilding it",
+                steam_id
+            );
+            *slot = save_shared::create_sanity_property(new_sanity);
+        }
+        None => {
+            tracing::info!("Player {}: adding missing Sanity field", steam_id);
+            player_struct.0.insert(
+                PropertyKey(0, save_shared::SANITY_PROP_NAME.to_string()),
+                save_shared::create_sanity_property(new_sanity),
+            );
+        }
     }
 }
 
@@ -1365,4 +1397,90 @@ pub fn unlock_all_hub_doors(file_path: &str) -> AppResult<String> {
 
     tracing::info!("Hub door unlocking complete, save saved");
     Ok("Hub doors unlocked successfully".to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn inventory_of(props: &Properties) -> Option<Vec<String>> {
+        props
+            .0
+            .iter()
+            .find(|(key, _)| key.1 == save_shared::INVENTORY_PROP_NAME)
+            .and_then(|(_, prop)| match prop {
+                Property::Array(ValueVec::Name(items)) => Some(items.clone()),
+                _ => None,
+            })
+    }
+
+    fn sanity_of(props: &Properties) -> Option<f32> {
+        props
+            .0
+            .iter()
+            .find(|(key, _)| key.1 == save_shared::SANITY_PROP_NAME)
+            .and_then(|(_, prop)| match prop {
+                Property::Float(value) => Some(value.0),
+                _ => None,
+            })
+    }
+
+    fn inventory_prop_count(props: &Properties) -> usize {
+        props
+            .0
+            .keys()
+            .filter(|key| key.1 == save_shared::INVENTORY_PROP_NAME)
+            .count()
+    }
+
+    #[test]
+    fn update_player_data_adds_missing_inventory_and_sanity() {
+        let mut props = Properties::default();
+        let json_data = serde_json::json!({
+            "playerInventory": {
+                "76561198000000000": [
+                    { "item": { "name": "AlmondWater" } },
+                    { "item": { "name": "" } }
+                ]
+            },
+            "playerSanity": { "76561198000000000": 42.5 }
+        });
+
+        update_player_data(&mut props, "76561198000000000", &json_data);
+
+        let inventory = inventory_of(&props).expect("missing Inventory should be added");
+        assert_eq!(inventory.len(), save_shared::INVENTORY_SLOTS);
+        assert_eq!(inventory[0], "AlmondWater");
+        assert_eq!(inventory[1], "None");
+        assert!(inventory[2..].iter().all(|item| item == "None"));
+        assert_eq!(sanity_of(&props), Some(42.5));
+        assert_eq!(inventory_prop_count(&props), 1);
+    }
+
+    #[test]
+    fn update_player_data_updates_existing_fields_in_place() {
+        let mut props = Properties::default();
+        props.0.insert(
+            PropertyKey(0, save_shared::INVENTORY_PROP_NAME.to_string()),
+            Property::Array(ValueVec::Name(vec!["None".to_string(); 12])),
+        );
+        props.0.insert(
+            PropertyKey(0, save_shared::SANITY_PROP_NAME.to_string()),
+            Property::Float(uesave::Float(100.0)),
+        );
+        let json_data = serde_json::json!({
+            "playerInventory": {
+                "76561198000000000": [{ "item": { "name": "Camera" } }]
+            },
+            "playerSanity": { "76561198000000000": 15.0 }
+        });
+
+        update_player_data(&mut props, "76561198000000000", &json_data);
+
+        let inventory = inventory_of(&props).expect("Inventory should stay present");
+        assert_eq!(inventory.len(), save_shared::INVENTORY_SLOTS);
+        assert_eq!(inventory[0], "Camera");
+        assert_eq!(sanity_of(&props), Some(15.0));
+        assert_eq!(inventory_prop_count(&props), 1);
+    }
 }

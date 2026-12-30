@@ -45,7 +45,7 @@ export const ItemLibraryTile = memo(function ItemLibraryTile({
           className="h-11 w-11 object-contain drop-shadow-sm"
         />
       )}
-      <span className="w-full truncate px-1 text-center text-xs leading-4 font-medium text-fg">{label}</span>
+      <span className="w-full truncate text-center text-xs leading-4 font-medium text-fg">{label}</span>
     </button>
   );
 });

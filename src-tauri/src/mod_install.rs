@@ -1701,7 +1701,7 @@ fn build_plan(
             id: choice.id().to_string(),
             label: choice.label().to_string(),
             dir: path_to_string(&dir),
-            recommended: classification.recommended == Some(*choice),
+            recommended: selected == Some(*choice),
         });
     }
 
@@ -2474,6 +2474,33 @@ mod tests {
         assert!(classification.needs_choice);
         assert_eq!(classification.choices.len(), 4);
         assert_eq!(classification.recommended, None);
+    }
+
+    #[test]
+    fn override_target_marks_the_overridden_choice_as_recommended() {
+        let dir = temp_dir("override-recommended");
+        let zip = dir.join("mod.zip");
+        write_zip(&zip, &[("Mystery_P.pak", b"pak")]);
+        let req = make_request(&zip, "A fun mod.", &[]);
+        let manifest_dir = dir.join("manifests");
+
+        let default_plan = build_plan(&manifest_dir, &req, None, None).unwrap();
+        assert!(default_plan
+            .public
+            .choices
+            .iter()
+            .all(|choice| !choice.recommended));
+
+        let overridden = build_plan(&manifest_dir, &req, Some("logicmods"), None).unwrap();
+        assert_eq!(overridden.public.target_id.as_deref(), Some("logicmods"));
+        for choice in &overridden.public.choices {
+            assert_eq!(
+                choice.recommended,
+                choice.id == "logicmods",
+                "unexpected recommended flag on choice {}",
+                choice.id
+            );
+        }
     }
 
     #[test]

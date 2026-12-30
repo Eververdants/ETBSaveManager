@@ -15,24 +15,19 @@ updates:
       prefix-development: "chore"
       include: "scope"
     groups:
-      vue-ecosystem:
+      react-ecosystem:
         patterns:
-          - "vue*"
-          - "@vue/*"
-          - "vue-*"
-          - "vue-router"
-          - "pinia"
-          - "vue-i18n"
+          - "react"
+          - "react-dom"
+          - "react-router-dom"
+          - "@types/react"
+          - "@types/react-dom"
       tauri-ecosystem:
         patterns:
           - "@tauri-apps/*"
-      fontawesome:
-        patterns:
-          - "@fortawesome/*"
       testing:
         patterns:
           - "vitest"
-          - "@vue/test-utils"
           - "happy-dom"
           - "jsdom"
           - "fast-check"

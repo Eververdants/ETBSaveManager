@@ -366,303 +366,307 @@ export default function CreateStudio() {
 
         <aside
           aria-label={t("createStudio.title")}
-          className="search-scrollbar flex min-h-0 flex-col gap-4 overflow-y-auto rounded-surface bg-surface p-4 shadow-[0_2px_16px_-4px_rgba(0,0,0,0.07)]"
+          className="flex min-h-0 flex-col rounded-surface bg-surface p-4 shadow-[0_2px_16px_-4px_rgba(0,0,0,0.07)]"
         >
-          {/* Top preview block — fixed aspect ratio keeps everything below rock steady */}
-          <div key={mode} className="mod-detail-panel">
-            {mode === "single" ? (
-              <CreationPreviewCard
-                levelKey={singleDraft.levelKey}
-                title={singleTitle}
-                subtitle={singleSubtitle}
-                difficulty={singleDraft.difficulty}
-                difficultyLabel={difficultyLabel(singleDraft.difficulty)}
-                fileNamePreview={singleFilePreview}
-              />
-            ) : (
-              <div className="flex flex-col gap-2">
-                <div className="relative flex aspect-[16/10] w-full items-center justify-center overflow-hidden rounded-surface bg-surface-2/60">
-                  {fanLevels.length === 0 ? (
-                    <div className="flex flex-col items-center gap-2 text-fg-tertiary">
-                      <Icon icon={Layers} className="h-7 w-7" />
-                      <span className="text-xs">{t("createStudio.preview.emptyLevel")}</span>
-                    </div>
-                  ) : (
-                    fanLevels.map((levelKey, idx) => {
-                      const count = fanLevels.length;
-                      const center = (count - 1) / 2;
-                      const offset = idx - center;
-                      return (
-                        <div
-                          key={levelKey}
-                          style={{
-                            transform: `translate(-50%, -50%) translate3d(${offset * 44}px, ${Math.abs(offset) * 4}px, 0) rotate(${offset * 7}deg)`,
-                            zIndex: 10 - Math.abs(offset),
-                          }}
-                          className="absolute top-1/2 left-1/2 h-32 w-48 overflow-hidden rounded-surface shadow-[0_12px_28px_-8px_rgba(0,0,0,0.32)] transition-[transform] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]"
-                        >
-                          <img
-                            src={getLevelImage(levelKey)}
-                            alt=""
-                            className="h-full w-full object-cover"
-                            draggable={false}
-                          />
-                          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent px-3 pt-6 pb-3 text-[11px] font-medium text-white">
-                            <span className="block truncate">{levelLabel(levelKey)}</span>
-                          </div>
-                        </div>
-                      );
-                    })
-                  )}
-                  <span className="absolute top-3 right-3 z-30 flex h-6 items-center rounded-pill bg-black/45 px-2 text-[11px] font-semibold text-white tabular-nums backdrop-blur-md">
-                    {batchDraft.selectedLevels.length}
-                  </span>
-                </div>
-                <p className="truncate px-1 text-[11px] leading-4 text-fg-tertiary">
-                  {t("createStudio.preview.archives", { count: batchTargets.length })}
-                </p>
-              </div>
-            )}
-          </div>
-
-          {/* Shared difficulty section — never remounts on mode switch so thumb springs */}
-          <div className="flex flex-col gap-2">
-            <span className="text-xs font-medium text-fg-secondary">{t("createStudio.difficulty")}</span>
-            <SpringSegmentedControl<DifficultyValue>
-              label={t("createStudio.difficulty")}
-              options={difficultyOptions}
-              value={activeDifficulty}
-              onChange={handleDifficultyChange}
-              className="w-full"
-            />
-            {activeDifficulty === "nightmare" && (
-              <p className="text-[11px] leading-4 text-warn">{t("createStudio.nightmareHint")}</p>
-            )}
-          </div>
-
-          {mode === "single" ? (
-            singleCreated ? (
-              <div
-                key="single-done"
-                className="mod-detail-panel flex flex-col items-center gap-3 rounded-group bg-fg/[0.04] p-4 text-center"
-              >
-                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-ok-soft text-ok">
-                  <Icon icon={CircleCheck} className="h-6 w-6" />
-                </span>
-                <div className="min-w-0 w-full">
-                  <p className="text-xs font-medium text-fg-secondary">{t("createStudio.done.title")}</p>
-                  <p className="mt-1 truncate text-base font-semibold text-fg">{singleCreated.name}</p>
-                </div>
-                <div className="grid w-full grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (singleCreated.id !== null) navigate(`/edit-archive/${singleCreated.id}`);
-                      else navigate("/");
-                    }}
-                    className="h-10 rounded-control bg-fg/[0.06] px-3 text-xs font-medium text-fg transition-colors duration-150 hover:bg-fg/[0.1]"
-                  >
-                    {t("createStudio.done.edit")}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const base = singleDraft.name.trim();
-                      setSingleCreated(null);
-                      setConflict(null);
-                      if (!base) {
-                        setSingleDraft(createEmptySingleDraft());
-                        return;
-                      }
-                      void tauriArchiveAdapter
-                        .checkArchiveName(base, formatDifficulty(singleDraft.difficulty))
-                        .then((res) => {
-                          const nextName =
-                            res.success && res.data && !res.data.available && res.data.suggestion
-                              ? res.data.suggestion
-                              : base;
-                          setSingleDraft((prev) => ({ ...prev, name: nextName }));
-                        });
-                    }}
-                    className="h-10 rounded-control bg-fg/[0.06] px-3 text-xs font-medium text-fg transition-colors duration-150 hover:bg-fg/[0.1]"
-                  >
-                    {t("createStudio.done.another")}
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div key="single-form" className="mod-detail-panel flex flex-col gap-4">
-                {/* Name */}
+          <div className="search-scrollbar flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
+            {/* Top preview block — fixed aspect ratio keeps everything below rock steady */}
+            <div key={mode} className="mod-detail-panel">
+              {mode === "single" ? (
+                <CreationPreviewCard
+                  levelKey={singleDraft.levelKey}
+                  title={singleTitle}
+                  subtitle={singleSubtitle}
+                  difficulty={singleDraft.difficulty}
+                  difficultyLabel={difficultyLabel(singleDraft.difficulty)}
+                  fileNamePreview={singleFilePreview}
+                />
+              ) : (
                 <div className="flex flex-col gap-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <label htmlFor="studio-archive-name" className="text-xs font-medium text-fg-secondary">
-                      {t("createStudio.name.label")}
-                    </label>
-                    {singleDraft.nameTouched && singleDraft.levelKey && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setSingleDraft((prev) => ({
-                            ...prev,
-                            name: prev.levelKey ? suggestArchiveName(levelLabel(prev.levelKey)) : prev.name,
-                            nameTouched: false,
-                          }))
-                        }
-                        title={t("createStudio.name.reset")}
-                        aria-label={t("createStudio.name.reset")}
-                        className="flex h-6 w-6 items-center justify-center rounded-control text-fg-tertiary transition-colors hover:bg-fg/[0.06] hover:text-fg"
-                      >
-                        <Icon icon={RotateCcw} className="h-3.5 w-3.5" />
-                      </button>
+                  <div className="relative flex aspect-[16/10] w-full items-center justify-center overflow-hidden rounded-surface bg-surface-2/60">
+                    {fanLevels.length === 0 ? (
+                      <div className="flex flex-col items-center gap-2 text-fg-tertiary">
+                        <Icon icon={Layers} className="h-7 w-7" />
+                        <span className="text-xs">{t("createStudio.preview.emptyLevel")}</span>
+                      </div>
+                    ) : (
+                      fanLevels.map((levelKey, idx) => {
+                        const count = fanLevels.length;
+                        const center = (count - 1) / 2;
+                        const offset = idx - center;
+                        return (
+                          <div
+                            key={levelKey}
+                            style={{
+                              transform: `translate(-50%, -50%) translate3d(${offset * 44}px, ${Math.abs(offset) * 4}px, 0) rotate(${offset * 7}deg)`,
+                              zIndex: 10 - Math.abs(offset),
+                            }}
+                            className="absolute top-1/2 left-1/2 h-32 w-48 overflow-hidden rounded-surface shadow-[0_12px_28px_-8px_rgba(0,0,0,0.32)] transition-[transform] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]"
+                          >
+                            <img
+                              src={getLevelImage(levelKey)}
+                              alt=""
+                              className="h-full w-full object-cover"
+                              draggable={false}
+                            />
+                            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent px-3 pt-6 pb-3 text-[11px] font-medium text-white">
+                              <span className="block truncate">{levelLabel(levelKey)}</span>
+                            </div>
+                          </div>
+                        );
+                      })
                     )}
-                  </div>
-                  <div className="relative flex items-center">
-                    <input
-                      id="studio-archive-name"
-                      value={singleDraft.name}
-                      onChange={(e) => setSingleDraft((prev) => ({ ...prev, name: e.target.value, nameTouched: true }))}
-                      placeholder={t("createStudio.name.placeholder")}
-                      className={cn(
-                        "h-10 w-full rounded-control bg-fg/[0.05] pr-10 pl-3 text-sm text-fg outline-none transition-[background-color,box-shadow] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] focus:bg-elevated focus:ring-2 placeholder:text-fg-tertiary",
-                        activeNameError ? "focus:ring-danger/30" : "focus:ring-primary/25",
-                      )}
-                    />
-                    <span className="pointer-events-none absolute right-3 flex items-center">
-                      {checkingName && singleDraft.name.trim() && (
-                        <Icon icon={LoaderCircle} spin className="h-4 w-4 text-fg-tertiary" />
-                      )}
-                      {!checkingName && conflict && <Icon icon={CircleAlert} className="h-4 w-4 text-warn" />}
-                      {!checkingName && !conflict && nameValidation.valid && (
-                        <Icon icon={Check} className="h-4 w-4 text-ok" />
-                      )}
+                    <span className="absolute top-3 right-3 z-30 flex h-6 items-center rounded-pill bg-black/45 px-2 text-[11px] font-semibold text-white tabular-nums backdrop-blur-md">
+                      {batchDraft.selectedLevels.length}
                     </span>
                   </div>
-                  {activeNameError && <p className="text-xs text-danger">{activeNameError}</p>}
-                  {conflict && !activeNameError && (
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-surface bg-warn-soft p-2">
-                      <span className="text-xs text-fg">{t("createStudio.name.unavailable")}</span>
-                      {conflict.suggestion && (
+                  <p className="truncate px-1 text-[11px] leading-4 text-fg-tertiary">
+                    {t("createStudio.preview.archives", { count: batchTargets.length })}
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {/* Shared difficulty section — never remounts on mode switch so thumb springs */}
+            <div className="flex flex-col gap-2">
+              <span className="text-xs font-medium text-fg-secondary">{t("createStudio.difficulty")}</span>
+              <SpringSegmentedControl<DifficultyValue>
+                label={t("createStudio.difficulty")}
+                options={difficultyOptions}
+                value={activeDifficulty}
+                onChange={handleDifficultyChange}
+                className="w-full"
+              />
+              {activeDifficulty === "nightmare" && (
+                <p className="text-[11px] leading-4 text-warn">{t("createStudio.nightmareHint")}</p>
+              )}
+            </div>
+
+            {mode === "single" ? (
+              singleCreated ? (
+                <div
+                  key="single-done"
+                  className="mod-detail-panel flex flex-col items-center gap-3 rounded-group bg-fg/[0.04] p-4 text-center"
+                >
+                  <span className="flex h-12 w-12 items-center justify-center rounded-full bg-ok-soft text-ok">
+                    <Icon icon={CircleCheck} className="h-6 w-6" />
+                  </span>
+                  <div className="min-w-0 w-full">
+                    <p className="text-xs font-medium text-fg-secondary">{t("createStudio.done.title")}</p>
+                    <p className="mt-1 truncate text-base font-semibold text-fg">{singleCreated.name}</p>
+                  </div>
+                  <div className="grid w-full grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (singleCreated.id !== null) navigate(`/edit-archive/${singleCreated.id}`);
+                        else navigate("/");
+                      }}
+                      className="h-10 rounded-control bg-fg/[0.06] px-3 text-xs font-medium text-fg transition-colors duration-150 hover:bg-fg/[0.1]"
+                    >
+                      {t("createStudio.done.edit")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const base = singleDraft.name.trim();
+                        setSingleCreated(null);
+                        setConflict(null);
+                        if (!base) {
+                          setSingleDraft(createEmptySingleDraft());
+                          return;
+                        }
+                        void tauriArchiveAdapter
+                          .checkArchiveName(base, formatDifficulty(singleDraft.difficulty))
+                          .then((res) => {
+                            const nextName =
+                              res.success && res.data && !res.data.available && res.data.suggestion
+                                ? res.data.suggestion
+                                : base;
+                            setSingleDraft((prev) => ({ ...prev, name: nextName }));
+                          });
+                      }}
+                      className="h-10 rounded-control bg-fg/[0.06] px-3 text-xs font-medium text-fg transition-colors duration-150 hover:bg-fg/[0.1]"
+                    >
+                      {t("createStudio.done.another")}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div key="single-form" className="mod-detail-panel flex flex-col gap-4">
+                  {/* Name */}
+                  <div className="flex flex-col gap-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <label htmlFor="studio-archive-name" className="text-xs font-medium text-fg-secondary">
+                        {t("createStudio.name.label")}
+                      </label>
+                      {singleDraft.nameTouched && singleDraft.levelKey && (
                         <button
                           type="button"
                           onClick={() =>
                             setSingleDraft((prev) => ({
                               ...prev,
-                              name: conflict.suggestion,
-                              nameTouched: true,
+                              name: prev.levelKey ? suggestArchiveName(levelLabel(prev.levelKey)) : prev.name,
+                              nameTouched: false,
                             }))
                           }
-                          className="rounded-control bg-elevated px-2 py-1 text-xs font-medium text-fg shadow-sm transition hover:bg-surface-hover"
+                          title={t("createStudio.name.reset")}
+                          aria-label={t("createStudio.name.reset")}
+                          className="flex h-6 w-6 items-center justify-center rounded-control text-fg-tertiary transition-colors hover:bg-fg/[0.06] hover:text-fg"
                         >
-                          {t("createStudio.name.useSuggestion", { suggestion: conflict.suggestion })}
+                          <Icon icon={RotateCcw} className="h-3.5 w-3.5" />
                         </button>
                       )}
                     </div>
-                  )}
-                </div>
+                    <div className="relative flex items-center">
+                      <input
+                        id="studio-archive-name"
+                        value={singleDraft.name}
+                        onChange={(e) =>
+                          setSingleDraft((prev) => ({ ...prev, name: e.target.value, nameTouched: true }))
+                        }
+                        placeholder={t("createStudio.name.placeholder")}
+                        className={cn(
+                          "h-10 w-full rounded-control bg-fg/[0.05] pr-10 pl-3 text-sm text-fg outline-none transition-[background-color,box-shadow] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] focus:bg-elevated focus:ring-2 placeholder:text-fg-tertiary",
+                          activeNameError ? "focus:ring-danger/30" : "focus:ring-primary/25",
+                        )}
+                      />
+                      <span className="pointer-events-none absolute right-3 flex items-center">
+                        {checkingName && singleDraft.name.trim() && (
+                          <Icon icon={LoaderCircle} spin className="h-4 w-4 text-fg-tertiary" />
+                        )}
+                        {!checkingName && conflict && <Icon icon={CircleAlert} className="h-4 w-4 text-warn" />}
+                        {!checkingName && !conflict && nameValidation.valid && (
+                          <Icon icon={Check} className="h-4 w-4 text-ok" />
+                        )}
+                      </span>
+                    </div>
+                    {activeNameError && <p className="text-xs text-danger">{activeNameError}</p>}
+                    {conflict && !activeNameError && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-surface bg-warn-soft p-2">
+                        <span className="text-xs text-fg">{t("createStudio.name.unavailable")}</span>
+                        {conflict.suggestion && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setSingleDraft((prev) => ({
+                                ...prev,
+                                name: conflict.suggestion,
+                                nameTouched: true,
+                              }))
+                            }
+                            className="rounded-control bg-elevated px-2 py-1 text-xs font-medium text-fg shadow-sm transition hover:bg-surface-hover"
+                          >
+                            {t("createStudio.name.useSuggestion", { suggestion: conflict.suggestion })}
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
 
-                {/* Players & loadout entry */}
-                <button
-                  type="button"
-                  onClick={() => setSheetOpen(true)}
-                  className="flex h-12 w-full items-center justify-between gap-3 rounded-group bg-fg/[0.04] px-3 text-left transition-colors duration-150 hover:bg-fg/[0.07]"
-                >
-                  <span className="flex items-center gap-2">
-                    <Icon icon={Users} className="h-4 w-4 text-fg-secondary" />
-                    <span className="text-xs font-medium text-fg">{t("createStudio.players.label")}</span>
-                  </span>
-                  <span className="flex items-center gap-2 text-xs text-fg-tertiary">
-                    <span className="tabular-nums">
-                      {singleDraft.players.length > 0
-                        ? `${t("createStudio.players.count", { count: singleDraft.players.length })}${
-                            filledPlayerSlots > 0 ? ` · ${filledPlayerSlots}` : ""
-                          }`
-                        : t("createStudio.players.empty")}
+                  {/* Players & loadout entry */}
+                  <button
+                    type="button"
+                    onClick={() => setSheetOpen(true)}
+                    className="flex h-12 w-full items-center justify-between gap-3 rounded-group bg-fg/[0.04] px-3 text-left transition-colors duration-150 hover:bg-fg/[0.07]"
+                  >
+                    <span className="flex items-center gap-2">
+                      <Icon icon={Users} className="h-4 w-4 text-fg-secondary" />
+                      <span className="text-xs font-medium text-fg">{t("createStudio.players.label")}</span>
                     </span>
-                    <Icon icon={ChevronRight} className="h-4 w-4" />
-                  </span>
-                </button>
-              </div>
-            )
-          ) : batchSummary ? (
-            <div key="batch-done" className="mod-detail-panel flex flex-col gap-3">
-              <div className="flex items-center gap-4 rounded-group bg-fg/[0.04] p-4">
-                <div className="flex flex-col">
-                  <span className="text-2xl font-semibold text-ok tabular-nums">{batchSummary.success}</span>
-                  <span className="text-xs text-fg-secondary">
-                    {t("createStudio.done.successCount", { count: batchSummary.success })}
-                  </span>
+                    <span className="flex items-center gap-2 text-xs text-fg-tertiary">
+                      <span className="tabular-nums">
+                        {singleDraft.players.length > 0
+                          ? `${t("createStudio.players.count", { count: singleDraft.players.length })}${
+                              filledPlayerSlots > 0 ? ` · ${filledPlayerSlots}` : ""
+                            }`
+                          : t("createStudio.players.empty")}
+                      </span>
+                      <Icon icon={ChevronRight} className="h-4 w-4" />
+                    </span>
+                  </button>
                 </div>
-                {batchSummary.failed > 0 && (
+              )
+            ) : batchSummary ? (
+              <div key="batch-done" className="mod-detail-panel flex flex-col gap-3">
+                <div className="flex items-center gap-4 rounded-group bg-fg/[0.04] p-4">
                   <div className="flex flex-col">
-                    <span className="text-2xl font-semibold text-danger tabular-nums">{batchSummary.failed}</span>
+                    <span className="text-2xl font-semibold text-ok tabular-nums">{batchSummary.success}</span>
                     <span className="text-xs text-fg-secondary">
-                      {t("createStudio.done.failedCount", { count: batchSummary.failed })}
+                      {t("createStudio.done.successCount", { count: batchSummary.success })}
                     </span>
                   </div>
+                  {batchSummary.failed > 0 && (
+                    <div className="flex flex-col">
+                      <span className="text-2xl font-semibold text-danger tabular-nums">{batchSummary.failed}</span>
+                      <span className="text-xs text-fg-secondary">
+                        {t("createStudio.done.failedCount", { count: batchSummary.failed })}
+                      </span>
+                    </div>
+                  )}
+                </div>
+                {batchSummary.errors.length > 0 && (
+                  <ul className="max-h-36 space-y-1 overflow-y-auto rounded-group bg-danger-soft p-2 text-[11px]">
+                    {batchSummary.errors.map((err, i) => (
+                      <li key={`${err.name}-${i}`} className="truncate text-fg" title={err.error}>
+                        {err.name}: {err.error}
+                      </li>
+                    ))}
+                  </ul>
                 )}
               </div>
-              {batchSummary.errors.length > 0 && (
-                <ul className="max-h-36 space-y-1 overflow-y-auto rounded-group bg-danger-soft p-2 text-[11px]">
-                  {batchSummary.errors.map((err, i) => (
-                    <li key={`${err.name}-${i}`} className="truncate text-fg" title={err.error}>
-                      {err.name}: {err.error}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          ) : (
-            <div key="batch-form" className="mod-detail-panel flex flex-col gap-4">
-              <div className="flex h-10 items-center justify-between gap-3 rounded-group bg-fg/[0.04] px-3">
-                <span className="text-xs font-medium text-fg-secondary">{t("createStudio.batch.copies")}</span>
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => setBatchDraft((prev) => ({ ...prev, copies: Math.max(1, prev.copies - 1) }))}
-                    disabled={batchDraft.copies <= 1}
-                    aria-label={t("createStudio.batch.decrease")}
-                    title={t("createStudio.batch.decrease")}
-                    className="flex h-8 w-8 items-center justify-center rounded-control text-fg transition-colors hover:bg-fg/[0.06] disabled:opacity-40"
-                  >
-                    <Icon icon={Minus} className="h-3.5 w-3.5" />
-                  </button>
-                  <span className="w-8 text-center text-sm font-semibold text-fg tabular-nums">
-                    {batchDraft.copies}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setBatchDraft((prev) => ({ ...prev, copies: Math.min(99, prev.copies + 1) }))}
-                    disabled={batchDraft.copies >= 99}
-                    aria-label={t("createStudio.batch.increase")}
-                    title={t("createStudio.batch.increase")}
-                    className="flex h-8 w-8 items-center justify-center rounded-control text-fg transition-colors hover:bg-fg/[0.06] disabled:opacity-40"
-                  >
-                    <Icon icon={Plus} className="h-3.5 w-3.5" />
-                  </button>
+            ) : (
+              <div key="batch-form" className="mod-detail-panel flex flex-col gap-4">
+                <div className="flex h-10 items-center justify-between gap-3 rounded-group bg-fg/[0.04] px-3">
+                  <span className="text-xs font-medium text-fg-secondary">{t("createStudio.batch.copies")}</span>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setBatchDraft((prev) => ({ ...prev, copies: Math.max(1, prev.copies - 1) }))}
+                      disabled={batchDraft.copies <= 1}
+                      aria-label={t("createStudio.batch.decrease")}
+                      title={t("createStudio.batch.decrease")}
+                      className="flex h-8 w-8 items-center justify-center rounded-control text-fg transition-colors hover:bg-fg/[0.06] disabled:opacity-40"
+                    >
+                      <Icon icon={Minus} className="h-3.5 w-3.5" />
+                    </button>
+                    <span className="w-8 text-center text-sm font-semibold text-fg tabular-nums">
+                      {batchDraft.copies}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setBatchDraft((prev) => ({ ...prev, copies: Math.min(99, prev.copies + 1) }))}
+                      disabled={batchDraft.copies >= 99}
+                      aria-label={t("createStudio.batch.increase")}
+                      title={t("createStudio.batch.increase")}
+                      className="flex h-8 w-8 items-center justify-center rounded-control text-fg transition-colors hover:bg-fg/[0.06] disabled:opacity-40"
+                    >
+                      <Icon icon={Plus} className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <label htmlFor="studio-batch-prefix" className="text-xs font-medium text-fg-secondary">
+                    {t("createStudio.batch.prefix")}
+                  </label>
+                  <input
+                    id="studio-batch-prefix"
+                    value={batchDraft.namePrefix}
+                    onChange={(e) => setBatchDraft((prev) => ({ ...prev, namePrefix: e.target.value }))}
+                    placeholder={t("createStudio.batch.prefixPlaceholder")}
+                    className={cn(
+                      "h-10 rounded-control bg-fg/[0.05] px-3 text-sm text-fg outline-none transition-[background-color,box-shadow] duration-200 focus:bg-elevated focus:ring-2 placeholder:text-fg-tertiary",
+                      batchPrefixInvalid ? "focus:ring-danger/30" : "focus:ring-primary/25",
+                    )}
+                  />
+                  {batchPrefixInvalid && <p className="text-xs text-danger">{t("createStudio.name.invalidChars")}</p>}
                 </div>
               </div>
+            )}
+          </div>
 
-              <div className="flex flex-col gap-2">
-                <label htmlFor="studio-batch-prefix" className="text-xs font-medium text-fg-secondary">
-                  {t("createStudio.batch.prefix")}
-                </label>
-                <input
-                  id="studio-batch-prefix"
-                  value={batchDraft.namePrefix}
-                  onChange={(e) => setBatchDraft((prev) => ({ ...prev, namePrefix: e.target.value }))}
-                  placeholder={t("createStudio.batch.prefixPlaceholder")}
-                  className={cn(
-                    "h-10 rounded-control bg-fg/[0.05] px-3 text-sm text-fg outline-none transition-[background-color,box-shadow] duration-200 focus:bg-elevated focus:ring-2 placeholder:text-fg-tertiary",
-                    batchPrefixInvalid ? "focus:ring-danger/30" : "focus:ring-primary/25",
-                  )}
-                />
-                {batchPrefixInvalid && <p className="text-xs text-danger">{t("createStudio.name.invalidChars")}</p>}
-              </div>
-            </div>
-          )}
-
-          {/* Action footer — pinned to bottom of inspector */}
-          <div className="mt-auto flex flex-col gap-2 pt-2">
+          {/* Action footer — outside the scroll area so CTA is never clipped */}
+          <div className="mt-4 flex shrink-0 flex-col gap-2">
             {batchProgress && (
               <div className="flex items-center gap-3">
                 <div className="h-1 min-w-0 flex-1 overflow-hidden rounded-pill bg-fg/[0.08]">

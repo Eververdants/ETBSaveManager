@@ -186,6 +186,9 @@ export function PlayerLoadoutSheet({ visible, onClose, players, onChange }: Play
         {activePlayer ? (
           <div className="flex min-w-0 flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="max-w-44 truncate text-xs font-semibold text-fg" title={activePlayer.steamId}>
+                {activePlayer.username || activePlayer.steamId}
+              </span>
               <div className="flex items-center gap-2">
                 <span className="text-xs font-medium text-fg-secondary">{t("createStudio.players.sanity")}</span>
                 <input
@@ -196,19 +199,20 @@ export function PlayerLoadoutSheet({ visible, onClose, players, onChange }: Play
                   value={activePlayer.sanity}
                   onChange={(e) => onChange(updatePlayerSanity(players, activePlayer.id, Number(e.target.value)))}
                   aria-label={t("createStudio.players.sanity")}
-                  className="h-1 w-28 accent-primary"
+                  className="h-1 w-24 accent-primary"
                 />
                 <span className="w-8 text-right text-xs font-semibold text-fg tabular-nums">{activePlayer.sanity}</span>
+                <button
+                  type="button"
+                  disabled={activePlayer.inventory.every((item) => !item)}
+                  onClick={() => onChange(clearPlayerInventory(players, activePlayer.id))}
+                  title={t("createStudio.players.clearAll")}
+                  aria-label={t("createStudio.players.clearAll")}
+                  className="flex h-8 w-8 items-center justify-center rounded-control text-fg-secondary transition-colors duration-150 hover:bg-danger-soft hover:text-danger disabled:opacity-40"
+                >
+                  <Icon icon={Trash2} className="h-3.5 w-3.5" />
+                </button>
               </div>
-              <button
-                type="button"
-                disabled={activePlayer.inventory.every((item) => !item)}
-                onClick={() => onChange(clearPlayerInventory(players, activePlayer.id))}
-                className="flex h-8 items-center gap-1 rounded-control px-2 text-xs text-fg-secondary transition-colors duration-150 hover:bg-fg/[0.06] hover:text-fg disabled:opacity-40"
-              >
-                <Icon icon={Trash2} className="h-3.5 w-3.5" />
-                {t("createStudio.players.clearAll")}
-              </button>
             </div>
 
             <div className="grid grid-cols-1 gap-4 min-[560px]:grid-cols-[minmax(0,1fr)_240px]">

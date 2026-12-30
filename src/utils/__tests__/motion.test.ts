@@ -71,4 +71,13 @@ describe("sampleTweensFrame (non-starving concurrent tweens)", () => {
     expect(maxStep).toBeLessThan(0.08);
     expect(mix.value).toBe(0);
   });
+
+  it("retires a tween retargeted to its current value so animation loops can stop", () => {
+    const tween = createTween(0);
+    retargetTween(tween, 0, 100, 240);
+    expect(tween.duration).toBeGreaterThan(0);
+    expect(sampleTweensFrame([tween], 116)).toBe(true);
+    expect(tween.value).toBe(0);
+    expect(tween.duration).toBe(0);
+  });
 });

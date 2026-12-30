@@ -118,6 +118,9 @@ export function sampleTweensFrame(tweens: readonly Tween[], now: number): boolea
   for (const tween of tweens) {
     if (tween.duration <= 0 || tween.value === tween.to) {
       tween.value = tween.to;
+      // Retargeted to where it already sits: retire the tween so callers that
+      // treat `duration > 0` as "still animating" stop scheduling frames.
+      tween.duration = 0;
       continue;
     }
     const t = Math.min(1, Math.max(0, (now - tween.start) / tween.duration));

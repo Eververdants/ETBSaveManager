@@ -31,7 +31,7 @@ class ErrorBoundaryInner extends Component<Props & { t: (k: string) => string; o
           !
         </div>
         <h2 className="text-xl font-semibold">{t("errorBoundary.title")}</h2>
-        <p className="max-w-md text-sm text-fg-secondary">{t("errorBoundary.description")}</p>
+        <p className="max-w-md text-sm text-fg-secondary">{t("errorBoundary.message")}</p>
         {this.state.error && (
           <pre className="max-w-lg overflow-auto rounded-group bg-surface-2 p-3 text-left text-xs text-fg-tertiary">
             {this.state.error.message}

@@ -45,7 +45,11 @@
     "emptyPlayers": "新增玩家以設定背包",
     "clearSlot": "清空槽位",
     "clearAll": "清空背包",
-    "catalog": "物品庫"
+    "catalog": "物品庫",
+    "columnTitle": "玩家"
+  },
+  "loadout": {
+    "title": "物品欄"
   },
   "batch": {
     "copies": "每關份數",

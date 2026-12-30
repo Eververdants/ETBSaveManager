@@ -45,7 +45,11 @@
     "emptyPlayers": "Add a player to edit their loadout",
     "clearSlot": "Clear slot",
     "clearAll": "Clear all",
-    "catalog": "Items"
+    "catalog": "Items",
+    "columnTitle": "Players"
+  },
+  "loadout": {
+    "title": "Inventory"
   },
   "batch": {
     "copies": "Copies per level",

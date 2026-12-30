@@ -101,6 +101,7 @@
       "stepLoginChecking": "Checking",
       "stepLoginHint": "Sign in on the page",
       "stepSlowTitle": "Click Slow download",
+      "stepManualHint": "Manual click",
       "stepSaveTitle": "Auto-save",
       "maskDownloadingTitle": "Downloading…",
       "maskCompletedTitle": "Download complete",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { renderNexusBbcode } from "@/utils/nexusBbcode";
+import { closeOpenListItems, renderNexusBbcode } from "@/utils/nexusBbcode";
 
 describe("renderNexusBbcode", () => {
   it("turns Nexus' line breaks and lists into real blocks", () => {
@@ -62,5 +62,12 @@ describe("renderNexusBbcode", () => {
     expect(html).toContain("the doc</a>");
     expect(html).not.toContain("<img");
     expect(renderNexusBbcode('<img src="https://cdn.example.com/b.png" />')).toContain("<img");
+  });
+
+  it("closes open list items without duplicating a closing tag", () => {
+    expect(closeOpenListItems("<ul><li>one  </ul>")).toBe("<ul><li>one  </li></ul>");
+    expect(closeOpenListItems("<ul><li>one</li>  </ul>")).toBe("<ul><li>one</li>  </ul>");
+    expect(closeOpenListItems("<ul><li>one</li><li>two</li></ul>")).toBe("<ul><li>one</li><li>two</li></ul>");
+    expect(closeOpenListItems("<ul>  </ul>")).toBe("");
   });
 });

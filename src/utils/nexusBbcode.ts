@@ -76,6 +76,21 @@ function colorStyle(raw: string): string {
   return "";
 }
 
+/**
+ * Close the last item of every list before its `</ul>` and drop empty items
+ * and lists. An item that is already closed stays untouched — whitespace
+ * between `</li>` and `</ul>` must still count as closed, otherwise a stray
+ * `</li>` is inserted after the whitespace.
+ */
+export function closeOpenListItems(html: string): string {
+  return html
+    .replace(/(<\/li>)?(\s*)<\/ul>/gi, (match, closed: string | undefined, space: string) =>
+      closed ? match : `${space}</li></ul>`,
+    )
+    .replace(/<li>\s*<\/li>/g, "")
+    .replace(/<ul>\s*(?:<\/li>\s*)?<\/ul>/gi, "");
+}
+
 export function renderNexusBbcode(raw: string): string {
   if (!raw.trim()) return "";
 
@@ -176,10 +191,7 @@ export function renderNexusBbcode(raw: string): string {
   text = text.replace(/\[\*\]\s*/gi, "</li><li>");
   text = text.replace(/<ul>(\s*)<\/li>/gi, "<ul>$1");
   // Whichever way the author ended the last item, close it before the list does.
-  text = text
-    .replace(/(?<!<\/li>)(\s*?)<\/ul>/gi, "$1</li></ul>")
-    .replace(/<li>\s*<\/li>/g, "")
-    .replace(/<ul>\s*<\/ul>/g, "");
+  text = closeOpenListItems(text);
 
   // Markdown-ish bold that authors mix in.
   text = text.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");

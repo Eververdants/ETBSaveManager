@@ -22,15 +22,13 @@ const ModDetail = lazy(() => import("@/views/ModDetail"));
 const ModDownload = lazy(() => import("@/views/ModDownload"));
 const Trash = lazy(() => import("@/views/Trash"));
 const SelectCreateMode = lazy(() => import("@/views/SelectCreateMode"));
-const CreateArchive = lazy(() => import("@/views/CreateArchive"));
-const QuickCreateArchive = lazy(() => import("@/views/QuickCreateArchive"));
 const EditArchive = lazy(() => import("@/views/EditArchive"));
 
 const ROUTE_OPERATION_MAP: Record<string, "previewing" | "editing" | "rendering" | "searching"> = {
   "/": "previewing",
   "/create-archive": "editing",
   "/quick-create-archive": "editing",
-  "/select-create-mode": "previewing",
+  "/select-create-mode": "editing",
   "/settings": "rendering",
   "/mods": "rendering",
   "/trash": "previewing",
@@ -160,8 +158,11 @@ export default function App() {
                 <Route path="/mods/:modId" element={<ModDetail />} />
                 <Route path="/trash" element={<Trash />} />
                 <Route path="/select-create-mode" element={<SelectCreateMode />} />
-                <Route path="/create-archive" element={<CreateArchive />} />
-                <Route path="/quick-create-archive" element={<QuickCreateArchive />} />
+                <Route path="/create-archive" element={<Navigate to="/select-create-mode?mode=single" replace />} />
+                <Route
+                  path="/quick-create-archive"
+                  element={<Navigate to="/select-create-mode?mode=batch" replace />}
+                />
                 <Route path="/edit-archive/:archiveData?" element={<EditArchive />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>

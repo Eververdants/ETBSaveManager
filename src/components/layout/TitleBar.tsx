@@ -13,9 +13,13 @@ type AppWindow = ReturnType<typeof getCurrentWindow>;
 
 function resolveTitle(pathname: string): string {
   if (pathname.startsWith("/edit-archive")) return "editArchive.title";
-  if (pathname.startsWith("/quick-create-archive")) return "quickCreate.title";
-  if (pathname.startsWith("/create-archive")) return "createArchive.title";
-  if (pathname.startsWith("/select-create-mode")) return "createMode.title";
+  if (
+    pathname.startsWith("/quick-create-archive") ||
+    pathname.startsWith("/create-archive") ||
+    pathname.startsWith("/select-create-mode")
+  ) {
+    return "createMode.title";
+  }
   if (pathname.startsWith("/settings")) return "sidebar.settings";
   if (pathname.startsWith("/mods")) return "sidebar.mods";
   if (pathname.startsWith("/trash")) return "sidebar.trash";

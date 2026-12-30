@@ -14,7 +14,13 @@ import type { MenuConfig } from "@/types/ui";
 export { SIDEBAR_LAYOUT } from "./chromeLayout";
 
 function resolveActiveRoute(pathname: string): string | null {
-  if (pathname.startsWith("/create-archive") || pathname.startsWith("/quick-create-archive")) return null;
+  if (
+    pathname.startsWith("/select-create-mode") ||
+    pathname.startsWith("/create-archive") ||
+    pathname.startsWith("/quick-create-archive")
+  ) {
+    return "CreateArchive";
+  }
   if (pathname.startsWith("/settings")) return "Settings";
   if (pathname.startsWith("/mods")) return "Mods";
   if (pathname.startsWith("/trash")) return "Trash";

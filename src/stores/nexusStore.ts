@@ -91,8 +91,18 @@ export const useNexusStore = create<NexusState>((set, get) => ({
   saveKey: async (key) => {
     const status = await nexusService.saveKey(key);
     set({ keyStatus: status });
-    const catalog = await nexusService.catalog(true);
-    set({ catalog, failed: false });
+    try {
+      const catalog = await nexusService.catalog(true);
+      set({ catalog, failed: false });
+    } catch {
+      // The key is already persisted: a failed catalog refresh must not look
+      // like a failed save. Drop the stale needs-key marker so the UI moves
+      // past the setup form; only report failure when there is no catalog to show.
+      set((state) => ({
+        catalog: state.catalog ? { ...state.catalog, needs_key: false } : state.catalog,
+        failed: !state.catalog,
+      }));
+    }
     return status;
   },
 

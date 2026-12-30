@@ -39,7 +39,7 @@ import {
 } from "@/domain/archive/creation";
 import { LevelGallery } from "./LevelGallery";
 import { CreationPreviewCard } from "./CreationPreviewCard";
-import { PlayerLoadoutSheet } from "./PlayerLoadoutSheet";
+import { PlayerLoadoutSheet } from "@/components/loadout/PlayerLoadoutSheet";
 import { DIFFICULTY_DOT_CLASS } from "./difficultyMeta";
 
 type CreateMode = "single" | "batch";

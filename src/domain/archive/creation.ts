@@ -27,6 +27,8 @@ export interface PlayerDraft {
   username: string | null;
   sanity: number;
   inventory: Array<string | null>;
+  /** Persisted save key (e.g. EOS-suffixed) carried through the edit page. */
+  originalSteamId?: string;
 }
 
 export interface SingleDraft {

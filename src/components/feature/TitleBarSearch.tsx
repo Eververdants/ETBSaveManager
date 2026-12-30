@@ -667,6 +667,11 @@ export default function TitleBarSearch() {
   const [skipRowAnim, setSkipRowAnim] = useState(false);
 
   const [open, setOpen] = useState(false);
+  // Native child windows (such as the Nexus download embed) paint above the main
+  // WebView, so pages hosting one listen for this event to yield the foreground.
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent("global-search-visibility", { detail: { open } }));
+  }, [open]);
   const [filterMode, setFilterMode] = useState(false);
   const [archiveQuery, setArchiveQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);

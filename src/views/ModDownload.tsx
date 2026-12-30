@@ -1,16 +1,14 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { invoke } from "@tauri-apps/api/core";
 import { openPath } from "@tauri-apps/plugin-opener";
 import {
   ArrowLeft,
-  Check,
   CircleAlert,
   CircleCheck,
   Download,
-  FileDown,
-  FolderOpen,
   LoaderCircle,
+  Package,
   RefreshCw,
 } from "lucide-react";
 import { useI18n } from "@/i18n/loader";
@@ -19,6 +17,8 @@ import { nexusDownloads, nexusService, resolveNexusError } from "@/services/nexu
 import { useDownloadStore, type DownloadItem } from "@/stores/downloadStore";
 import { nexusFilesUrl } from "@/utils/nexusDetail";
 import Icon from "@/components/ui/Icon";
+import SpringPressButton from "@/components/mods/SpringPressButton";
+import DownloadGuideRail from "@/components/mods/DownloadGuideRail";
 import { cn } from "@/lib/utils";
 
 interface DownloadState {
@@ -28,17 +28,13 @@ interface DownloadState {
   fileName?: string;
 }
 
-type StepTone = "done" | "active" | "pending" | "error";
-
 const FOCUS_RING =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas";
+  "focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
-const STEP_TONE: Record<StepTone, string> = {
-  done: "bg-ok-soft text-ok",
-  active: "bg-primary text-white",
-  pending: "bg-fg/[0.06] text-fg-tertiary",
-  error: "bg-danger-soft text-danger",
-};
+const ICON_BUTTON_CLASS = cn(
+  "flex h-10 w-10 shrink-0 items-center justify-center rounded-control text-fg-secondary transition-colors duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-fg/[0.06] hover:text-fg",
+  FOCUS_RING,
+);
 
 function formatBytes(bytes: number): string {
   if (!bytes) return "0 B";
@@ -50,10 +46,6 @@ function formatBytes(bytes: number): string {
     unit += 1;
   }
   return `${value.toFixed(value >= 10 || unit === 0 ? 0 : 1)} ${units[unit]}`;
-}
-
-function shortPath(path: string): string {
-  return path.split(/[\\/]/).filter(Boolean).slice(-2).join("\\");
 }
 
 export default function ModDownload() {
@@ -75,11 +67,17 @@ export default function ModDownload() {
   const [loggedIn, setLoggedIn] = useState<boolean | null>(null);
   const [authTick, setAuthTick] = useState(0);
   const [downloadDir, setDownloadDir] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const refreshTimerRef = useRef<number | null>(null);
   const [jobId, setJobId] = useState<string | null>(
-    () => useDownloadStore.getState().items.find((item) => item.mod_id === id && item.state === "downloading")?.id ?? null,
+    () =>
+      useDownloadStore.getState().items.find((item) => item.mod_id === id && item.state === "downloading")?.id ?? null,
   );
   const containerRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
+  const guideRef = useRef<HTMLDivElement>(null);
+
   // Results that were already in the store before this page opened must not
   // pop the mask; a fresh download event is a new id and will be tracked.
   const [ignoredIds] = useState<Set<string>>(
@@ -95,10 +93,11 @@ export default function ModDownload() {
   const items = useDownloadStore((s) => s.items);
   const job = jobId ? items.find((item) => item.id === jobId) : undefined;
   const maskCovering = Boolean(job);
-  const maskCoveringRef = useRef(maskCovering);
+  const overlayHidden = maskCovering || searchOpen;
+  const overlayHiddenRef = useRef(overlayHidden);
   useEffect(() => {
-    maskCoveringRef.current = maskCovering;
-  }, [maskCovering]);
+    overlayHiddenRef.current = overlayHidden;
+  }, [overlayHidden]);
 
   useEffect(() => {
     const newest = items.find((item) => item.mod_id === id);
@@ -147,6 +146,40 @@ export default function ModDownload() {
   }, []);
 
   useEffect(() => {
+    const onSearchVisibility = (event: Event) => {
+      const open = (event as CustomEvent<{ open?: boolean }>).detail?.open;
+      setSearchOpen(Boolean(open));
+    };
+    window.addEventListener("global-search-visibility", onSearchVisibility);
+    return () => window.removeEventListener("global-search-visibility", onSearchVisibility);
+  }, []);
+
+  // Only chrome outside the embed frame moves. The embed rect itself never
+  // animates transforms, so the native child window stays pixel-locked to it.
+  useLayoutEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const animations: Animation[] = [];
+    [headerRef.current, guideRef.current].forEach((element, index) => {
+      if (!element || typeof element.animate !== "function") return;
+      animations.push(
+        element.animate(
+          [
+            { opacity: 0, transform: "translate3d(0, -8px, 0)" },
+            { opacity: 1, transform: "translate3d(0, 0, 0)" },
+          ],
+          {
+            duration: 340,
+            delay: index * 40,
+            easing: "cubic-bezier(0.22, 1.2, 0.36, 1)",
+            fill: "backwards",
+          },
+        ),
+      );
+    });
+    return () => animations.forEach((animation) => animation.cancel());
+  }, []);
+
+  useEffect(() => {
     if (!url) return;
     const element = containerRef.current;
     if (!element) return;
@@ -166,9 +199,7 @@ export default function ModDownload() {
           fileId: fileId || null,
           ...bounds(),
         });
-        // A download may already be running when this page opens; make sure the
-        // native overlay does not paint above the mask.
-        if (!disposed && maskCoveringRef.current) {
+        if (!disposed && overlayHiddenRef.current) {
           await invoke("nexus_embed_set_visible", { visible: false });
         }
       } catch (err) {
@@ -185,6 +216,7 @@ export default function ModDownload() {
     const observer = new ResizeObserver(resize);
     observer.observe(element);
     if (headerRef.current) observer.observe(headerRef.current);
+    if (guideRef.current) observer.observe(guideRef.current);
     window.addEventListener("resize", resize);
     const firstFrame = requestAnimationFrame(resize);
     const secondFrame = requestAnimationFrame(() => requestAnimationFrame(resize));
@@ -201,8 +233,8 @@ export default function ModDownload() {
 
   useEffect(() => {
     if (!url) return;
-    void invoke("nexus_embed_set_visible", { visible: !maskCovering }).catch(() => {});
-  }, [maskCovering, url]);
+    void invoke("nexus_embed_set_visible", { visible: !overlayHidden }).catch(() => {});
+  }, [overlayHidden, url]);
 
   // Re-read the live session instead of caching it: cookies can expire or be
   // cleared by Nexus security at any time, so every check asks the WebView.
@@ -232,6 +264,13 @@ export default function ModDownload() {
     return () => window.removeEventListener("focus", recheck);
   }, [url]);
 
+  useEffect(
+    () => () => {
+      if (refreshTimerRef.current !== null) window.clearTimeout(refreshTimerRef.current);
+    },
+    [],
+  );
+
   const completedJobId = job?.state === "completed" ? job.id : null;
   useEffect(() => {
     if (!completedJobId) return;
@@ -244,11 +283,15 @@ export default function ModDownload() {
   const refresh = async () => {
     if (maskCovering) return;
     setLoggedIn(null);
+    setRefreshing(true);
     try {
       await invoke("nexus_embed_reload");
       setAuthTick((tick) => tick + 1);
     } catch (err) {
       notify.error(resolveNexusError(err, t));
+    } finally {
+      if (refreshTimerRef.current !== null) window.clearTimeout(refreshTimerRef.current);
+      refreshTimerRef.current = window.setTimeout(() => setRefreshing(false), 560);
     }
   };
 
@@ -269,208 +312,101 @@ export default function ModDownload() {
     }
   };
 
-  const openFolder = async () => {
+  const openFolder = useCallback(async () => {
     try {
       const dir = downloadDir || (await nexusDownloads.dir());
       await openPath(dir);
     } catch (err) {
       notify.error(resolveNexusError(err, t));
     }
-  };
-
-  const loginDone = loggedIn === true;
-  const started = Boolean(job);
-  const failed = job?.state === "failed" || job?.state === "cancelled";
-  const downloading = job?.state === "downloading";
-  const completed = job?.state === "completed";
-
-  const step1Tone: StepTone = loginDone ? "done" : "active";
-  const step2Tone: StepTone = loginDone ? (started ? "done" : "active") : "pending";
-  const step3Tone: StepTone = completed ? "done" : failed ? "error" : downloading ? "active" : "pending";
-
-  const loginStatus =
-    loggedIn === true ? (
-      <span className="ml-auto shrink-0 text-xs font-medium text-ok">
-        {t("mods.nexus.download.stepLoginDone")}
-      </span>
-    ) : loggedIn === false ? (
-      <span className="ml-auto shrink-0 text-xs font-medium text-warn">
-        {t("mods.nexus.download.stepLoginTodo")}
-      </span>
-    ) : (
-      <span className="ml-auto inline-flex shrink-0 items-center gap-1 text-xs text-fg-tertiary">
-        <Icon icon={LoaderCircle} className="h-3 w-3" spin />
-        {t("mods.nexus.download.stepLoginChecking")}
-      </span>
-    );
+  }, [downloadDir, t]);
 
   const backLocked = job?.state === "downloading" || job?.state === "completed";
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-canvas">
-      <header
-        ref={headerRef}
-        className="flex items-center gap-4 border-b border-line bg-surface px-6 py-4"
-      >
-        <button
-          type="button"
+    <div className="flex h-full min-h-0 flex-col gap-4 overflow-hidden bg-canvas p-6">
+      <header ref={headerRef} className="flex shrink-0 items-center gap-3 rounded-surface bg-surface p-2 shadow-card">
+        <SpringPressButton
           onClick={goBack}
           disabled={backLocked}
-          aria-label={t("mods.nexus.download.back")}
-          className={cn(
-            "flex h-9 w-9 shrink-0 items-center justify-center rounded-control text-fg-secondary transition-colors duration-150 hover:bg-fg/[0.06] hover:text-fg",
-            FOCUS_RING,
-            backLocked && "pointer-events-none opacity-40",
-          )}
+          ariaLabel={t("mods.nexus.download.back")}
+          title={t("mods.nexus.download.back")}
+          className={ICON_BUTTON_CLASS}
         >
           <Icon icon={ArrowLeft} className="h-4 w-4" />
-        </button>
+        </SpringPressButton>
+
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-primary/10 text-primary">
+          <Icon icon={Package} className="h-5 w-5" />
+        </span>
 
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-base font-semibold text-fg">
+          <h1 className="truncate text-[15px] leading-5 font-semibold text-fg">
             {modName || t("mods.nexus.download.title")}
           </h1>
-          {fileName && (
-            <div className="mt-1 flex items-center gap-1.5 text-xs leading-5 text-fg-tertiary" title={fileName}>
-              <Icon icon={FileDown} className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">{fileName}</span>
-            </div>
-          )}
+          <p className="mt-1 h-4 truncate text-xs leading-4 text-fg-tertiary" title={fileName || undefined}>
+            {fileName}
+          </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => void refresh()}
-          disabled={maskCovering}
-          aria-label={t("mods.nexus.download.refresh")}
-          title={t("mods.nexus.download.refresh")}
-          className={cn(
-            "flex h-9 w-9 shrink-0 items-center justify-center rounded-control text-fg-secondary transition-colors duration-150 hover:bg-fg/[0.06] hover:text-fg",
-            FOCUS_RING,
-            maskCovering && "pointer-events-none opacity-40",
-          )}
-        >
-          <Icon icon={RefreshCw} className="h-4 w-4" />
-        </button>
+        <div className="flex shrink-0 items-center gap-1">
+          <SpringPressButton
+            onClick={() => void refresh()}
+            disabled={maskCovering}
+            ariaLabel={t("mods.nexus.download.refresh")}
+            title={t("mods.nexus.download.refresh")}
+            className={ICON_BUTTON_CLASS}
+          >
+            <Icon icon={RefreshCw} className={cn("h-4 w-4", refreshing && "animate-spin")} />
+          </SpringPressButton>
+        </div>
       </header>
 
-      <div className="flex min-h-0 flex-1">
-        <aside className="flex w-56 shrink-0 flex-col border-r border-line bg-surface">
-          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-4">
-            <ol className="flex flex-col">
-              <StepRailItem index={1} tone={step1Tone} title={t("mods.nexus.download.stepLoginTitle")} status={loginStatus}>
-                {loggedIn === false && (
-                  <p className="mt-1 text-xs leading-5 text-fg-tertiary">
-                    {t("mods.nexus.download.stepLoginHint")}
-                  </p>
-                )}
-              </StepRailItem>
-              <StepRailItem index={2} tone={step2Tone} title={t("mods.nexus.download.stepSlowTitle")} />
-              <StepRailItem index={3} tone={step3Tone} title={t("mods.nexus.download.stepSaveTitle")} last />
-            </ol>
+      <div ref={guideRef} className="shrink-0">
+        <DownloadGuideRail
+          loggedIn={loggedIn}
+          started={Boolean(job)}
+          downloading={job?.state === "downloading"}
+          completed={job?.state === "completed"}
+          failed={job?.state === "failed" || job?.state === "cancelled"}
+          downloadDir={downloadDir}
+          onOpenFolder={() => void openFolder()}
+        />
+      </div>
 
-            <button
-              type="button"
-              onClick={() => void openFolder()}
-              aria-label={t("mods.nexus.download.openFolder")}
-              title={downloadDir || undefined}
-              className={cn(
-                "mt-auto flex h-9 w-full items-center gap-2 rounded-control px-2 text-left text-xs text-fg-tertiary transition-colors duration-150 hover:bg-fg/[0.05] hover:text-fg",
-                FOCUS_RING,
-              )}
-            >
-              <Icon icon={FolderOpen} className="h-4 w-4 shrink-0" />
-              <span className="truncate">{shortPath(downloadDir) || t("mods.nexus.download.saveLocationFallback")}</span>
-            </button>
-          </div>
-        </aside>
-
-        <section
+      <section className="relative flex min-h-0 min-w-0 flex-1 rounded-surface bg-surface p-2 shadow-card">
+        <div
           ref={containerRef}
           data-nexus-embed="body"
-          className="relative min-h-0 min-w-0 flex-1 overflow-hidden bg-canvas"
+          className="relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-control bg-surface-2"
         >
-          {(loading || !url) && (
-            <div className="flex h-full items-center justify-center text-sm text-fg-tertiary">
-              {t("mods.nexus.download.loadingPage")}
+          {(loading || !url) && !error && (
+            <div className="flex h-full flex-col items-center justify-center gap-3 text-fg-tertiary">
+              <span className="flex h-12 w-12 items-center justify-center rounded-surface bg-primary/10 text-primary">
+                <Icon icon={LoaderCircle} className="h-5 w-5" spin />
+              </span>
+              <p className="text-xs">{t("mods.nexus.download.loadingPage")}</p>
             </div>
           )}
           {error && (
-            <div className="absolute inset-x-0 top-0 z-10 border-b border-danger/20 bg-danger-soft px-6 py-3 text-sm text-danger">
+            <div className="absolute inset-x-3 top-3 z-10 rounded-control bg-danger-soft px-3 py-2 text-xs text-danger">
               {error}
             </div>
           )}
           {job && <DownloadMask job={job} onRetry={() => void retry()} />}
-        </section>
-      </div>
+        </div>
+      </section>
     </div>
   );
 }
 
-function StepRailItem({
-  index,
-  tone,
-  title,
-  status,
-  children,
-  last = false,
-}: {
-  index: number;
-  tone: StepTone;
-  title: string;
-  status?: ReactNode;
-  children?: ReactNode;
-  last?: boolean;
-}) {
-  return (
-    <li className="flex gap-3">
-      <div className="flex flex-col items-center">
-        <span
-          className={cn(
-            "flex h-6 w-6 shrink-0 items-center justify-center rounded-pill text-xs font-semibold tabular-nums",
-            STEP_TONE[tone],
-          )}
-        >
-          {tone === "done" ? (
-            <Icon icon={Check} className="h-3.5 w-3.5" />
-          ) : tone === "error" ? (
-            <Icon icon={CircleAlert} className="h-3.5 w-3.5" />
-          ) : (
-            index
-          )}
-        </span>
-        {!last && (
-          <span
-            aria-hidden="true"
-            className={cn("my-1 w-px flex-1", tone === "done" ? "bg-ok/40" : "bg-line")}
-          />
-        )}
-      </div>
-      <div className={cn("min-w-0 flex-1", !last && "pb-4")}>
-        <div className="flex min-h-6 items-center gap-2">
-          <h3 className={cn("truncate text-sm font-medium", tone === "pending" ? "text-fg-secondary" : "text-fg")}>
-            {title}
-          </h3>
-          {status}
-        </div>
-        {children}
-      </div>
-    </li>
-  );
-}
-
-function DownloadMask({
-  job,
-  onRetry,
-}: {
-  job: DownloadItem;
-  onRetry: () => void;
-}) {
+function DownloadMask({ job, onRetry }: { job: DownloadItem; onRetry: () => void }) {
   const { t } = useI18n();
+  const cardRef = useRef<HTMLDivElement>(null);
   const downloading = job.state === "downloading";
   const completed = job.state === "completed";
   const failed = job.state === "failed" || job.state === "cancelled";
-  const percent = job.total > 0 ? Math.min(100, Math.round((job.received / job.total) * 100)) : null;
+  const percent = job.total > 0 ? Math.min(100, Math.max(0, Math.round((job.received / job.total) * 100))) : null;
   const sizeText = formatBytes(job.received);
   const errorText = failed
     ? job.state === "cancelled"
@@ -478,28 +414,78 @@ function DownloadMask({
       : resolveNexusError(new Error(job.error ?? "nexus-download-interrupted"), t)
     : "";
 
+  const radius = 44;
+  const circumference = 2 * Math.PI * radius;
+  const progressRatio = percent === null ? (failed ? 1 : 0.22) : percent / 100;
+  const dashOffset = circumference * (1 - progressRatio);
+
+  useLayoutEffect(() => {
+    const card = cardRef.current;
+    if (!card || window.matchMedia("(prefers-reduced-motion: reduce)").matches || typeof card.animate !== "function") {
+      return;
+    }
+    const animation = card.animate(
+      [
+        { opacity: 0, transform: "translate3d(0, 8px, 0) scale(0.96)" },
+        { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" },
+      ],
+      { duration: 320, easing: "cubic-bezier(0.22, 1.2, 0.36, 1)" },
+    );
+    return () => animation.cancel();
+  }, []);
+
   return (
     <div
       role="status"
       aria-live="polite"
-      className="absolute inset-0 z-20 flex items-center justify-center bg-canvas px-6 py-6"
+      className="absolute inset-0 z-20 flex items-center justify-center overflow-hidden rounded-control bg-canvas px-6 py-6"
     >
-      <div className="flex w-full max-w-[360px] flex-col items-center rounded-surface bg-elevated px-6 py-6 text-center shadow-media">
-        <span
-          className={cn(
-            "flex h-12 w-12 items-center justify-center rounded-pill",
-            completed
-              ? "bg-ok-soft text-ok"
-              : failed
-                ? "bg-danger-soft text-danger"
-                : "bg-primary/10 text-primary",
-          )}
-        >
-          <Icon
-            icon={completed ? CircleCheck : failed ? CircleAlert : Download}
-            className="h-5 w-5"
-          />
-        </span>
+      <div
+        aria-hidden="true"
+        className={cn(
+          "pointer-events-none absolute top-1/2 left-1/2 h-80 w-80 -translate-x-1/2 -translate-y-1/2 rounded-pill opacity-[0.07] blur-3xl",
+          completed ? "bg-ok" : failed ? "bg-danger" : "bg-primary",
+        )}
+      />
+      <div
+        ref={cardRef}
+        className="relative flex w-full max-w-[360px] flex-col items-center rounded-sheet bg-elevated p-6 text-center shadow-media"
+      >
+        <div className="relative flex h-28 w-28 items-center justify-center">
+          <svg viewBox="0 0 104 104" className="h-28 w-28 -rotate-90" aria-hidden="true">
+            <circle cx="52" cy="52" r={radius} fill="none" strokeWidth="6" className="stroke-fg/10" />
+            <circle
+              cx="52"
+              cy="52"
+              r={radius}
+              fill="none"
+              strokeWidth="6"
+              strokeLinecap="round"
+              strokeDasharray={circumference}
+              strokeDashoffset={dashOffset}
+              className={cn(
+                "transition-[stroke-dashoffset,stroke] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]",
+                completed ? "stroke-ok" : failed ? "stroke-danger" : "stroke-primary",
+              )}
+            />
+          </svg>
+          <span
+            className={cn(
+              "absolute inset-0 flex items-center justify-center",
+              completed ? "text-ok" : failed ? "text-danger" : "text-primary",
+            )}
+          >
+            {completed ? (
+              <Icon icon={CircleCheck} className="h-8 w-8" />
+            ) : failed ? (
+              <Icon icon={CircleAlert} className="h-8 w-8" />
+            ) : percent !== null ? (
+              <span className="text-xl font-semibold tabular-nums text-fg">{percent}%</span>
+            ) : (
+              <Icon icon={Download} className="h-7 w-7" />
+            )}
+          </span>
+        </div>
 
         <h2 className="mt-4 text-base font-semibold text-fg">
           {completed
@@ -515,37 +501,25 @@ function DownloadMask({
           </p>
         )}
 
-        {downloading && (
-          <>
-            <div className="mt-4 h-1 w-full overflow-hidden rounded-pill bg-fg/[0.08]">
-              <div
-                className={cn(
-                  "h-full rounded-pill bg-primary",
-                  percent === null ? "w-1/3 animate-pulse" : "transition-[width] duration-200 ease-out",
-                )}
-                style={percent === null ? undefined : { width: `${Math.max(2, percent)}%` }}
-              />
-            </div>
-            <p className="mt-2 text-xs tabular-nums text-fg-tertiary">
-              {job.total > 0 ? `${sizeText} / ${formatBytes(job.total)} · ${percent}%` : sizeText}
-            </p>
-          </>
+        {downloading && job.total > 0 && (
+          <p className="mt-2 text-xs tabular-nums text-fg-tertiary">
+            {sizeText} / {formatBytes(job.total)}
+          </p>
         )}
 
         {failed && (
           <>
-            <p className="mt-2 text-sm leading-6 text-fg-secondary">{errorText}</p>
-            <button
-              type="button"
+            <p className="mt-2 text-xs leading-5 text-fg-secondary">{errorText}</p>
+            <SpringPressButton
               onClick={onRetry}
               className={cn(
-                "mt-4 inline-flex h-9 w-full items-center justify-center gap-2 rounded-control bg-primary px-4 text-xs font-medium text-white transition-colors duration-150 hover:bg-primary-hover",
+                "mt-4 inline-flex h-10 w-full items-center justify-center gap-2 rounded-control bg-primary px-4 text-xs font-medium text-white transition-colors duration-200 hover:bg-primary-hover",
                 FOCUS_RING,
               )}
             >
               <Icon icon={RefreshCw} className="h-4 w-4" />
               {t("mods.nexus.download.retry")}
-            </button>
+            </SpringPressButton>
           </>
         )}
       </div>

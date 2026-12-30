@@ -54,7 +54,7 @@ afterEach(() => {
 });
 
 describe("DownloadGuideRail", () => {
-  it("keeps only the three steps and concise live status text", () => {
+  it("keeps the three steps compact and surfaces live status and save target", () => {
     act(() => {
       root.render(
         <DownloadGuideRail
@@ -73,14 +73,13 @@ describe("DownloadGuideRail", () => {
     expect(host.textContent).toContain("点 Slow download");
     expect(host.textContent).toContain("自动保存");
     expect(host.textContent).toContain("Downloads\\ETB Mods");
-    expect(host.textContent).not.toContain("在页面登录");
-    expect(host.querySelector("section")?.getAttribute("data-active-index")).toBe("1");
+    expect(host.querySelector("[data-guide-capsule]")?.getAttribute("data-active-index")).toBe("1");
 
     const openButton = host.querySelector("button");
     expect(openButton?.getAttribute("aria-label")).toBe("打开文件夹");
   });
 
-  it("shows one short action hint when signed out and opens the folder from step three", () => {
+  it("hints signing in without extra paragraphs and opens the folder from step three", () => {
     const onOpenFolder = vi.fn();
     act(() => {
       root.render(
@@ -95,8 +94,9 @@ describe("DownloadGuideRail", () => {
         />,
       );
     });
-    expect(host.textContent).toContain("未登录 · 在页面登录");
-    expect(host.querySelector("section")?.getAttribute("data-active-index")).toBe("0");
+    expect(host.textContent).toContain("未登录");
+    expect(host.querySelector('[data-tone="active"]')?.getAttribute("title")).toBe("在页面登录");
+    expect(host.querySelector("[data-guide-capsule]")?.getAttribute("data-active-index")).toBe("0");
 
     act(() => {
       host.querySelector("button")?.click();

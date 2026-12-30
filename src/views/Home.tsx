@@ -288,11 +288,13 @@ export default function Home() {
         const id = useUndoStore.getState().pushAction({
           description: `Delete archive "${archive.name}"`,
           undo: async () => {
-            await tauriArchiveAdapter.restoreArchive(archive.path);
+            const result = await tauriArchiveAdapter.restoreArchive(archive.path);
+            if (!result.success) throw new Error(result.error || "restore failed");
             restoreLocal(removed);
           },
           redo: async () => {
-            await tauriArchiveAdapter.softDeleteArchive(archive.path);
+            const result = await tauriArchiveAdapter.softDeleteArchive(archive.path);
+            if (!result.success) throw new Error(result.error || "delete failed");
             removeLocal(removed);
           },
         });

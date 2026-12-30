@@ -271,9 +271,21 @@ pub fn create_new_save(save_data: SaveData) -> AppResult<String> {
 
     tracing::info!("Save successfully saved to: {:?}", save_path);
 
-    // Update MAINSAVE.sav file
+    // Update MAINSAVE.sav file. Registration is fallible (MAINSAVE missing,
+    // unreadable or locked); roll the .sav back on failure so a failed create
+    // never leaves an unregistered orphan that blocks its own retry with
+    // DuplicateName.
     let archive_name = extract_archive_name(&file_name);
-    add_save_to_mainsave(archive_name)?;
+    if let Err(e) = add_save_to_mainsave(archive_name) {
+        if let Err(remove_err) = fs::remove_file(&save_path) {
+            tracing::warn!(
+                "Failed to remove unregistered save '{}' after registration error: {}",
+                save_path.display(),
+                remove_err
+            );
+        }
+        return Err(e);
+    }
 
     // Return the written .sav path so the frontend can hand the new archive
     // straight to the editor (which keys everything off `path`).

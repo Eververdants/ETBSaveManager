@@ -107,5 +107,6 @@
   "revertConfirmMessage": "Discard unsaved changes and restore the original values?",
   "currentLevelLabel": "Current level",
   "changeLevel": "Change level",
-  "applySuggestion": "Use “{suggestion}”"
+  "applySuggestion": "Use “{suggestion}”",
+  "playersLoadFailed": "Failed to load player data. Saving is disabled to avoid overwriting player data in the archive. Please go back and try again."
 }

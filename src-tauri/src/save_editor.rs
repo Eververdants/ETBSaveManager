@@ -981,7 +981,11 @@ fn merge_player_data(save: &mut Save) -> usize {
 fn process_player_data(save: &mut Save, json_data: &JsonValue) -> AppResult<()> {
     let player_data_key = PropertyKey(0, "PlayerData".to_string());
 
-    // Collect Steam IDs from frontend data (source of truth)
+    // Collect Steam IDs from frontend data (source of truth). A missing or
+    // non-object playerInventory means the payload carried no player list at
+    // all (e.g. the frontend failed to read players) — never treat that as
+    // "remove every player".
+    let inventory_present = json_data["playerInventory"].is_object();
     let mut steam_ids_from_frontend: Vec<String> = Vec::new();
     if let Some(player_inventory) = json_data["playerInventory"].as_object() {
         for steam_id in player_inventory.keys() {
@@ -999,16 +1003,18 @@ fn process_player_data(save: &mut Save, json_data: &JsonValue) -> AppResult<()> 
     if let Some(player_data_prop) = save.root.properties.0.get_mut(&player_data_key) {
         if let Property::Map(ref mut map_value) = player_data_prop {
             // Remove players that are no longer in the frontend data
-            map_value.retain(|entry| match &entry.key {
-                Property::Str(s) => {
-                    let keep = steam_ids_from_frontend.iter().any(|id| id == s.trim());
-                    if !keep {
-                        tracing::info!("Removed deleted player: {}", s);
+            if inventory_present {
+                map_value.retain(|entry| match &entry.key {
+                    Property::Str(s) => {
+                        let keep = steam_ids_from_frontend.iter().any(|id| id == s.trim());
+                        if !keep {
+                            tracing::info!("Removed deleted player: {}", s);
+                        }
+                        keep
                     }
-                    keep
-                }
-                _ => true,
-            });
+                    _ => true,
+                });
+            }
 
             // Update or create players from frontend data
             for steam_id in &steam_ids_from_frontend {
@@ -1036,7 +1042,7 @@ fn process_player_data(save: &mut Save, json_data: &JsonValue) -> AppResult<()> 
             }
 
             // No players left after deletion — remove the whole field to avoid empty/ghost records
-            if map_value.is_empty() {
+            if inventory_present && map_value.is_empty() {
                 tracing::info!("All players removed, deleting PlayerData_0 field");
                 save.root.properties.0.shift_remove(&player_data_key);
             }

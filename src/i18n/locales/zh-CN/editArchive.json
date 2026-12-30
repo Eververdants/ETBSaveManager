@@ -113,5 +113,6 @@
   "revertConfirmMessage": "确定放弃当前未保存的更改并还原到初始状态吗？",
   "currentLevelLabel": "当前层级",
   "changeLevel": "更换层级",
-  "applySuggestion": "改用“{suggestion}”"
+  "applySuggestion": "改用“{suggestion}”",
+  "playersLoadFailed": "玩家数据读取失败，为避免覆盖存档中的玩家数据，已禁止保存。请返回后重试。"
 }

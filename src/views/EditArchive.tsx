@@ -107,6 +107,7 @@ export default function EditArchive() {
   const [currentLevel, setCurrentLevel] = useState("Level0");
   const [difficulty, setDifficulty] = useState<DifficultyKey>("normal");
   const [players, setPlayers] = useState<EditPlayer[]>([]);
+  const [playersLoadFailed, setPlayersLoadFailed] = useState(false);
 
   const [isSaving, setIsSaving] = useState(false);
   const [savingHub, setSavingHub] = useState(false);
@@ -121,7 +122,7 @@ export default function EditArchive() {
   const panelRef = useInterruptibleReveal(tab);
 
   const loadPlayers = useCallback(
-    async (path: string): Promise<EditPlayer[]> => {
+    async (path: string): Promise<{ list: EditPlayer[]; failed: boolean }> => {
       try {
         const playerData = await invoke<{
           ids: string[];
@@ -129,7 +130,7 @@ export default function EditArchive() {
           inventories: Record<string, string[]>;
         }>("get_player_data", { filePath: path });
         const list: EditPlayer[] = [];
-        if (!playerData?.ids) return list;
+        if (!playerData?.ids) return { list, failed: false };
         playerData.ids.forEach((fullId, index) => {
           if (!fullId?.trim()) return;
           const rawInv =
@@ -159,10 +160,12 @@ export default function EditArchive() {
             isOfflinePlayer: isOffline,
           });
         });
-        return list;
+        return { list, failed: false };
       } catch (err) {
+        // Never report "no players" on a failed read: saving an empty player
+        // list would strip every PlayerData entry from the archive.
         console.warn("Failed to load player data:", err);
-        return [];
+        return { list: [], failed: true };
       }
     },
     [t],
@@ -192,8 +195,10 @@ export default function EditArchive() {
           return;
         }
 
-        const loadedPlayers = await loadPlayers(data.path);
+        const loaded = await loadPlayers(data.path);
         if (disposed) return;
+        const loadedPlayers = loaded.list;
+        setPlayersLoadFailed(loaded.failed);
         const initialLevel = data.currentLevel || "Level0";
         const initialDifficulty = normalizeDifficulty(data.archiveDifficulty);
         const initialDraft: EditDraftFields = {
@@ -315,6 +320,10 @@ export default function EditArchive() {
 
   const save = useCallback(async () => {
     if (!archive || isSaving || !isDirty) return;
+    if (playersLoadFailed) {
+      toast.showError(t("editArchive.playersLoadFailed"));
+      return;
+    }
     if (!trimmedName || hasUnderscore) {
       toast.showError(t("createArchive.archiveNameError"));
       return;
@@ -367,6 +376,7 @@ export default function EditArchive() {
     name,
     navigate,
     players,
+    playersLoadFailed,
     t,
     toast,
     trimmedName,
@@ -432,7 +442,7 @@ export default function EditArchive() {
     [t],
   );
 
-  const canSave = Boolean(trimmedName) && !hasUnderscore && !activeConflict && isDirty;
+  const canSave = Boolean(trimmedName) && !hasUnderscore && !activeConflict && isDirty && !playersLoadFailed;
 
   if (loading) {
     return (
@@ -658,6 +668,11 @@ export default function EditArchive() {
 
           {tab === "players" && (
             <section className="rounded-surface bg-surface p-4 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
+              {playersLoadFailed && (
+                <p className="mb-3 rounded-control bg-danger-soft px-3 py-2 text-xs leading-4 text-danger">
+                  {t("editArchive.playersLoadFailed")}
+                </p>
+              )}
               <div style={{ height: LOADOUT_BOARD_HEIGHT }}>
                 <LoadoutBoard players={boardPlayers} onChange={handleBoardChange} className="h-full" />
               </div>

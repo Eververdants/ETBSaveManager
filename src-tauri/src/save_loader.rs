@@ -312,6 +312,7 @@ fn load_all_saves_sync() -> AppResult<Vec<SaveFileInfo>> {
     // same file), and an exact-match miss would list the archive as hidden.
     let visible_saves: Arc<HashSet<String>> =
         Arc::new(visible_set.iter().map(|s| s.to_lowercase()).collect());
+    let display_names = lowercase_display_names(display_names);
     let path_count = paths.len();
 
     // Use rayon to process all save files in parallel
@@ -373,6 +374,7 @@ fn load_save_metadata_sync() -> AppResult<Vec<SaveFileMeta>> {
     // same file), and an exact-match miss would list the archive as hidden.
     let visible_lookup: std::collections::HashSet<String> =
         visible_set.iter().map(|s| s.to_lowercase()).collect();
+    let display_names = lowercase_display_names(display_names);
 
     let results: Vec<SaveFileMeta> = paths
         .into_par_iter()
@@ -388,7 +390,7 @@ fn load_save_metadata_sync() -> AppResult<Vec<SaveFileMeta>> {
                 &path,
                 date,
                 is_visible,
-                display_names.get(archive_name).cloned(),
+                display_names.get(&archive_name.to_lowercase()).cloned(),
             )
             .ok()
         })
@@ -450,6 +452,7 @@ fn load_save_metadata_page_sync(
     // same file), and an exact-match miss would list the archive as hidden.
     let visible_lookup: std::collections::HashSet<String> =
         visible_set.iter().map(|s| s.to_lowercase()).collect();
+    let display_names = lowercase_display_names(display_names);
     let total = paths.len() as u32;
 
     // Clamp to valid range
@@ -472,7 +475,7 @@ fn load_save_metadata_page_sync(
             path,
             date,
             is_visible,
-            display_names.get(archive_name).cloned(),
+            display_names.get(&archive_name.to_lowercase()).cloned(),
         ) {
             results.push(meta);
         }
@@ -641,6 +644,17 @@ fn load_save_details_batch_sync(paths: Vec<String>) -> AppResult<Vec<SaveFileDet
     Ok(results)
 }
 
+/// Case-insensitive lookup table for display names, matching the
+/// case-insensitive visibility lookup (see `load_all_saves_sync`).
+fn lowercase_display_names(
+    names: std::collections::HashMap<String, String>,
+) -> std::collections::HashMap<String, String> {
+    names
+        .into_iter()
+        .map(|(key, value)| (key.to_lowercase(), value))
+        .collect()
+}
+
 /// Process a single save file (optimized version)
 #[inline]
 fn process_save_file(
@@ -653,7 +667,7 @@ fn process_save_file(
     let archive_name = extract_archive_name(file_name);
     let date = cli_handlers::get_modified_date(path).unwrap_or_default();
     let is_visible = visible_saves.contains(&archive_name.to_lowercase());
-    let display_name = display_names.and_then(|m| m.get(archive_name).cloned());
+    let display_name = display_names.and_then(|m| m.get(&archive_name.to_lowercase()).cloned());
 
     // Skip parsing .sav if not visible (performance optimization)
     if !is_visible {

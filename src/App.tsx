@@ -66,9 +66,17 @@ export default function App() {
 
   // Expose dev helpers
   useEffect(() => {
-    if (!developerModeEnabled) return;
+    if (!developerModeEnabled) {
+      Reflect.deleteProperty(window, "__toggleSidebar");
+      Reflect.deleteProperty(window, "__toggleTitleBar");
+      return;
+    }
     window.__toggleSidebar = () => useAppStore.getState().toggleSidebar();
     window.__toggleTitleBar = () => useAppStore.getState().toggleTitleBar();
+    return () => {
+      Reflect.deleteProperty(window, "__toggleSidebar");
+      Reflect.deleteProperty(window, "__toggleTitleBar");
+    };
   }, [developerModeEnabled]);
 
   // Route operation + scroll reset

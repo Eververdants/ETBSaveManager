@@ -1,0 +1,73 @@
+{
+  "title": "新建存檔",
+  "mode": {
+    "single": "單一建立",
+    "batch": "批次建立"
+  },
+  "route": {
+    "all": "全部"
+  },
+  "searchLevel": "搜尋層級…",
+  "selectAll": "全選",
+  "clearSelection": "清空",
+  "selectedCount": "已選 {count}",
+  "emptyLevels": "沒有相符的層級",
+  "preview": {
+    "unnamed": "未命名存檔",
+    "emptyLevel": "選擇層級",
+    "archives": "{count} 個存檔"
+  },
+  "name": {
+    "label": "名稱",
+    "placeholder": "輸入存檔名稱",
+    "reset": "恢復預設名稱",
+    "invalidUnderscore": "名稱不能包含底線",
+    "invalidChars": "僅支援中英文、數字、空格、連字號和括號",
+    "tooLong": "名稱過長（最多 {max} 字元）",
+    "unavailable": "該名稱已存在",
+    "useSuggestion": "改用 “{suggestion}”"
+  },
+  "difficulty": "難度",
+  "nightmareHint": "噩夢難度需安裝 NSU 模組後遊戲才會識別。",
+  "players": {
+    "label": "玩家與背包",
+    "empty": "可選",
+    "count": "{count} 人",
+    "title": "玩家與背包",
+    "steamPlaceholder": "Steam ID / 離線 ID",
+    "add": "新增玩家",
+    "remove": "移除玩家",
+    "offlineTag": "離線",
+    "errorRequired": "請輸入 Steam ID",
+    "errorFormat": "17 位數字，或離線格式 xxxxx-xxxxxxxxxxxxxxx",
+    "errorDuplicate": "該玩家已新增",
+    "sanity": "理智",
+    "emptyPlayers": "新增玩家以設定背包",
+    "clearSlot": "清空槽位",
+    "clearAll": "清空背包"
+  },
+  "batch": {
+    "copies": "每關份數",
+    "decrease": "減少份數",
+    "increase": "增加份數",
+    "prefix": "名稱前綴",
+    "prefixPlaceholder": "預設按關卡命名"
+  },
+  "action": {
+    "create": "建立存檔",
+    "createBatch": "建立 {count} 個存檔",
+    "creating": "建立中…",
+    "cancel": "取消",
+    "reset": "重設"
+  },
+  "done": {
+    "title": "已建立",
+    "batchTitle": "批次建立完成",
+    "successCount": "成功 {count}",
+    "failedCount": "失敗 {count}",
+    "edit": "編輯存檔",
+    "viewHome": "查看存檔",
+    "another": "再建一個",
+    "dismiss": "完成"
+  }
+}

@@ -158,7 +158,9 @@ export const useArchiveStore = create<ArchiveState>((set, get) => ({
         notify.error(`${t("archiveCard.loadFailed", "Failed to load archives")}: ${msg}`);
       }
     } finally {
-      if (!silent && gen === loadGeneration) {
+      // The latest load always settles `loading`, even when it is a silent
+      // refresh that superseded a non-silent one (which set loading=true).
+      if (gen === loadGeneration) {
         setTimeout(() => {
           if (gen === loadGeneration) set({ loading: false });
         }, 200);

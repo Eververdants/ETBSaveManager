@@ -44,7 +44,8 @@
     "sanity": "理智",
     "emptyPlayers": "新增玩家以設定背包",
     "clearSlot": "清空槽位",
-    "clearAll": "清空背包"
+    "clearAll": "清空背包",
+    "catalog": "物品庫"
   },
   "batch": {
     "copies": "每關份數",

@@ -44,7 +44,8 @@
     "sanity": "Sanity",
     "emptyPlayers": "Add a player to edit their loadout",
     "clearSlot": "Clear slot",
-    "clearAll": "Clear all"
+    "clearAll": "Clear all",
+    "catalog": "Items"
   },
   "batch": {
     "copies": "Copies per level",

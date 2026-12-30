@@ -699,6 +699,10 @@ pub async fn nexus_catalog(app: AppHandle, force: bool) -> AppResult<NexusCatalo
         }
         Err(err) => {
             count_request(&mut cache, 1);
+            // A cache born from `CacheFile::default()` carries version 0; writing
+            // that back would make the next read_cache discard it, losing both
+            // the request count and the refresh cooldown.
+            cache.version = CACHE_VERSION;
             let _ = write_cache(&app, &cache);
             if !cache.mods.is_empty() {
                 // Keep serving the previous catalog instead of an error page.
@@ -1107,7 +1111,7 @@ pub async fn nexus_mod_detail(app: AppHandle, mod_id: i64) -> AppResult<NexusMod
         return Ok(cached);
     }
 
-    let mut cache = read_cache(&app)?;
+    let cache = read_cache(&app)?;
     if let Some(remaining) = cache.quota.as_ref().and_then(|quota| quota.daily_remaining) {
         if remaining <= DAILY_SAFETY_FLOOR {
             return Err(AppError::Validation("nexus-quota-low".into()));
@@ -1120,6 +1124,16 @@ pub async fn nexus_mod_detail(app: AppHandle, mod_id: i64) -> AppResult<NexusMod
     if let Some(mut cached) = read_detail_cache(&path, now_ts()) {
         cached.cached = true;
         return Ok(cached);
+    }
+
+    // Re-read the shared cache under the lock so counters updated by a
+    // concurrent catalog/detail fetch are not overwritten with a stale copy.
+    let mut cache = read_cache(&app)?;
+    cache.version = CACHE_VERSION;
+    if let Some(remaining) = cache.quota.as_ref().and_then(|quota| quota.daily_remaining) {
+        if remaining <= DAILY_SAFETY_FLOOR {
+            return Err(AppError::Validation("nexus-quota-low".into()));
+        }
     }
 
     let fetched = tauri::async_runtime::spawn_blocking({

@@ -177,7 +177,11 @@ impl DownloadManager {
     }
 
     fn active(&self) -> Option<WebviewContext> {
-        self.inner.active.lock().ok().and_then(|guard| guard.clone())
+        self.inner
+            .active
+            .lock()
+            .ok()
+            .and_then(|guard| guard.clone())
     }
 }
 
@@ -187,7 +191,10 @@ pub async fn nexus_downloads_dir() -> AppResult<String> {
 }
 
 #[tauri::command]
-pub async fn nexus_cancel_download(manager: State<'_, DownloadManager>, id: String) -> AppResult<()> {
+pub async fn nexus_cancel_download(
+    manager: State<'_, DownloadManager>,
+    id: String,
+) -> AppResult<()> {
     manager.cancel(&id);
     Ok(())
 }
@@ -364,6 +371,7 @@ fn sync_embed_position(app: &AppHandle) {
 }
 
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 pub async fn nexus_embed_open(
     app: AppHandle,
     window: Window,
@@ -392,6 +400,7 @@ pub async fn nexus_embed_open(
         .map_err(|_| AppError::General("nexus-embed: cancelled".into()))?
 }
 
+#[allow(clippy::too_many_arguments)]
 fn embed_open_inner(
     app: &AppHandle,
     window: &Window,
@@ -485,7 +494,7 @@ fn embed_open_inner(
         builder = builder.additional_browser_args(&args);
     }
     diag(
-        &app,
+        app,
         format!(
             "embed open: url={} rect=({x},{y},{width},{height})",
             redact_url(
@@ -502,7 +511,7 @@ fn embed_open_inner(
     sync_embed_position(app);
     let _ = overlay.show();
     diag(
-        &app,
+        app,
         format!(
             "embed overlay created url={:?} visible={:?}",
             overlay.url().map(|url| url.to_string()),
@@ -624,7 +633,7 @@ fn handle_download_event(
             };
             let file_name = url
                 .path_segments()
-                .and_then(|segments| segments.last())
+                .and_then(|mut segments| segments.next_back())
                 .filter(|name| !name.is_empty())
                 .unwrap_or("nexus-download.bin");
             let folder = safe_component(&context.mod_name, "Nexus Mods");
@@ -714,7 +723,11 @@ fn handle_download_event(
                             .unwrap_or_default(),
                         received: size,
                         total: size,
-                        state: if success { "completed".into() } else { "failed".into() },
+                        state: if success {
+                            "completed".into()
+                        } else {
+                            "failed".into()
+                        },
                         path: Some(job.path.to_string_lossy().to_string()),
                         error: (!success).then(|| "nexus-download-interrupted".to_string()),
                     },
@@ -782,7 +795,10 @@ fn spawn_webview_progress(app: AppHandle, inner: Arc<DownloadInner>, id: String,
                 // WebView2 can sit on an interrupted transfer without reporting
                 // a finished state; stop waiting and let the UI offer a retry.
                 if let Some(job) = inner.take_webview(&id) {
-                    diag(&app, format!("webview download stalled: {}", job.path.display()));
+                    diag(
+                        &app,
+                        format!("webview download stalled: {}", job.path.display()),
+                    );
                     let _ = tokio::fs::remove_file(&job.path).await;
                     emit_update(
                         &app,
@@ -868,7 +884,8 @@ struct NxmLink {
 }
 
 fn parse_nxm(link: &str) -> AppResult<NxmLink> {
-    let url = Url::parse(link).map_err(|_| AppError::Validation("nexus-download-bad-nxm".into()))?;
+    let url =
+        Url::parse(link).map_err(|_| AppError::Validation("nexus-download-bad-nxm".into()))?;
     if url.scheme() != "nxm" {
         return Err(AppError::Validation("nexus-download-bad-nxm".into()));
     }
@@ -915,7 +932,8 @@ async fn run_api_download(
     id: &str,
     request: NexusDownloadRequest,
 ) -> AppResult<()> {
-    let api_key = nexus::read_key(app)?.ok_or_else(|| AppError::Validation("nexus-invalid-key".into()))?;
+    let api_key =
+        nexus::read_key(app)?.ok_or_else(|| AppError::Validation("nexus-invalid-key".into()))?;
     diag(
         app,
         format!(
@@ -1069,7 +1087,9 @@ async fn run_api_download(
         }
     }
 
-    file.flush().await.map_err(|err| AppError::Io(err.to_string()))?;
+    file.flush()
+        .await
+        .map_err(|err| AppError::Io(err.to_string()))?;
     drop(file);
 
     emit_update(
@@ -1133,7 +1153,8 @@ async fn fetch_download_link(
     key: Option<&str>,
     expires: Option<i64>,
 ) -> AppResult<String> {
-    let mut url = format!("{API_BASE}/games/{GAME_DOMAIN}/mods/{mod_id}/files/{file_id}/download_link.json");
+    let mut url =
+        format!("{API_BASE}/games/{GAME_DOMAIN}/mods/{mod_id}/files/{file_id}/download_link.json");
     if let Some(key) = key {
         url.push_str("?key=");
         url.push_str(&urlencode(key));
@@ -1238,7 +1259,10 @@ fn unique_path(dir: PathBuf, name: &str) -> PathBuf {
             return candidate;
         }
     }
-    dir.join(format!("{stem}-{}{extension}", chrono::Utc::now().timestamp()))
+    dir.join(format!(
+        "{stem}-{}{extension}",
+        chrono::Utc::now().timestamp()
+    ))
 }
 
 fn filename_from_headers(headers: &reqwest::header::HeaderMap) -> Option<String> {
@@ -1305,7 +1329,10 @@ mod tests {
     fn sanitizes_windows_unsafe_names() {
         assert_eq!(safe_component("a:b*c?.zip", "fallback"), "a_b_c_.zip");
         assert_eq!(safe_component("  ... ", "fallback"), "fallback");
-        assert_eq!(safe_component("normal name.zip", "fallback"), "normal name.zip");
+        assert_eq!(
+            safe_component("normal name.zip", "fallback"),
+            "normal name.zip"
+        );
     }
 
     #[test]
@@ -1313,7 +1340,9 @@ mod tests {
         let mut headers = reqwest::header::HeaderMap::new();
         headers.insert(
             reqwest::header::CONTENT_DISPOSITION,
-            "attachment; filename=\"Interpose-7-13-1.7.4.zip\"".parse().unwrap(),
+            "attachment; filename=\"Interpose-7-13-1.7.4.zip\""
+                .parse()
+                .unwrap(),
         );
         assert_eq!(
             filename_from_headers(&headers).as_deref(),

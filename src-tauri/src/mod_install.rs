@@ -909,7 +909,7 @@ fn classify(scan: &ArchiveScan, req: &InstallRequest) -> Classification {
             .iter()
             .map(|target| (*target, *scores.get(target).unwrap_or(&0)))
             .collect();
-        ranked.sort_by(|a, b| b.1.cmp(&a.1));
+        ranked.sort_by_key(|entry| std::cmp::Reverse(entry.1));
         let max_score = ranked[0].1;
         let second = ranked.get(1).map(|(_, score)| *score).unwrap_or(0);
         let top = ranked[0].0;
@@ -1435,19 +1435,18 @@ fn lua_mod_names(files: &[ResolvedFile]) -> Vec<String> {
         let Some((folder, rest)) = low.split_once('/') else {
             continue;
         };
-        if rest == "scripts/main.lua" || rest == "main.lua" || rest.starts_with("scripts/") {
-            if !names
+        if (rest == "scripts/main.lua" || rest == "main.lua" || rest.starts_with("scripts/"))
+            && !names
                 .iter()
                 .any(|name: &String| name.eq_ignore_ascii_case(folder))
-            {
-                // Preserve the original casing from the destination path.
-                let original = file
-                    .dest
-                    .split_once('/')
-                    .map(|(part, _)| part.to_string())
-                    .unwrap_or_else(|| folder.to_string());
-                names.push(original);
-            }
+        {
+            // Preserve the original casing from the destination path.
+            let original = file
+                .dest
+                .split_once('/')
+                .map(|(part, _)| part.to_string())
+                .unwrap_or_else(|| folder.to_string());
+            names.push(original);
         }
     }
     names
@@ -2028,6 +2027,7 @@ fn ensure_target_inside_allowed(game_root: &str, target_root: &Path) -> AppResul
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn apply_with_staging(
     manifest_dir: &Path,
     backup_base: &Path,

@@ -256,8 +256,8 @@ fn write_key(app: &AppHandle, key: &str) -> AppResult<()> {
         api_key: key.to_string(),
         saved_at: now_ts(),
     };
-    let json = serde_json::to_string_pretty(&payload)
-        .map_err(|e| AppError::Parse(e.to_string()))?;
+    let json =
+        serde_json::to_string_pretty(&payload).map_err(|e| AppError::Parse(e.to_string()))?;
     fs::write(data_dir(app)?.join(KEY_FILE), json).map_err(|e| AppError::Io(e.to_string()))
 }
 
@@ -419,11 +419,7 @@ fn fetch_catalog(api_key: &str) -> Result<FetchOutcome, AppError> {
             if node.adult_content {
                 continue;
             }
-            let updated_ts = node
-                .updated_at
-                .as_deref()
-                .map(parse_ts)
-                .unwrap_or_default();
+            let updated_ts = node.updated_at.as_deref().map(parse_ts).unwrap_or_default();
             collected.push(NexusMod {
                 mod_id: node.mod_id,
                 name: node.name,
@@ -452,7 +448,7 @@ fn fetch_catalog(api_key: &str) -> Result<FetchOutcome, AppError> {
         offset += page_len;
     }
 
-    collected.sort_by(|a, b| b.downloads.cmp(&a.downloads));
+    collected.sort_by_key(|m| std::cmp::Reverse(m.downloads));
 
     Ok(FetchOutcome {
         total: collected.len(),
@@ -963,7 +959,10 @@ query Detail {{
 }
 
 /// Resolve (and memoize) the numeric game id. Returns the number of requests spent.
-fn resolve_game_id(http: &reqwest::blocking::Client, api_key: &str) -> Result<(i64, i64), AppError> {
+fn resolve_game_id(
+    http: &reqwest::blocking::Client,
+    api_key: &str,
+) -> Result<(i64, i64), AppError> {
     if let Ok(guard) = GAME_ID.lock() {
         if let Some(id) = *guard {
             return Ok((id, 0));
@@ -1034,11 +1033,7 @@ fn fetch_detail(api_key: &str, mod_id: i64) -> Result<(NexusModDetail, i64), App
         .detail
         .ok_or_else(|| AppError::General("nexus-api: mod not found".into()))?;
 
-    let updated_ts = raw
-        .updated_at
-        .as_deref()
-        .map(parse_ts)
-        .unwrap_or_default();
+    let updated_ts = raw.updated_at.as_deref().map(parse_ts).unwrap_or_default();
 
     let requirements = raw
         .requirements
@@ -1070,7 +1065,7 @@ fn fetch_detail(api_key: &str, mod_id: i64) -> Result<(NexusModDetail, i64), App
         })
         .collect::<Vec<_>>();
     // Newest first: the main file of an actively maintained mod should be on top.
-    files.sort_by(|a, b| b.uploaded_ts.cmp(&a.uploaded_ts));
+    files.sort_by_key(|f| std::cmp::Reverse(f.uploaded_ts));
 
     let detail = NexusModDetail {
         mod_id: raw.mod_id,
@@ -1091,7 +1086,10 @@ fn fetch_detail(api_key: &str, mod_id: i64) -> Result<(NexusModDetail, i64), App
         tags: raw.tags.into_iter().map(|tag| tag.name).collect(),
         requirements,
         files,
-        page_url: format!("https://www.nexusmods.com/{}/mods/{}", GAME_DOMAIN, raw.mod_id),
+        page_url: format!(
+            "https://www.nexusmods.com/{}/mods/{}",
+            GAME_DOMAIN, raw.mod_id
+        ),
         direct_download: raw.direct_download,
         cached: false,
     };
@@ -1101,8 +1099,7 @@ fn fetch_detail(api_key: &str, mod_id: i64) -> Result<(NexusModDetail, i64), App
 
 #[tauri::command]
 pub async fn nexus_mod_detail(app: AppHandle, mod_id: i64) -> AppResult<NexusModDetail> {
-    let key = read_key(&app)?
-        .ok_or_else(|| AppError::Validation("nexus-invalid-key".into()))?;
+    let key = read_key(&app)?.ok_or_else(|| AppError::Validation("nexus-invalid-key".into()))?;
     let path = detail_path(&app, mod_id)?;
     let now = now_ts();
 
@@ -1188,7 +1185,12 @@ mod tests {
 
     const NOW: i64 = 1_000_000;
 
-    fn state(has_mods: bool, fetched_ago: i64, attempted_ago: i64, remaining: Option<i64>) -> CacheState {
+    fn state(
+        has_mods: bool,
+        fetched_ago: i64,
+        attempted_ago: i64,
+        remaining: Option<i64>,
+    ) -> CacheState {
         CacheState {
             has_mods,
             fetched_at: NOW - fetched_ago,
@@ -1223,7 +1225,10 @@ mod tests {
 
     #[test]
     fn retry_after_an_empty_first_fetch_is_allowed() {
-        assert_eq!(decide_fetch(true, state(false, 0, 1, None), NOW), FetchDecision::Fetch);
+        assert_eq!(
+            decide_fetch(true, state(false, 0, 1, None), NOW),
+            FetchDecision::Fetch
+        );
     }
 
     #[test]

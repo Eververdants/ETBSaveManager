@@ -148,6 +148,10 @@ export function updatePlayerInventory(
   });
 }
 
+export function clearPlayerInventory(players: readonly PlayerDraft[], id: string): PlayerDraft[] {
+  return players.map((p) => (p.id === id ? { ...p, inventory: createEmptyInventory() } : p));
+}
+
 export function updatePlayerSanity(players: readonly PlayerDraft[], id: string, sanity: number): PlayerDraft[] {
   const clamped = Math.max(0, Math.min(100, Math.round(sanity)));
   return players.map((p) => (p.id === id ? { ...p, sanity: clamped } : p));

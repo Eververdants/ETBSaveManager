@@ -5,6 +5,7 @@ import {
   buildBatchCreateOptions,
   buildBatchTargets,
   buildSingleCreateOptions,
+  clearPlayerInventory,
   createEmptyBatchDraft,
   createEmptySingleDraft,
   deselectVisibleLevels,
@@ -68,6 +69,7 @@ describe("creation domain — steam id & player drafts", () => {
     const withSanity = updatePlayerSanity(first.players, "p1", 140);
     expect(withSanity[0].sanity).toBe(100);
     expect(updatePlayerSanity(first.players, "p1", -4)[0].sanity).toBe(0);
+    expect(clearPlayerInventory(withItem, "p1")[0].inventory.every((x) => x === null)).toBe(true);
   });
 });
 

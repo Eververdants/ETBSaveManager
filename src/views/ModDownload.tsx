@@ -2,15 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { invoke } from "@tauri-apps/api/core";
 import { openPath } from "@tauri-apps/plugin-opener";
-import {
-  ArrowLeft,
-  CircleAlert,
-  CircleCheck,
-  Download,
-  LoaderCircle,
-  Package,
-  RefreshCw,
-} from "lucide-react";
+import { ArrowLeft, CircleAlert, CircleCheck, Download, LoaderCircle, Package, RefreshCw } from "lucide-react";
 import { useI18n } from "@/i18n/loader";
 import notify from "@/services/notificationService";
 import { nexusDownloads, nexusService, resolveNexusError } from "@/services/nexusService";
@@ -30,6 +22,9 @@ interface DownloadState {
 
 const FOCUS_RING =
   "focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+
+const ELEVATED_CARD_BG = "color-mix(in srgb, var(--bg-elevated) 88%, white)";
+const OK_CONTRAST = "color-mix(in srgb, var(--color-success) 36%, var(--text-primary) 64%)";
 
 const ICON_BUTTON_CLASS = cn(
   "flex h-10 w-10 shrink-0 items-center justify-center rounded-control text-fg-secondary transition-colors duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-fg/[0.06] hover:text-fg",
@@ -336,7 +331,7 @@ export default function ModDownload() {
           <Icon icon={ArrowLeft} className="h-4 w-4" />
         </SpringPressButton>
 
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-primary/10 text-primary">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-fg/[0.06] text-fg">
           <Icon icon={Package} className="h-5 w-5" />
         </span>
 
@@ -382,7 +377,7 @@ export default function ModDownload() {
         >
           {(loading || !url) && !error && (
             <div className="flex h-full flex-col items-center justify-center gap-3 text-fg-tertiary">
-              <span className="flex h-12 w-12 items-center justify-center rounded-surface bg-primary/10 text-primary">
+              <span className="flex h-12 w-12 items-center justify-center rounded-surface bg-fg/[0.06] text-fg-secondary">
                 <Icon icon={LoaderCircle} className="h-5 w-5" spin />
               </span>
               <p className="text-xs">{t("mods.nexus.download.loadingPage")}</p>
@@ -449,7 +444,8 @@ function DownloadMask({ job, onRetry }: { job: DownloadItem; onRetry: () => void
       />
       <div
         ref={cardRef}
-        className="relative flex w-full max-w-[360px] flex-col items-center rounded-sheet bg-elevated p-6 text-center shadow-media"
+        style={{ backgroundColor: ELEVATED_CARD_BG }}
+        className="relative flex w-full max-w-[360px] flex-col items-center rounded-sheet p-6 text-center shadow-media"
       >
         <div className="relative flex h-28 w-28 items-center justify-center">
           <svg viewBox="0 0 104 104" className="h-28 w-28 -rotate-90" aria-hidden="true">
@@ -463,17 +459,15 @@ function DownloadMask({ job, onRetry }: { job: DownloadItem; onRetry: () => void
               strokeLinecap="round"
               strokeDasharray={circumference}
               strokeDashoffset={dashOffset}
-              className={cn(
-                "transition-[stroke-dashoffset,stroke] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]",
-                completed ? "stroke-ok" : failed ? "stroke-danger" : "stroke-primary",
-              )}
+              style={{
+                stroke: failed ? "var(--color-danger)" : completed ? OK_CONTRAST : "var(--text-primary)",
+              }}
+              className="transition-[stroke-dashoffset,stroke] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]"
             />
           </svg>
           <span
-            className={cn(
-              "absolute inset-0 flex items-center justify-center",
-              completed ? "text-ok" : failed ? "text-danger" : "text-primary",
-            )}
+            style={completed ? { color: OK_CONTRAST } : undefined}
+            className={cn("absolute inset-0 flex items-center justify-center", failed ? "text-danger" : "text-fg")}
           >
             {completed ? (
               <Icon icon={CircleCheck} className="h-8 w-8" />
@@ -513,7 +507,7 @@ function DownloadMask({ job, onRetry }: { job: DownloadItem; onRetry: () => void
             <SpringPressButton
               onClick={onRetry}
               className={cn(
-                "mt-4 inline-flex h-10 w-full items-center justify-center gap-2 rounded-control bg-primary px-4 text-xs font-medium text-white transition-colors duration-200 hover:bg-primary-hover",
+                "mt-4 inline-flex h-10 w-full items-center justify-center gap-2 rounded-control bg-fg px-4 text-xs font-medium text-canvas transition-opacity duration-200 hover:opacity-90",
                 FOCUS_RING,
               )}
             >

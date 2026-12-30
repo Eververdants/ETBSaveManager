@@ -26,11 +26,16 @@ interface DownloadGuideRailProps {
 }
 
 const ICON_TONE: Record<GuideTone, string> = {
-  done: "bg-ok-soft text-ok",
-  active: "bg-primary text-white shadow-card",
-  pending: "bg-fg/[0.06] text-fg-tertiary",
+  done: "bg-ok-soft",
+  active: "bg-fg/[0.08] text-fg",
+  pending: "bg-surface-2 text-fg-tertiary",
   error: "bg-danger-soft text-danger",
 };
+
+// Pastel status tokens in some themes need mixing toward text-primary to stay legible.
+const OK_FG = "color-mix(in srgb, var(--color-success) 36%, var(--text-primary) 64%)";
+const WARN_FG = "color-mix(in srgb, var(--color-warning) 30%, var(--text-primary) 70%)";
+const ELEVATED_BG = "color-mix(in srgb, var(--bg-elevated) 88%, white)";
 
 function shortPath(path: string): string {
   return path.split(/[\\/]/).filter(Boolean).slice(-2).join("\\");
@@ -188,8 +193,8 @@ export default function DownloadGuideRail({
         <span
           ref={thumbRef}
           aria-hidden="true"
-          style={{ width: 0, transform: "translate3d(0, 0, 0)" }}
-          className="pointer-events-none absolute top-0 left-0 h-10 rounded-control bg-elevated shadow-card"
+          style={{ width: 0, transform: "translate3d(0, 0, 0)", backgroundColor: ELEVATED_BG }}
+          className="pointer-events-none absolute top-0 left-0 h-10 rounded-control shadow-card"
         />
 
         <div
@@ -204,13 +209,16 @@ export default function DownloadGuideRail({
           <FlowIcon icon={ShieldCheck} tone={tones[0]} />
           <span className="truncate text-xs font-medium text-fg">{t("mods.nexus.download.stepLoginTitle")}</span>
           <span
+            style={
+              loggedIn === true
+                ? { color: OK_FG, backgroundColor: "var(--color-success-bg)" }
+                : loggedIn === false
+                  ? { color: WARN_FG, backgroundColor: "var(--color-warning-bg)" }
+                  : undefined
+            }
             className={cn(
               "ml-auto shrink-0 rounded-pill px-2 py-1 text-[11px] leading-3 font-medium transition-colors duration-200",
-              loggedIn === true
-                ? "bg-ok-soft text-ok"
-                : loggedIn === false
-                  ? "bg-warn-soft text-warn"
-                  : "bg-fg/[0.06] text-fg-tertiary",
+              loggedIn === null && "bg-fg/[0.06] text-fg-tertiary",
             )}
           >
             {loginLabel}
@@ -230,7 +238,7 @@ export default function DownloadGuideRail({
           <span
             aria-hidden={tones[1] !== "active"}
             className={cn(
-              "ml-auto shrink-0 rounded-pill bg-primary/10 px-2 py-1 text-[11px] leading-3 font-medium text-primary transition-opacity duration-200",
+              "ml-auto shrink-0 rounded-pill bg-fg/[0.06] px-2 py-1 text-[11px] leading-3 font-medium text-fg transition-opacity duration-200",
               tones[1] === "active" ? "opacity-100" : "opacity-0",
             )}
           >
@@ -255,7 +263,7 @@ export default function DownloadGuideRail({
         >
           <FlowIcon icon={FolderDown} tone={tones[2]} />
           <span className="shrink-0 text-xs font-medium text-fg">{t("mods.nexus.download.stepSaveTitle")}</span>
-          <span className="ml-auto flex min-w-0 items-center gap-1 text-fg-tertiary transition-colors duration-200 group-hover:text-primary">
+          <span className="ml-auto flex min-w-0 items-center gap-1 text-fg-tertiary transition-colors duration-200 group-hover:text-fg">
             <span className="truncate text-xs">{savePath}</span>
             <Icon icon={FolderOpen} className="h-3.5 w-3.5 shrink-0" />
           </span>
@@ -268,6 +276,7 @@ export default function DownloadGuideRail({
 function FlowIcon({ icon, tone }: { icon: LucideIcon; tone: GuideTone }) {
   return (
     <span
+      style={tone === "done" ? { color: OK_FG } : undefined}
       className={cn(
         "flex h-8 w-8 shrink-0 items-center justify-center rounded-control transition-colors duration-200",
         ICON_TONE[tone],

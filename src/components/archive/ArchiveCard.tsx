@@ -64,7 +64,10 @@ function Highlighted({ text, query, onDark = false }: { text: string; query: str
 
 function compactDate(value: string, locale: string, todayLabel: string, yesterdayLabel: string): string {
   if (!value) return "";
-  const d = new Date(value);
+  // Backend dates are bare "YYYY-MM-DD": `new Date(value)` would parse them as
+  // UTC midnight, which lands on the previous local day west of Greenwich.
+  const dateOnly = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(value.trim());
+  const d = dateOnly ? new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3])) : new Date(value);
   if (Number.isNaN(d.getTime())) return "";
   const now = new Date();
   const midnight = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();

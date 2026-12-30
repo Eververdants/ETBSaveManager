@@ -1,22 +1,18 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { invoke } from "@tauri-apps/api/core";
 import {
   ArrowLeft,
-  Brain,
   CircleAlert,
   Cog,
   DoorOpen,
   LoaderCircle,
   LockOpen,
   Map as MapIcon,
-  Plus,
   RotateCcw,
   ShieldCheck,
   TriangleAlert,
-  UserRound,
   Users,
-  X,
   type LucideIcon,
 } from "lucide-react";
 import { useI18n } from "@/i18n/loader";
@@ -24,6 +20,7 @@ import { useToast } from "@/hooks/useToast";
 import { useArchiveStore } from "@/stores/archiveStore";
 import { tauriArchiveAdapter } from "@/adapters/tauri/archiveAdapter";
 import { detectDuplicateNameError } from "@/domain/archive/nameConflict";
+import type { PlayerDraft } from "@/domain/archive/creation";
 import { formatDifficulty } from "@/utils/archiveCreationUtils";
 import { stripSteamIdSuffix } from "@/utils/steamIdUtils";
 import {
@@ -31,10 +28,8 @@ import {
   clampSanity,
   createDraftSnapshot,
   DIFFICULTY_KEYS,
-  nextActivePlayerIndex,
   normalizeDifficulty,
   normalizeInventory,
-  validateSteamIdInput,
   type DifficultyKey,
   type EditDraftFields,
   type EditablePlayer,
@@ -46,8 +41,7 @@ import ConfirmModal from "@/components/ui/ConfirmModal";
 import LevelPicker from "@/components/archive/LevelPicker";
 import EditPreviewCard, { DIFFICULTY_DOT_CLASS } from "@/components/archive/EditPreviewCard";
 import SpringSegmentedControl, { type SpringSegmentedOption } from "@/components/ui/SpringSegmentedControl";
-import InventoryEditor from "@/components/feature/InventoryEditor";
-import "./editArchive.css";
+import LoadoutBoard, { LOADOUT_BOARD_HEIGHT } from "@/components/loadout/LoadoutBoard";
 
 type EditPlayer = EditablePlayer;
 type TabId = "basic" | "level" | "players";
@@ -113,10 +107,7 @@ export default function EditArchive() {
   const [currentLevel, setCurrentLevel] = useState("Level0");
   const [difficulty, setDifficulty] = useState<DifficultyKey>("normal");
   const [players, setPlayers] = useState<EditPlayer[]>([]);
-  const [activePlayer, setActivePlayer] = useState(0);
 
-  const [newSteamId, setNewSteamId] = useState("");
-  const [playerError, setPlayerError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [savingHub, setSavingHub] = useState(false);
 
@@ -128,8 +119,6 @@ export default function EditArchive() {
   const [checkingName, setCheckingName] = useState(false);
 
   const panelRef = useInterruptibleReveal(tab);
-  const currentPlayerKey = players[activePlayer]?.steamId ?? "none";
-  const playerPanelRef = useInterruptibleReveal(currentPlayerKey);
 
   const loadPlayers = useCallback(
     async (path: string): Promise<EditPlayer[]> => {
@@ -219,9 +208,6 @@ export default function EditArchive() {
         setCurrentLevel(initialLevel);
         setDifficulty(initialDifficulty);
         setPlayers(loadedPlayers);
-        setActivePlayer(0);
-        setNewSteamId("");
-        setPlayerError(null);
         setNameConflict(null);
         baselineDraftRef.current = cloneDraft(initialDraft);
         setBaselineSnapshot(createDraftSnapshot(initialDraft));
@@ -287,60 +273,30 @@ export default function EditArchive() {
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
   }, [isDirty]);
 
-  const addPlayer = useCallback(() => {
-    const validation = validateSteamIdInput(newSteamId);
-    if (!validation.valid) {
-      const messageKey =
-        validation.reason === "required"
-          ? "editArchive.steamIdRequired"
-          : validation.reason === "length"
-            ? "editArchive.steamIdLengthError"
-            : "editArchive.steamIdInvalid";
-      setPlayerError(t(messageKey));
-      return;
-    }
-    if (players.some((player) => player.steamId === validation.processedSteamId)) {
-      setPlayerError(t("editArchive.steamIdDuplicate", { steamId: validation.processedSteamId }));
-      return;
-    }
-    const next: EditPlayer = {
-      steamId: validation.processedSteamId,
-      inventory: Array(12).fill(null),
-      sanity: 100,
-      username: validation.isOfflinePlayer ? `${validation.processedSteamId}${t("common.localPlayerSuffix")}` : null,
-      isOfflinePlayer: validation.isOfflinePlayer,
-    };
-    setPlayers((prev) => [...prev, next]);
-    setActivePlayer(players.length);
-    setNewSteamId("");
-    setPlayerError(null);
-    toast.showSuccess(t("editArchive.playerAddedSuccess"));
-  }, [newSteamId, players, t, toast]);
-
-  const removePlayer = useCallback(
-    (index: number) => {
-      const nextLength = Math.max(0, players.length - 1);
-      setPlayers((prev) => prev.filter((_, itemIndex) => itemIndex !== index));
-      setActivePlayer((current) => nextActivePlayerIndex(current, index, nextLength));
-      setPlayerError(null);
-    },
-    [players.length],
+  const boardPlayers = useMemo<PlayerDraft[]>(
+    () =>
+      players.map((player) => ({
+        id: player.steamId,
+        steamId: player.steamId,
+        isOfflinePlayer: player.isOfflinePlayer,
+        username: player.username,
+        sanity: clampSanity(player.sanity),
+        inventory: normalizeInventory(player.inventory),
+        originalSteamId: player.originalSteamId,
+      })),
+    [players],
   );
 
-  const updateInventory = useCallback((playerIndex: number, slot: number, item: string | null) => {
-    setPlayers((prev) =>
-      prev.map((player, index) => {
-        if (index !== playerIndex) return player;
-        const nextInventory = normalizeInventory(player.inventory);
-        nextInventory[slot] = item;
-        return { ...player, inventory: nextInventory };
-      }),
-    );
-  }, []);
-
-  const updateSanity = useCallback((playerIndex: number, value: number) => {
-    setPlayers((prev) =>
-      prev.map((player, index) => (index === playerIndex ? { ...player, sanity: clampSanity(value) } : player)),
+  const handleBoardChange = useCallback((next: PlayerDraft[]) => {
+    setPlayers(
+      next.map((player) => ({
+        steamId: player.steamId,
+        originalSteamId: player.originalSteamId,
+        inventory: normalizeInventory(player.inventory),
+        sanity: clampSanity(player.sanity),
+        username: player.username,
+        isOfflinePlayer: player.isOfflinePlayer,
+      })),
     );
   }, []);
 
@@ -447,9 +403,6 @@ export default function EditArchive() {
     setCurrentLevel(restored.currentLevel);
     setDifficulty(normalizeDifficulty(restored.difficulty));
     setPlayers(restored.players);
-    setActivePlayer(0);
-    setNewSteamId("");
-    setPlayerError(null);
     setNameConflict(null);
   };
 
@@ -480,7 +433,6 @@ export default function EditArchive() {
   );
 
   const canSave = Boolean(trimmedName) && !hasUnderscore && !activeConflict && isDirty;
-  const currentPlayer = players[activePlayer];
 
   if (loading) {
     return (
@@ -705,200 +657,11 @@ export default function EditArchive() {
           )}
 
           {tab === "players" && (
-            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
-              <aside className="rounded-surface bg-surface p-4 shadow-[0_2px_12px_rgba(0,0,0,0.04)] lg:sticky lg:top-24">
-                <div className="flex flex-col gap-2">
-                  <div className="flex gap-2">
-                    <input
-                      value={newSteamId}
-                      onChange={(event) => {
-                        setNewSteamId(event.target.value);
-                        if (playerError) setPlayerError(null);
-                      }}
-                      onKeyDown={(event) => {
-                        if (event.key === "Enter") {
-                          event.preventDefault();
-                          addPlayer();
-                        }
-                      }}
-                      placeholder={t("editArchive.steamIdPlaceholder")}
-                      aria-label={t("editArchive.steamIdPlaceholder")}
-                      className="h-8 min-w-0 flex-1 rounded-control bg-surface-2/70 px-3 font-mono text-xs text-fg outline-none transition-[background-color,box-shadow] focus:bg-elevated focus:ring-2 focus:ring-primary/25 placeholder:font-sans placeholder:text-fg-tertiary"
-                    />
-                    <button
-                      type="button"
-                      onClick={addPlayer}
-                      title={t("editArchive.add")}
-                      aria-label={t("editArchive.add")}
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-primary text-white transition-colors hover:bg-primary-hover"
-                    >
-                      <Icon icon={Plus} className="h-4 w-4" />
-                    </button>
-                  </div>
-                  <p className="text-xs leading-4 text-fg-tertiary">{t("editArchive.steamIdFormatHint")}</p>
-                  {playerError && (
-                    <p role="alert" className="text-xs leading-4 text-danger">
-                      {playerError}
-                    </p>
-                  )}
-                </div>
-
-                <div className="mt-4 flex flex-col gap-1">
-                  {players.length === 0 ? (
-                    <div className="rounded-control bg-fg/[0.03] px-3 py-4 text-center text-xs leading-5 text-fg-tertiary">
-                      {t("editArchive.noPlayersHint")}
-                    </div>
-                  ) : (
-                    players.map((player, index) => {
-                      const selected = index === activePlayer;
-                      return (
-                        <div
-                          key={player.steamId}
-                          className={cn(
-                            "flex items-center gap-1 rounded-surface p-2 transition-colors duration-150",
-                            selected ? "bg-primary/[0.1]" : "hover:bg-fg/[0.04]",
-                          )}
-                        >
-                          <button
-                            type="button"
-                            aria-pressed={selected}
-                            onClick={() => setActivePlayer(index)}
-                            className="flex min-w-0 flex-1 items-center gap-2 rounded-control text-left outline-none"
-                          >
-                            <span
-                              className={cn(
-                                "flex h-8 w-8 shrink-0 items-center justify-center rounded-control",
-                                player.isOfflinePlayer ? "bg-warn-soft text-warn" : "bg-elevated text-fg-secondary",
-                              )}
-                            >
-                              <Icon icon={UserRound} className="h-4 w-4" />
-                            </span>
-                            <span className="min-w-0 flex-1">
-                              <span className="block truncate text-xs font-medium text-fg">
-                                {player.username || player.steamId}
-                              </span>
-                              <span className="mt-1 flex items-center gap-2">
-                                <span className="h-1 flex-1 overflow-hidden rounded-pill bg-fg/[0.1]">
-                                  <span
-                                    className={cn(
-                                      "block h-full rounded-pill",
-                                      player.sanity <= 25 ? "bg-danger" : "bg-primary",
-                                    )}
-                                    style={{ width: `${player.sanity}%` }}
-                                  />
-                                </span>
-                                <span className="text-[10px] tabular-nums text-fg-tertiary">{player.sanity}</span>
-                              </span>
-                            </span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => removePlayer(index)}
-                            aria-label={`${t("common.delete")} · ${player.username || player.steamId}`}
-                            title={t("common.delete")}
-                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control text-fg-tertiary transition-colors hover:bg-danger-soft hover:text-danger"
-                          >
-                            <Icon icon={X} className="h-4 w-4" />
-                          </button>
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
-              </aside>
-
-              <section className="rounded-surface bg-surface p-4 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
-                {currentPlayer ? (
-                  <div key={currentPlayer.steamId} ref={playerPanelRef} className="flex flex-col gap-4">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div className="min-w-0">
-                        <h2 className="truncate text-base font-semibold text-fg">
-                          {currentPlayer.username || currentPlayer.steamId}
-                        </h2>
-                        {currentPlayer.username && (
-                          <p className="mt-1 truncate font-mono text-xs text-fg-tertiary">{currentPlayer.steamId}</p>
-                        )}
-                      </div>
-                      {currentPlayer.isOfflinePlayer && (
-                        <span className="inline-flex h-6 items-center rounded-pill bg-warn-soft px-2 text-xs font-medium text-warn">
-                          {t("createArchive.offlinePlayer")}
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="flex flex-col gap-3 rounded-group bg-surface-2/50 p-3">
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="flex items-center gap-2 text-xs font-medium text-fg-secondary">
-                          <Icon icon={Brain} className="h-4 w-4 text-primary" />
-                          {t("editArchive.playerSanity")}
-                        </span>
-                        <div className="flex items-center gap-1">
-                          <input
-                            type="number"
-                            min={0}
-                            max={100}
-                            value={currentPlayer.sanity}
-                            aria-label={t("editArchive.playerSanity")}
-                            onChange={(event) => updateSanity(activePlayer, Number(event.target.value))}
-                            className="h-8 w-16 rounded-control bg-elevated px-2 text-center text-xs font-semibold tabular-nums text-fg outline-none focus:ring-2 focus:ring-primary/30 [appearance:textfield]"
-                          />
-                          <span className="text-xs text-fg-tertiary">%</span>
-                        </div>
-                      </div>
-
-                      <input
-                        type="range"
-                        min={0}
-                        max={100}
-                        value={currentPlayer.sanity}
-                        aria-label={t("editArchive.playerSanity")}
-                        onChange={(event) => updateSanity(activePlayer, Number(event.target.value))}
-                        style={{ "--sanity-progress": `${currentPlayer.sanity}%` } as CSSProperties}
-                        className="edit-sanity-range"
-                      />
-
-                      <div className="flex items-center justify-end gap-2">
-                        {[0, 50, 100].map((preset) => (
-                          <button
-                            key={preset}
-                            type="button"
-                            onClick={() => updateSanity(activePlayer, preset)}
-                            className={cn(
-                              "h-8 rounded-control px-3 text-xs font-medium tabular-nums transition-colors",
-                              currentPlayer.sanity === preset
-                                ? "bg-primary/12 text-primary"
-                                : "bg-elevated text-fg-secondary hover:text-fg",
-                            )}
-                          >
-                            {preset}%
-                          </button>
-                        ))}
-                      </div>
-
-                      {currentPlayer.sanity === 0 && (
-                        <p className="text-xs leading-4 text-warn">{t("editArchive.sanityZeroHint")}</p>
-                      )}
-                    </div>
-
-                    <div className="h-px bg-line" />
-
-                    <InventoryEditor
-                      label={t("editArchive.inventory")}
-                      playerName={currentPlayer.username || currentPlayer.steamId}
-                      inventory={currentPlayer.inventory}
-                      onChange={(slot, item) => updateInventory(activePlayer, slot, item)}
-                    />
-                  </div>
-                ) : (
-                  <div className="flex min-h-64 flex-col items-center justify-center gap-3 text-center text-sm text-fg-tertiary">
-                    <span className="flex h-12 w-12 items-center justify-center rounded-control bg-fg/[0.05]">
-                      <Icon icon={Users} className="h-5 w-5" />
-                    </span>
-                    <p>{t("editArchive.selectPlayerHint")}</p>
-                  </div>
-                )}
-              </section>
-            </div>
+            <section className="rounded-surface bg-surface p-4 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
+              <div style={{ height: LOADOUT_BOARD_HEIGHT }}>
+                <LoadoutBoard players={boardPlayers} onChange={handleBoardChange} className="h-full" />
+              </div>
+            </section>
           )}
         </div>
       </div>

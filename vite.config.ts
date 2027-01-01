@@ -28,17 +28,8 @@ export default defineConfig(async ({ mode }) => {
       cssCodeSplit: true,
       // 目标现代浏览器
       target: "esnext",
-      // 启用Tree Shaking
+      // 启用Tree Shaking（默认 moduleSideEffects 即可，项目无副作用模块需强制保留）
       rollupOptions: {
-        treeshake: {
-          moduleSideEffects: (id) => {
-            // 明确标记有副作用的模块（如图标注册）
-            if (id.includes("icons-critical") || id.includes("icons-full")) {
-              return true;
-            }
-            return false;
-          },
-        },
         output: {
           // 优化chunk分割策略
           manualChunks(id) {
@@ -51,17 +42,8 @@ export default defineConfig(async ({ mode }) => {
             if (id.includes("zustand")) {
               return "state";
             }
-            if (id.includes("@fortawesome")) {
-              return "icons";
-            }
             if (id.includes("@tauri-apps")) {
               return "tauri";
-            }
-            if (id.includes("chart.js")) {
-              return "charts";
-            }
-            if (id.includes("gsap")) {
-              return "animations";
             }
           },
           // 优化chunk文件名
@@ -93,14 +75,6 @@ export default defineConfig(async ({ mode }) => {
     optimizeDeps: {
       // 预构建关键依赖
       include: ["react", "react-dom", "react-router-dom"],
-      // 排除大型依赖，让它们按需加载
-      exclude: [
-        "@fortawesome/fontawesome-svg-core",
-        "@fortawesome/free-solid-svg-icons",
-        "@fortawesome/free-brands-svg-icons",
-        "chart.js",
-        "gsap",
-      ],
       // 强制预构建
       force: false,
     },

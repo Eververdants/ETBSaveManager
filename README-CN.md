@@ -30,7 +30,7 @@
 - **集中管理**所有《逃离后室》的存档文件，一目了然
 - **编辑玩家数据** — 背包物品、理智值等 UE4 存档字段
 - **创建新存档** — 从零创建，全面控制游戏状态
-- **整理归类** — 收自定义命名、智能筛选和批量操作
+- **整理归类** — 支持自定义命名、智能筛选和批量操作
 - **回收站保护** — 软删除机制，误删的存档可随时恢复
 
 无论是想保护游戏进度的休闲玩家，还是需要测试不同游戏状态的核心玩家，ETB Save Manager 都能让您完全掌控自己的存档数据。
@@ -41,45 +41,52 @@
 
 ### 📂 存档管理
 
-- **完整增删改查** — 创建、查看、编辑、重命名、复制、删除、隐藏/显示存档
+- **存档操作** — 创建、查看、编辑、隐藏/显示与删除存档
 - **软删除与回收站** — 误删存档可从回收站恢复，支持彻底删除
-- **批量操作** — 多选模式，同时复制、删除或导出多个存档
-- **多维排序** — 按名称、创建时间、修改时间或游戏关卡排序
-- **智能筛选** — 按游戏关卡、难度模式、游戏模式或关键词筛选
+- **批量操作** — 多选模式，同时删除或批量切换显示状态
+- **排序** — 按名称、修改时间或游戏关卡排序
+- **智能筛选** — 按游戏关卡、难度、游戏模式、可见状态或关键词筛选
 - **模糊搜索** — 输入即搜，实时定位目标存档
-- **撤销/重做** — 所有存档操作均支持撤销与重做，操作失误不再是问题
+- **撤销/重做** — 删除、隐藏/显示及批量删除操作支持撤销与重做
 - **流畅列表** — 响应式卡片网格轻松承载数百个存档
 
 ### ✏️ 存档编辑与玩家数据工具
 
-- **背包编辑器** — 可视化编辑玩家背包物品，支持添加、删除和修改
+- **背包与装备编辑器** — 可视化编辑玩家 4×3 背包槽位，支持添加、删除和修改物品
 - **玩家数据编辑** — 编辑理智值等 UE4 存档中的玩家属性
-- **快速创建** — 简化流程，数秒内生成新存档文件
-- **标准创建向导** — 分步向导，提供完整的自定义选项
+- **统一创建工作台** — 单存档与批量创建合一，提供关卡画廊、玩家/背包配置与实时预览
+
+### 🧩 模组管理（Nexus 接入）
+
+- **Nexus 模组库** — 使用个人 Nexus API Key 浏览《逃离后室》模组目录，支持标签、收藏与本地搜索
+- **模组详情与文件** — 独立模组页展示简介、前置依赖与完整文件列表
+- **应用内下载与安装** — 支持应用内下载或内嵌文件页手动下载，并对已下载模组包进行前置检查、备份与安装
 
 ### 🎨 用户界面与体验
 
-- **简洁现代的设计** — 直观布局搭配 GSAP 驱动的流畅交互动画
+- **简洁现代的设计** — 直观布局搭配 Tailwind CSS 语义色板与弹簧动效
 - **10 套内置主题** — 浅色、深色 + 8 套色彩主题（海洋、森林、日落、薰衣草、玫瑰、薄荷、蜜桃、天空）
 - **响应式布局** — 可折叠侧边栏，自适应组件，适配任意窗口尺寸
 - **硬件加速渲染** — GPU 优化渲染管线，始终保持流畅性能
-- **全局搜索** — 任意页面按 `Ctrl+F` 即可跨页搜索
-- **通知中心** — 持久化通知系统，追踪所有应用事件与操作
-- **统一配置面板** — 集中管理所有应用设置
+- **全局搜索** — 任意页面按 `Ctrl+F`、`Ctrl+K` 或 `F3` 唤起搜索面板
+- **通知提示** — 轻量 Toast 提示，支持撤销等快捷操作
+- **统一设置面板** — 集中管理主题、语言、GPU 加速、更新检查与开发者选项
 
 ### 🌐 多语言支持
 
 | 语言 | 语言文件 |
 |------|----------|
-| 简体中文 | `zh-CN` |
+| 简体中文 | `zh-CN`（默认，随系统语言自动选择） |
 | 繁體中文 | `zh-TW` |
 | English (英语) | `en-US` |
 
-> 国际化系统采用模块化设计，欢迎社区贡献更多语言。添加新的语言文件即可扩展支持。
+> 国际化系统采用模块化设计，欢迎社区贡献更多语言。新增语言需在 `src/i18n/loader.ts` 中注册语言包。
 
 ---
 
 ## 🖼️ 界面预览
+
+> 以下截图来自较早版本，当前版本已采用重构后的界面。
 
 <p align="center">
   <img src="./docs/存档列表-zh.jpg" alt="ETB Save Manager — 存档主列表视图，展示包含关卡名称、难度标签和玩家信息的存档卡片" width="49%">
@@ -110,18 +117,19 @@ git clone https://github.com/Eververdants/ETBSaveManager.git
 cd ETBSaveManager
 
 # 安装依赖
-npm install
+pnpm install
 
 # 开发模式运行（热重载）
-npm run tauri dev
+pnpm tauri dev
 
 # 构建生产版本（生成安装包）
-npm run tauri build
+pnpm tauri build
 ```
 
 **环境要求：**
 
-- **Node.js 18+** — 运行时
+- **Node.js `^20.19.0` 或 `>=22.12.0`**（CI 使用 Node.js 22）— 运行时
+- **pnpm 10** — 包管理器
 - **Rust 工具链** — 编译 Tauri 后端所需（`rustc`、`cargo`）
 - **平台相关依赖** — 参见 [Tauri v2 环境配置指南](https://v2.tauri.app/start/prerequisites/)
 
@@ -139,7 +147,7 @@ npm run tauri build
 
 **问：是否支持最新的《逃离后室》版本？**
 
-答：是。当游戏更新改变了存档数据格式时，工具会同步更新。请查看[发布页面](https://github.com/Eververdants/ETBSaveManager/releases)获取最新更新。
+答：工具支持当前版本所含的游戏内容。请查看[发布页面](https://github.com/Eververdants/ETBSaveManager/releases)获取最新支持的更新。
 
 **问：如何报告 Bug 或请求新功能？**
 
@@ -160,7 +168,7 @@ npm run tauri build
 | 内置 i18n Store | — | 国际化（zustand） |
 | [React Router](https://reactrouter.com/) | 7 | 单页应用路由 |
 | [Zustand](https://zustand.docs.pmnd.rs/) | 5 | 全局状态管理 |
-| [FontAwesome](https://fontawesome.com/) | 7 | 矢量图标库 |
+| [Lucide](https://lucide.dev/) | 1.x | React 图标库 |
 | [vitest](https://vitest.dev/) + [fast-check](https://fast-check.dev/) | — | 单元测试与属性测试 |
 
 ### 后端（Rust / Tauri）
@@ -207,109 +215,64 @@ ETB Save Manager 内置 **10 套主题**：
 ```
 ETBSaveManager/
 ├── src/                              # React 前端（TypeScript）
+│   ├── adapters/tauri/               # Tauri IPC 适配器
 │   ├── components/
-│   │   ├── archive/                  # 存档相关 UI 组件
-│   │   │   ├── ArchiveCard.vue
-│   │   │   ├── ArchiveSearchFilter.vue
-│   │   │   └── QuickCreateArchiveCard.vue
-│   │   ├── feature/                  # 功能组件
-│   │   │   ├── FloatingActionButton.vue
-│   │   │   ├── GlobalSearchPanel.vue
-│   │   │   ├── InventoryItemSelector.vue
-│   │   │   └── PreviewExecuteArea.vue
-│   │   ├── layout/                   # 布局组件
-│   │   │   ├── Sidebar.vue
-│   │   │   └── TitleBar.vue
-│   │   ├── modal/                    # 模态对话框
-│   │   │   ├── ArchiveEditModal.vue
-│   │   │   ├── ConfirmModal.vue
-│   │   │   └── PromptPopup.vue
-│   │   ├── system/                   # 系统工具
-│   │   │   ├── PerformanceMonitor.vue
-│   │   │   ├── PerformanceSettings.vue
-│   │   │   └── PlayerManager.vue
-│   │   ├── theme/                    # 主题系统
-│   │   │   └── ThemeSelector.vue
+│   │   ├── archive/                  # 存档卡片、关卡选择与警告条
+│   │   ├── create/                   # 创建工作台、关卡画廊与预览
+│   │   ├── feature/                  # 悬浮按钮、标题栏搜索
+│   │   ├── layout/                   # 统一侧边栏、标题栏与布局常量
+│   │   ├── loadout/                  # 背包/装备面板与物品库
+│   │   ├── modal/                    # 全局弹窗宿主
+│   │   ├── mods/                     # Nexus 模组库、下载与安装面板
+│   │   ├── settings/                 # 实时主题预览
+│   │   ├── system/                   # 性能监视器
+│   │   ├── theme/                    # 主题选择器
+│   │   ├── trash/                    # 回收站卡片、工具坞与标题栏信息
 │   │   └── ui/                       # 可复用 UI 组件
-│   │       ├── CustomDropdown.vue
-│   │       ├── CustomSlider.vue
-│   │       ├── ErrorBoundary.vue
-│   │       ├── LazyImage.vue
-│   │       └── NotificationPopup.vue
-│   ├── composables/                  # Vue 组合式函数
-│   │   ├── useArchiveActions.ts      # 存档 CRUD 操作
-│   │   ├── useArchiveData.ts         # 存档数据管理
-│   │   ├── useArchiveCard.ts         # 卡片交互
-│   │   ├── useArchiveCardFlow.ts     # 流模式逻辑
-│   │   ├── useArchiveSearchFilter.ts # 筛选与搜索
-│   │   ├── useUndoRedo.ts            # 撤销/重做
-│   │   ├── useGlobalSearchPanel.ts   # 全局搜索
-│   │   └── ...（更多组合式函数）
-│   ├── config/                       # 应用配置
-│   │   ├── sidebarMenu.ts
-│   │   ├── updateConfig.ts
-│   │   └── version.ts
-│   ├── i18n/                         # 国际化
+│   ├── config/                       # 功能开关、侧边栏菜单、更新配置与版本号
+│   ├── data/                         # 结局与关卡路线数据
+│   ├── domain/                       # 纯业务逻辑（存档与玩家模型）
+│   ├── hooks/                        # React Hooks（网格流、弹簧动效、通知、更新）
+│   ├── i18n/                         # 国际化状态与语言包
 │   │   ├── index.ts
 │   │   ├── loader.ts
 │   │   └── locales/
-│   │       ├── en-US/                # 英语语言文件
-│   │       ├── zh-CN/                # 简体中文
-│   │       └── zh-TW/                # 繁體中文
-│   ├── router/                       # Vue Router 配置
-│   ├── services/                     # 业务逻辑服务
-│   │   ├── storageService.ts         # SQLite 持久化存储
-│   │   ├── logService.ts             # 日志服务
-│   │   ├── notificationService.ts    # 通知中心
-│   │   ├── popupService.ts           # 弹窗管理
-│   │   ├── themeStorage.ts           # 主题持久化
-│   │   ├── pluginStorage.ts          # 插件数据存储
-│   │   └── updateService.ts          # 自动更新检查
-│   ├── styles/
-│   │   ├── animations.css
-│   │   └── themes/                   # 主题 CSS 文件
-│   │       ├── _colors.css / _components.css / _semantic.css
-│   │       ├── light.css / dark.css
-│   │       ├── ocean.css / forest.css / sunset.css
-│   │       ├── lavender.css / rose.css / mint.css
-│   │       ├── peach.css / sky.css
-│   │       └── index.css
-│   ├── utils/                        # 工具函数
+│   │       ├── en-US/
+│   │       ├── zh-CN/
+│   │       └── zh-TW/
+│   ├── lib/                          # 通用小工具
+│   ├── services/                     # 存储、Nexus/模组、更新、调度与通知服务
+│   ├── stores/                       # Zustand：应用、存档、回收站、Nexus、下载、撤销
+│   ├── styles/                       # Tailwind 入口、主题变量与预设
+│   │   ├── tailwind.css
+│   │   ├── themeStore.ts
+│   │   ├── variables.css
+│   │   └── themes/
+│   ├── types/                        # 共享类型定义
+│   ├── utils/                        # 工具函数（levelUtils、itemRegistry、fuzzyMatch 等）
 │   ├── views/                        # 页面视图
-│   │   ├── Home.vue                  # 存档列表（主视图）
-│   │   ├── CreateArchive/            # 创建存档向导
-│   │   ├── EditArchive.vue           # 存档编辑器
-│   │   ├── QuickCreateArchive.vue    # 快速创建存档
-│   │   ├── SelectCreateMode.vue      # 创建模式选择
-│   │   ├── Settings.vue              # 应用设置
-│   │   └── About.vue                 # 关于页面
-│   ├── types.ts                      # 全局类型定义
-│   ├── appContext.ts                 # 依赖注入上下文
-│   ├── App.vue                       # 根组件
+│   │   ├── Home.tsx                  # 存档列表（主视图）
+│   │   ├── EditArchive.tsx           # 存档编辑器
+│   │   ├── SelectCreateMode.tsx      # 创建模式选择
+│   │   ├── Mods.tsx                  # Nexus 模组库
+│   │   ├── ModDetail.tsx             # 模组详情与文件
+│   │   ├── ModDownload.tsx           # 应用内下载页面
+│   │   ├── Trash.tsx                 # 回收站
+│   │   ├── Settings.tsx              # 应用设置
+│   │   └── About.tsx                 # 关于页面与更新公告
+│   ├── App.tsx                       # 根组件、路由、快捷键与浮层
 │   └── main.ts                       # 应用入口
 ├── src-tauri/                        # Rust 后端（Tauri）
 │   └── src/
-│       ├── lib.rs                    # 库入口 / Tauri 设置
-│       ├── main.rs                   # 主入口
-│       ├── save_commands.rs          # 存档 CRUD Tauri 命令
-│       ├── save_editor.rs            # 存档文件编辑逻辑
-│       ├── save_shared.rs            # 共享存档类型
-│       ├── save_utils.rs             # 存档文件工具函数
-│       ├── new_save.rs               # 存档创建逻辑
-│       ├── player_data.rs            # 玩家数据处理
-│       ├── cli_handlers.rs           # CLI 命令处理
-│       ├── system_commands.rs        # 系统级 Tauri 命令
-│       ├── theme_commands.rs         # 主题管理
-│       ├── gpu_settings.rs           # GPU/渲染配置
-│       ├── get_file_path.rs          # 文件路径解析
-│       ├── common.rs                 # 通用辅助函数
-│       └── error.rs                  # 错误类型定义
-├── public/                           # 静态资源
-│   ├── icons/                        # 游戏物品图标
-│   └── images/                       # 关卡图片
+│       ├── lib.rs / main.rs          # 库入口与主入口
+│       ├── save_*.rs                 # 存档加载、编辑、创建、批量与删除
+│       ├── player_data.rs / display_name.rs
+│       ├── nexus.rs / nexus_download.rs / mods.rs / mod_install.rs
+│       ├── system_commands.rs / theme_commands.rs / gpu_settings.rs
+│       └── cli_handlers.rs / common.rs / error.rs
+├── public/                           # 静态资源（图标、关卡图片）
 ├── docs/                             # 截图与文档
-├── scripts/                          # 构建脚本
-│   └── sync-version.js               # 版本同步
+├── scripts/                          # 构建、版本同步与图片优化脚本
 ├── dist/                             # 构建输出
 ├── index.html                        # HTML 入口
 ├── vite.config.ts                    # Vite 配置
@@ -360,5 +323,5 @@ ETB Save Manager 是一个开源社区项目。如果您觉得它有用，欢迎
 ---
 
 <p align="center">
-  <sub>使用 ❤️ 和 <a href="https://vuejs.org/">Vue.js</a> + <a href="https://v2.tauri.app/">Tauri</a> 构建</sub>
+  <sub>使用 ❤️ 和 <a href="https://react.dev/">React</a> + <a href="https://tailwindcss.com/">Tailwind CSS</a> + <a href="https://v2.tauri.app/">Tauri</a> 构建</sub>
 </p>

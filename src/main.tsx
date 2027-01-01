@@ -80,7 +80,12 @@ bootstrap().catch(async (error) => {
   // Never leave the hidden startup window stranded if initialization fails.
   const container = document.getElementById("root");
   if (container) {
-    container.innerHTML = `<pre style="padding:24px;white-space:pre-wrap;font:13px/1.6 monospace;color:#b91c1c">[Startup] App failed to start:\n${String(error)}</pre>`;
+    // textContent, not innerHTML: the error string can carry user-controlled
+    // fragments (paths, IPC payloads) and must render as plain text.
+    const pre = document.createElement("pre");
+    pre.style.cssText = "padding:24px;white-space:pre-wrap;font:13px/1.6 monospace;color:#b91c1c";
+    pre.textContent = `[Startup] App failed to start:\n${String(error)}`;
+    container.replaceChildren(pre);
   }
   try {
     const { getCurrentWindow } = await import("@tauri-apps/api/window");

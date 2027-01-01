@@ -56,6 +56,14 @@ export default function ModDownload() {
   const initialUrl = state.url && state.modName ? state.url : "";
   const [url, setUrl] = useState(initialUrl);
   const [modName, setModName] = useState(state.modName ?? "");
+  // Kept in refs so async detail loads / locale switches do not tear down and
+  // recreate the native Nexus WebView overlay.
+  const modNameRef = useRef(modName);
+  const tRef = useRef(t);
+  useEffect(() => {
+    modNameRef.current = modName;
+    tRef.current = t;
+  }, [modName, t]);
   const [fileName, setFileName] = useState(state.fileName ?? "");
   const [loading, setLoading] = useState(!initialUrl);
   const [error, setError] = useState<string | null>(null);
@@ -190,7 +198,7 @@ export default function ModDownload() {
         await invoke("nexus_embed_open", {
           url,
           modId: id,
-          modName: modName || `Mod ${id}`,
+          modName: modNameRef.current || `Mod ${id}`,
           fileId: fileId || null,
           ...bounds(),
         });
@@ -198,7 +206,7 @@ export default function ModDownload() {
           await invoke("nexus_embed_set_visible", { visible: false });
         }
       } catch (err) {
-        if (!disposed) notify.error(resolveNexusError(err, t));
+        if (!disposed) notify.error(resolveNexusError(err, tRef.current));
       }
     };
 
@@ -224,7 +232,7 @@ export default function ModDownload() {
       window.removeEventListener("resize", resize);
       void invoke("nexus_embed_close").catch(() => {});
     };
-  }, [url, id, modName, fileId, t]);
+  }, [url, id, fileId]);
 
   useEffect(() => {
     if (!url) return;

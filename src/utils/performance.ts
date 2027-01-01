@@ -195,7 +195,9 @@ export class PerformanceMonitor {
   }
 
   startLongTaskMonitoring(): void {
-    if (!("PerformanceObserver" in window) || !("PerformanceLongTaskTiming" in window)) {
+    // `PerformanceLongTaskTiming` is not a window property; capability detection
+    // must go through PerformanceObserver.supportedEntryTypes.
+    if (typeof PerformanceObserver === "undefined" || !PerformanceObserver.supportedEntryTypes?.includes("longtask")) {
       console.warn("Performance Observer or Long Task Timing not supported");
       return;
     }
@@ -339,7 +341,7 @@ export const debounce = <T extends (...args: unknown[]) => void>(
   return function executedFunction(this: unknown, ...args: Parameters<T>) {
     const later = (): void => {
       clearTimeout(timeout);
-      func(...args);
+      func.apply(this, args);
     };
     clearTimeout(timeout);
     timeout = setTimeout(later, wait);

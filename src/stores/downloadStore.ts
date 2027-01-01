@@ -46,14 +46,13 @@ export const useDownloadStore = create<DownloadStore>((set) => ({
     })),
 }));
 
+let generation = 0;
 let listening: Promise<UnlistenFn> | null = null;
-let activeUnlisten: UnlistenFn | null = null;
-let pendingDispose = false;
 
 /** Subscribe once; the download page reads this store and toasts carry the result. */
 export function initDownloadEvents(): Promise<UnlistenFn> {
+  const myGen = generation;
   if (!listening) {
-    pendingDispose = false;
     listening = listen<NexusDownloadUpdate>("nexus-download-progress", (event) => {
       const update = event.payload;
       useDownloadStore.getState().upsert(update);
@@ -62,27 +61,28 @@ export function initDownloadEvents(): Promise<UnlistenFn> {
       } else if (update.state === "failed") {
         void notify.error(resolveNexusError(new Error(update.error ?? "nexus-download-interrupted"), t));
       }
-    }).then((unlisten) => {
-      activeUnlisten = unlisten;
-      if (pendingDispose) {
-        activeUnlisten = null;
-        listening = null;
-        unlisten();
-      }
-      return unlisten;
     });
   }
-  return listening;
+  return listening.then((unlisten) => {
+    // A dispose that raced the pending listen() bumps the generation; that
+    // listener must unregister itself instead of leaking across remounts.
+    if (myGen !== generation) {
+      unlisten();
+      return () => {};
+    }
+    return unlisten;
+  });
 }
 
-export function disposeDownloadEvents(unlisten?: UnlistenFn): void {
-  const hadPending = listening !== null && activeUnlisten === null;
-  (unlisten ?? activeUnlisten)?.();
-  activeUnlisten = null;
+export function disposeDownloadEvents(): void {
+  generation += 1;
+  const current = listening;
   listening = null;
-  // If listen() had not resolved yet, its .then handler unregisters as soon
-  // as it does instead of leaking an orphan listener across remounts.
-  pendingDispose = hadPending;
+  // Safe for both a resolved and a still-pending listen(): in the latter case
+  // the promise's generation check above unregisters as soon as it resolves.
+  if (current) {
+    void current.then((unlisten) => unlisten()).catch(() => {});
+  }
 }
 
 export async function startNexusDownload(

@@ -99,15 +99,11 @@ export default function App() {
 
   // Downloads keep running while the user navigates; stop state lives in the store.
   useEffect(() => {
-    let alive = true;
-    let stop: (() => void) | undefined;
-    void initDownloadEvents().then((unlisten) => {
-      if (alive) stop = unlisten;
-      else unlisten();
-    });
+    void initDownloadEvents();
+    // disposeDownloadEvents() unregisters both a resolved and a still-pending
+    // listener, so no unlisten handle needs to be kept here.
     return () => {
-      alive = false;
-      disposeDownloadEvents(stop);
+      disposeDownloadEvents();
     };
   }, []);
 

@@ -35,6 +35,14 @@ const ROUTE_OPERATION_MAP: Record<string, "previewing" | "editing" | "rendering"
   "/about": "rendering",
 };
 
+/** Dynamic segments (/mods/:id, /mods/:id/download, /edit-archive/:id) share
+ *  their parent route's operation profile. */
+function resolveRouteOperation(pathname: string): "previewing" | "editing" | "rendering" | "searching" | undefined {
+  if (pathname.startsWith("/edit-archive")) return "editing";
+  if (pathname.startsWith("/mods")) return "rendering";
+  return ROUTE_OPERATION_MAP[pathname];
+}
+
 function LoadingFallback() {
   return (
     <div className="flex h-full items-center justify-center py-20">
@@ -81,7 +89,7 @@ export default function App() {
 
   // Route operation + scroll reset
   useEffect(() => {
-    const op = ROUTE_OPERATION_MAP[location.pathname];
+    const op = resolveRouteOperation(location.pathname);
     if (op) scheduler.beginOperation(op);
     if (mainRef.current) mainRef.current.scrollTop = 0;
     return () => {

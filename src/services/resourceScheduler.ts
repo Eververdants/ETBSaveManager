@@ -326,6 +326,8 @@ class ResourceScheduler {
     "pointermove",
   ] as const;
   private _boundOnInteraction: ((e: Event) => void) | null = null;
+  private _boundSchedulerFps: ((e: Event) => void) | null = null;
+  private _boundSchedulerMemory: ((e: Event) => void) | null = null;
 
   // ─── Prediction State ────────────────────────────────────
   private _prediction: Prediction | null = null;
@@ -990,6 +992,7 @@ class ResourceScheduler {
 
     // Start detecting user interaction to keep the UI responsive
     this.startInteractionDetection();
+    this.startPerformanceFeed();
 
     // Apply the initial profile immediately (was previously deferred to the
     // first frame of the rAF loop).
@@ -1001,9 +1004,33 @@ class ResourceScheduler {
     console.info("[Scheduler] Started resource scheduler (event-driven).");
   }
 
+  /** Forward PerformanceMonitor events into the scheduler feedback loop. */
+  private startPerformanceFeed(): void {
+    if (typeof window === "undefined" || this._boundSchedulerFps) return;
+    this._boundSchedulerFps = (event: Event) => {
+      const fps = (event as CustomEvent<number>).detail;
+      if (typeof fps === "number" && Number.isFinite(fps)) this.feedFps(fps);
+    };
+    this._boundSchedulerMemory = (event: Event) => {
+      const usedMB = (event as CustomEvent<{ usedMB?: number }>).detail?.usedMB;
+      if (typeof usedMB === "number" && Number.isFinite(usedMB)) this.feedMemory(usedMB);
+    };
+    window.addEventListener("scheduler-fps", this._boundSchedulerFps);
+    window.addEventListener("scheduler-memory", this._boundSchedulerMemory);
+  }
+
+  private stopPerformanceFeed(): void {
+    if (typeof window === "undefined") return;
+    if (this._boundSchedulerFps) window.removeEventListener("scheduler-fps", this._boundSchedulerFps);
+    if (this._boundSchedulerMemory) window.removeEventListener("scheduler-memory", this._boundSchedulerMemory);
+    this._boundSchedulerFps = null;
+    this._boundSchedulerMemory = null;
+  }
+
   /** Stop monitoring */
   stop(): void {
     this.monitoring = false;
+    this.stopPerformanceFeed();
     this.disarmBgPump();
     this.stopInteractionDetection();
     this.clearPrediction();

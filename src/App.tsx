@@ -84,6 +84,9 @@ export default function App() {
     const op = ROUTE_OPERATION_MAP[location.pathname];
     if (op) scheduler.beginOperation(op);
     if (mainRef.current) mainRef.current.scrollTop = 0;
+    return () => {
+      if (op) scheduler.endOperation(op);
+    };
   }, [location.pathname]);
 
   // Downloads keep running while the user navigates; stop state lives in the store.

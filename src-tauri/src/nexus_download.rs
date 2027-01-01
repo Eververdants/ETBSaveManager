@@ -14,6 +14,7 @@ use std::collections::HashMap;
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -94,6 +95,9 @@ struct DownloadInner {
     webview_jobs: Mutex<HashMap<String, WebviewJob>>,
     active: Mutex<Option<WebviewContext>>,
     embed_rect: Mutex<Option<EmbedRect>>,
+    /// `on_window_event` has no unregister API, so attach the sync callback
+    /// to the main window exactly once for the process lifetime.
+    sync_listener_registered: AtomicBool,
 }
 
 /// Cloneable handle used by commands and WebView callbacks.
@@ -518,12 +522,17 @@ fn embed_open_inner(
             overlay.is_visible()
         ),
     );
-    let sync_app = app.clone();
-    window.on_window_event(move |event| {
-        if matches!(event, WindowEvent::Moved(_) | WindowEvent::Resized(_)) {
-            sync_embed_position(&sync_app);
-        }
-    });
+    if !inner
+        .sync_listener_registered
+        .swap(true, Ordering::AcqRel)
+    {
+        let sync_app = app.clone();
+        window.on_window_event(move |event| {
+            if matches!(event, WindowEvent::Moved(_) | WindowEvent::Resized(_)) {
+                sync_embed_position(&sync_app);
+            }
+        });
+    }
     Ok(())
 }
 
@@ -1274,16 +1283,47 @@ fn filename_from_headers(headers: &reqwest::header::HeaderMap) -> Option<String>
         let part = part.trim();
         if let Some(rest) = part.strip_prefix("filename*=") {
             let rest = rest.trim_matches('"');
-            if let Some(index) = rest.find("''") {
-                return Some(rest[index + 2..].to_string());
-            }
-            return Some(rest.to_string());
+            // RFC 5987: `charset'language'percent-encoded-value`. Decode the
+            // percent escapes so spaces and non-ASCII names are not saved as
+            // literal `%20` / `%E4%B8%AD` sequences.
+            let encoded = rest
+                .find("''")
+                .map(|index| &rest[index + 2..])
+                .unwrap_or(rest);
+            return Some(percent_decode(encoded));
         }
         if let Some(rest) = part.strip_prefix("filename=") {
             return Some(rest.trim_matches('"').to_string());
         }
     }
     None
+}
+
+fn hex_val(byte: u8) -> Option<u8> {
+    match byte {
+        b'0'..=b'9' => Some(byte - b'0'),
+        b'a'..=b'f' => Some(byte - b'a' + 10),
+        b'A'..=b'F' => Some(byte - b'A' + 10),
+        _ => None,
+    }
+}
+
+fn percent_decode(value: &str) -> String {
+    let bytes = value.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' && i + 2 < bytes.len() {
+            if let (Some(hi), Some(lo)) = (hex_val(bytes[i + 1]), hex_val(bytes[i + 2])) {
+                out.push(hi * 16 + lo);
+                i += 3;
+                continue;
+            }
+        }
+        out.push(bytes[i]);
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
 }
 
 fn urlencode(value: &str) -> String {

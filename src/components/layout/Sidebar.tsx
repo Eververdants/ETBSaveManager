@@ -52,6 +52,9 @@ export default function Sidebar() {
   const navItems = topMenuItems.filter((item) => !item.accent);
   const systemItems = bottomMenuItems;
 
+  // The badge only needs one authoritative count when the sidebar mounts;
+  // afterwards the shared trash store keeps it in sync (the Trash page loads
+  // into that store, and every trash mutation updates it).
   useEffect(() => {
     let cancelled = false;
     tauriArchiveAdapter
@@ -64,7 +67,7 @@ export default function Sidebar() {
     return () => {
       cancelled = true;
     };
-  }, [location.pathname]);
+  }, []);
 
   const getBadge = (item: MenuConfig): number | null => {
     if (item.route === "Home") return archiveCount > 0 ? archiveCount : null;

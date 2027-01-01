@@ -25,6 +25,25 @@ use tauri::{AppHandle, Manager};
 
 use crate::error::{AppError, AppResult};
 
+/// Application identity headers required by the Nexus Mods API Acceptable Use Policy.
+/// Keep `APPLICATION_NAME` stable across releases; `APPLICATION_VERSION` follows Cargo's
+/// package version automatically (valid SemVer, e.g. `3.5.0-Beta-1`).
+pub(crate) const APPLICATION_NAME: &str = "ETB Save Manager";
+pub(crate) const APPLICATION_VERSION: &str = env!("CARGO_PKG_VERSION");
+
+pub(crate) fn app_headers() -> reqwest::header::HeaderMap {
+    let mut headers = reqwest::header::HeaderMap::new();
+    headers.insert(
+        "Application-Name",
+        reqwest::header::HeaderValue::from_static(APPLICATION_NAME),
+    );
+    headers.insert(
+        "Application-Version",
+        reqwest::header::HeaderValue::from_static(APPLICATION_VERSION),
+    );
+    headers
+}
+
 pub(crate) const GAME_DOMAIN: &str = "escapethebackrooms";
 const GAME_URL: &str = "https://www.nexusmods.com/escapethebackrooms";
 const GRAPHQL_URL: &str = "https://api.nexusmods.com/v2/graphql";
@@ -288,8 +307,9 @@ fn client() -> AppResult<reqwest::blocking::Client> {
     reqwest::blocking::Client::builder()
         .user_agent(format!(
             "ETBSaveManager/{} (Windows; personal use)",
-            env!("CARGO_PKG_VERSION")
+            APPLICATION_VERSION
         ))
+        .default_headers(app_headers())
         .timeout(Duration::from_secs(30))
         .build()
         .map_err(|e| AppError::General(format!("nexus-client: {e}")))
@@ -1250,6 +1270,16 @@ mod tests {
         assert_eq!(
             decide_fetch(false, state(true, CACHE_TTL_SECS + 5, 0, Some(0)), NOW),
             FetchDecision::QuotaLow
+        );
+    }
+
+    #[test]
+    fn app_headers_identify_the_application() {
+        let headers = app_headers();
+        assert_eq!(headers.get("Application-Name").unwrap(), "ETB Save Manager");
+        assert_eq!(
+            headers.get("Application-Version").unwrap(),
+            env!("CARGO_PKG_VERSION")
         );
     }
 }

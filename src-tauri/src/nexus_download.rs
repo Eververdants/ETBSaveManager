@@ -27,7 +27,7 @@ use tauri::{
 use tokio::io::AsyncWriteExt;
 
 use crate::error::{AppError, AppResult};
-use crate::nexus::{self, GAME_DOMAIN};
+use crate::nexus::{self, APPLICATION_VERSION, GAME_DOMAIN};
 
 pub const DOWNLOAD_EVENT: &str = "nexus-download-progress";
 const EMBED_LABEL: &str = "nexus-embed";
@@ -1216,8 +1216,9 @@ fn api_client() -> AppResult<reqwest::Client> {
     reqwest::Client::builder()
         .user_agent(format!(
             "ETBSaveManager/{} (Windows; personal use)",
-            env!("CARGO_PKG_VERSION")
+            APPLICATION_VERSION
         ))
+        .default_headers(nexus::app_headers())
         .connect_timeout(Duration::from_secs(30))
         .timeout(Duration::from_secs(60))
         .build()

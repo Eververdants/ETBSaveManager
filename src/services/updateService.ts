@@ -62,10 +62,22 @@ interface ProcessedVersion {
   assets: ReleaseAsset[];
 }
 
-interface UpdateCheckError {
+/**
+ * Typed failure thrown by checkForUpdates. Extends Error (instead of the
+ * previous bare `{type, message}` object) so callers can treat it with the
+ * normal error contract — instanceof, .stack, logging — while keeping the
+ * stable machine-readable `type` the UI maps to localized copy.
+ */
+export class UpdateCheckError extends Error {
   type: string;
-  message: string;
   originalError?: string;
+
+  constructor(type: string, message: string, originalError?: string) {
+    super(message);
+    this.name = "UpdateCheckError";
+    this.type = type;
+    this.originalError = originalError;
+  }
 }
 
 class UpdateService {
@@ -101,15 +113,9 @@ class UpdateService {
 
       const data = await response.json();
 
-      // Handle API differences between Gitee and GitHub
-      let releases: ReleaseInfo[];
-      if (sourceConfig.name.includes("Gitee")) {
-        // Gitee API returns an array
-        releases = Array.isArray(data) ? data : [data];
-      } else {
-        // GitHub API returns an array
-        releases = Array.isArray(data) ? data : [data];
-      }
+      // Only GitHub is supported as an update source today (see updateConfig).
+      // The API returns an array of releases.
+      const releases: ReleaseInfo[] = Array.isArray(data) ? data : [data];
 
       if (!releases || releases.length === 0) {
         throw new Error("No versions found");
@@ -131,12 +137,8 @@ class UpdateService {
 
         return {
           version,
-          published_at: sourceConfig.name.includes("Gitee")
-            ? (r?.created_at ?? r?.published_at ?? "")
-            : (r?.published_at ?? r?.created_at ?? ""),
-          body: sourceConfig.name.includes("Gitee")
-            ? r?.body || r?.description || "暂无更新说明"
-            : r?.body || "No update notes available",
+          published_at: r?.published_at ?? r?.created_at ?? "",
+          body: r?.body || "No update notes available",
           prerelease: isPreRelease,
           html_url: r?.html_url || r?.url || "",
           assets: r?.assets || [],
@@ -233,11 +235,12 @@ class UpdateService {
 
         // Try to get direct download link
         if (latestVersion.assets && latestVersion.assets.length > 0) {
-          // Prefer zip files, fall back to the first available asset
+          // This is a Windows-only app: never hand back a macOS disk image.
+          // Prefer zip/exe installers, fall back to the first remaining asset.
           const zipAsset = latestVersion.assets.find((asset) => {
             const downloadUrl = asset.browser_download_url || asset.download_url || asset.url;
-            const fileName = asset.name || asset.filename || "";
-            return downloadUrl && (fileName.endsWith(".zip") || fileName.endsWith(".exe") || fileName.endsWith(".dmg"));
+            const fileName = (asset.name || asset.filename || "").toLowerCase();
+            return downloadUrl && (fileName.endsWith(".zip") || fileName.endsWith(".exe"));
           });
 
           if (zipAsset) {
@@ -288,17 +291,9 @@ class UpdateService {
         errorType = "Access Restricted";
       }
 
-      this.error = {
-        type: errorType,
-        message: errorMessage,
-        originalError: err.message,
-      };
-
-      throw {
-        type: errorType,
-        message: errorMessage,
-        originalError: err.message,
-      };
+      const checkError = new UpdateCheckError(errorType, errorMessage, err.message);
+      this.error = checkError;
+      throw checkError;
     }
   }
 

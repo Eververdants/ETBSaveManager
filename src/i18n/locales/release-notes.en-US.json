@@ -1,13 +1,30 @@
 {
-  "version": "3.4.3",
-  "date": "2026-12-19",
-  "title": "Afterparty Theme Update",
+  "version": "3.5.0-Beta-1",
+  "date": "2027-01-01",
+  "title": "React + Tailwind Rewrite (Beta)",
   "type": "minor",
   "categories": {
     "newFeatures": [
-      "Added the Afterparty theme update: three new main-story levels - The Afterparty, Level 298 - Winter Playpark, and Level B25 - Furniture Store",
-      "New items: Snow Ball, Crampon, Vest Light, Small Bird Feed, and Audio Frequency Device",
-      "7 area variants of the Snow Angel plush toy"
+      "Migrated the frontend to React 19 + TypeScript + Tailwind CSS v4 with a unified sidebar/titlebar chrome and spring motion",
+      "Added a Nexus mod library (API key required): catalog browsing, mod detail and file pages, in-app downloads, and installing downloaded mod archives with prerequisite checks and backups",
+      "Unified single and batch archive creation in one studio with a level gallery, 4x3 inventory/loadout board, player settings, and live preview",
+      "Rebuilt the Trash workspace with search, batch restore/permanent delete, and undo for restore",
+      "Rebuilt Settings and About with a live theme preview studio and in-app release notes"
+    ],
+    "improvements": [
+      "Replaced Font Awesome icons with Lucide and standardized spacing and radius on a 4px scale",
+      "Global search now supports Ctrl+F, Ctrl+K and F3; archive filters live in the titlebar search capsule",
+      "Configuration, cache and API key files are now written atomically; the UE4 save format and existing archives remain compatible",
+      "Upgraded core dependencies including Tauri 2.12, Vite 8 and TypeScript 6"
+    ],
+    "bugFixes": [
+      "Fixed a broad set of code-audit issues (#31–#60) across save editing, batch creation, mod download/install, undo/redo and i18n",
+      "Rolled back newly created saves when MAINSAVE registration fails, and preserved empty inventory slots when saving player data",
+      "Fixed singleplayer save conversion, hidden-archive rollback, error localization, and startup failure display"
+    ],
+    "performance": [
+      "Added an in-process (mtime, size) cache for sav detail parsing and moved save-folder scans out of the player-id-map lock",
+      "Virtualized mod search results and memoized card hover geometry and filter options to reduce scrolling overhead"
     ]
   }
 }

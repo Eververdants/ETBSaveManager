@@ -8,17 +8,21 @@ describe("parseReleaseNotes", () => {
   it("reads the bundled categories payload for all locales", () => {
     for (const raw of [releaseNotesZhCN, releaseNotesZhTW, releaseNotesEnUS]) {
       const parsed = parseReleaseNotes(raw);
-      expect(parsed.version).toBe("3.4.3");
-      expect(parsed.date).toBe("2026-12-19");
+      expect(parsed.version).toBe("3.5.0-Beta-1");
+      expect(parsed.date).toBe("2027-01-01");
       expect(parsed.title.length).toBeGreaterThan(0);
-      expect(parsed.groups).toEqual([
-        {
-          key: "newFeatures",
-          labelKey: "categories.newFeatures",
-          fallbackLabel: "newFeatures",
-          items: raw.categories.newFeatures,
-        },
+      expect(parsed.groups.map((group) => group.key)).toEqual([
+        "newFeatures",
+        "improvements",
+        "bugFixes",
+        "performance",
       ]);
+      const categories = raw.categories as Record<string, string[]>;
+      for (const group of parsed.groups) {
+        expect(group.labelKey).toBe(`categories.${group.key}`);
+        expect(group.fallbackLabel).toBe(group.key);
+        expect(group.items).toEqual(categories[group.key]);
+      }
     }
   });
 

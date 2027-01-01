@@ -33,6 +33,18 @@
     "Ticket": "票",
     "Toy": "泰迪熊",
     "WalkieTalkie": "对讲机",
-    "MothJelly": "飞蛾果冻"
+    "MothJelly": "飞蛾果冻",
+    "SnowBall": "雪球",
+    "Crampon": "冰爪",
+    "VestLight": "背心灯",
+    "BirdSeed": "小型鸟类饲料",
+    "AudioFrequencyDevice": "声频仪",
+    "FirePit_Page_Barn": "毛绒玩具（谷仓）",
+    "FirePit_Page_Farm": "毛绒玩具（农场）",
+    "FirePit_Page_FirePlace": "毛绒玩具（壁炉）",
+    "FirePit_Page_Forest": "毛绒玩具（森林）",
+    "FirePit_Page_GasStation": "毛绒玩具（加油站）",
+    "FirePit_Page_Lightfield": "毛绒玩具（灯场）",
+    "FirePit_Page_Maze": "毛绒玩具（迷宫）"
   }
 }

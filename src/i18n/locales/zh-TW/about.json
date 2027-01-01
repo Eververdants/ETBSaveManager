@@ -10,5 +10,10 @@
   "authorName": "Eververdants",
   "licenseName": "MIT License",
   "developerModeActivated": "開發者模式已啟用！",
-  "releaseNotes": "更新公告"
+  "releaseNotes": "更新公告",
+  "platform": "平台",
+  "sourceCode": "原始碼",
+  "releasesDownload": "版本下載",
+  "developerBadge": "開發者",
+  "openLinkFailed": "無法開啟連結"
 }

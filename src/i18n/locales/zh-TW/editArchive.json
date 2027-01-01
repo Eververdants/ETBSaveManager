@@ -42,7 +42,7 @@
   "playerManagement": "玩家管理",
   "steamIdInfo": "此步驟為可選，不新增Steam ID也可以直接建立存檔",
   "steamIdPlaceholder": "請輸入Steam ID",
-  "steamIdInvalid": "Steam ID 只能包含數字！",
+  "steamIdInvalid": "請輸入 17 位數字，或離線格式（5 位數字-15 位數字）",
   "steamIdDuplicate": "Steam ID {steamId} 已存在，請勿重複新增！",
   "steamIdRequired": "請輸入有效的Steam ID",
   "steamIdValidationError": "Steam ID驗證失敗: {error}",
@@ -77,7 +77,7 @@
   "saveErrorFileInUse": "儲存失敗：存檔檔案正在被其他程式使用。請關閉遊戲後重試。",
   "canProceed": "可以繼續",
   "cannotProceed": "請完成必填欄位",
-  "noPlayersHint": "請先新增玩家Steam ID來管理背包",
+  "noPlayersHint": "新增玩家後即可編輯其理智與背包。",
   "loadingUsername": "載入使用者名稱中……",
   "saveFailed": "儲存失敗：",
   "parseFailed": "解析存檔資料失敗：",
@@ -106,5 +106,13 @@
   "unsavedMessage": "離開將遺失目前存檔的所有未儲存修改，確定要離開嗎？",
   "unsavedConfirm": "放棄變更並離開",
   "unsavedCancel": "繼續編輯",
-  "unlockMainBadge": "已解鎖主線結局"
+  "unlockMainBadge": "已解鎖主線結局",
+  "steamIdFormatHint": "17 位數字，或 5 位-15 位離線 ID",
+  "unsavedBadge": "未儲存",
+  "revertChanges": "還原變更",
+  "revertConfirmMessage": "確定放棄目前未儲存的變更並還原到初始狀態嗎？",
+  "currentLevelLabel": "目前層級",
+  "changeLevel": "更換層級",
+  "applySuggestion": "改用「{suggestion}」",
+  "playersLoadFailed": "玩家資料讀取失敗，為避免覆蓋存檔中的玩家資料，已禁止儲存。請返回後重試。"
 }

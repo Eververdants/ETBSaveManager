@@ -1,9 +1,5 @@
 /**
- * i18n entry point.
- *
- * The app-level i18n instance is created once in main.ts via
- * createI18nInstance() from ./loader. This module re-exports the loader's
- * helpers and the release-notes data for backward compatibility.
+ * React i18n entry point.
  */
 import releaseNotesZhCN from "./locales/release-notes.zh-CN.json";
 import releaseNotesEnUS from "./locales/release-notes.en-US.json";
@@ -15,6 +11,10 @@ export {
   getCurrentLanguage,
   getReleaseNotesData,
   SUPPORTED_LOCALES,
+  t,
+  te,
+  useI18n,
+  useI18nStore,
 } from "./loader";
 
 interface ReleaseNotesData {
@@ -22,7 +22,6 @@ interface ReleaseNotesData {
   [key: string]: unknown;
 }
 
-// Export release notes data for other modules to use
 export const releaseNotesData: Record<string, ReleaseNotesData> = {
   "zh-CN": releaseNotesZhCN as ReleaseNotesData,
   "zh-TW": releaseNotesZhTW as ReleaseNotesData,

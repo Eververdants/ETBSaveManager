@@ -1,0 +1,78 @@
+{
+  "title": "New Archive",
+  "mode": {
+    "single": "Single",
+    "batch": "Batch"
+  },
+  "route": {
+    "all": "All"
+  },
+  "searchLevel": "Search levels…",
+  "selectAll": "Select all",
+  "clearSelection": "Clear",
+  "selectedCount": "{count} selected",
+  "emptyLevels": "No matching levels",
+  "preview": {
+    "unnamed": "Untitled Archive",
+    "emptyLevel": "Pick a level",
+    "archives": "{count} archives"
+  },
+  "name": {
+    "label": "Name",
+    "placeholder": "Archive name",
+    "reset": "Reset to default name",
+    "invalidUnderscore": "Underscores are not allowed",
+    "invalidChars": "Letters, numbers, spaces, hyphens and parentheses only",
+    "tooLong": "Too long (max {max} characters)",
+    "unavailable": "Name already exists",
+    "useSuggestion": "Use “{suggestion}”"
+  },
+  "difficulty": "Difficulty",
+  "nightmareHint": "Nightmare requires the NSU mod to take effect in-game.",
+  "players": {
+    "label": "Players & Loadout",
+    "empty": "Optional",
+    "count": "{count}",
+    "title": "Players & Loadout",
+    "steamPlaceholder": "Steam ID / Offline ID",
+    "add": "Add player",
+    "remove": "Remove player",
+    "offlineTag": "Offline",
+    "errorRequired": "Enter a Steam ID",
+    "errorFormat": "17 digits, or offline xxxxx-xxxxxxxxxxxxxxx",
+    "errorDuplicate": "Player already added",
+    "sanity": "Sanity",
+    "emptyPlayers": "Add a player to edit their loadout",
+    "clearSlot": "Clear slot",
+    "clearAll": "Clear all",
+    "catalog": "Items",
+    "columnTitle": "Players"
+  },
+  "loadout": {
+    "title": "Inventory"
+  },
+  "batch": {
+    "copies": "Copies per level",
+    "decrease": "Fewer copies",
+    "increase": "More copies",
+    "prefix": "Name prefix",
+    "prefixPlaceholder": "Named after each level"
+  },
+  "action": {
+    "create": "Create Archive",
+    "createBatch": "Create {count} Archives",
+    "creating": "Creating…",
+    "cancel": "Cancel",
+    "reset": "Reset"
+  },
+  "done": {
+    "title": "Archive Created",
+    "batchTitle": "Batch Complete",
+    "successCount": "{count} created",
+    "failedCount": "{count} failed",
+    "edit": "Edit Archive",
+    "viewHome": "View Archives",
+    "another": "Create Another",
+    "dismiss": "Done"
+  }
+}

@@ -3,14 +3,25 @@
  * Shared types for toasts, popups, notifications, menus, and animations.
  */
 
+import type { LucideIcon } from "lucide-react";
+
+/** Sidebar glyph names, mapped to Lucide icons by `SidebarGlyph`. */
+export type SidebarGlyphName =
+  "archives" | "create" | "mods" | "trash" | "about" | "settings" | "search" | "pin" | "sidebar" | "back" | "forward";
+
 /** Sidebar menu item configuration */
 export interface MenuConfig {
   id: number;
   textKey: string;
-  icon: [string, string];
+  glyph?: SidebarGlyphName;
   action: string;
   descriptionKey: string;
+  /** Logical route key used to resolve the active menu item. */
   route: string;
+  /** Actual router path opened by the item. */
+  to: string;
+  /** Render as the primary call-to-action. */
+  accent?: boolean;
 }
 
 /** Toast notification options */
@@ -18,7 +29,7 @@ export interface ToastOptions {
   actions?: Array<{ text: string; onClick: (id: string) => void }>;
   position?: string;
   duration?: number;
-  icon?: [string, string];
+  icon?: LucideIcon;
   type?: string;
 }
 
@@ -26,7 +37,7 @@ export interface ToastOptions {
 export interface PopupOptions {
   message: string;
   type?: string;
-  icon?: [string, string];
+  icon?: LucideIcon;
   title?: string;
   direction?: string;
   duration?: number;
@@ -44,7 +55,7 @@ export interface NotificationOptions {
   type?: string;
   position?: string;
   duration?: number;
-  icon?: [string, string];
+  icon?: LucideIcon;
   actions?: Array<{ text: string; onClick: (id: string) => void }>;
   onClose?: (id: string) => void;
 }
@@ -74,5 +85,5 @@ export interface UndoAction {
   redo?: () => Promise<void>;
 }
 
-/** Type for vue-i18n translation function */
+/** Translation function signature used by i18n helpers. */
 export type TranslateFn = (key: string, ...args: unknown[]) => string;

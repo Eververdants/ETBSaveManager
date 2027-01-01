@@ -17,6 +17,8 @@
   "hideLabel": "Hide archive",
   "showLabel": "Show archive",
   "deleteLabel": "Delete archive",
+  "today": "Today",
+  "yesterday": "Yesterday",
   "saveDirNotFound": "Please open the game first to initialize the save directory",
   "loadFailed": "Failed to load archives"
 }

@@ -1,82 +1,118 @@
-import { createApp, h, ref } from "vue";
-import NotificationPopup from "@/components/ui/NotificationPopup.vue";
-import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
+import { create } from "zustand";
 import type { NotificationOptions } from "@/types/ui";
+import { MAX_ACTIVE_TOASTS } from "@/utils/toastLayout";
 
-interface NotificationPopupInstance {
-  add(options: NotificationOptions): string;
-  close(id: string): void;
-  closeAll(): void;
+export type ToastTone = "success" | "error" | "warning" | "info";
+
+export interface ToastItem extends NotificationOptions {
+  id: string;
+  createdAt: number;
+  closing: boolean;
+  count: number;
 }
 
-let notificationInstance: NotificationPopupInstance | null = null;
-// In-flight init promise: two notify.* calls in the same tick both see a null
-// instance, and without this guard each would create its own mount point +
-// app instance (the first one leaks, never unmounted).
-let notificationInitPromise: Promise<NotificationPopupInstance> | null = null;
-let mountPoint: HTMLDivElement | null = null;
-const ENABLE_NOTIFICATION = true;
+interface NotificationState {
+  items: ToastItem[];
+  add: (options: NotificationOptions) => string;
+  remove: (id: string) => void;
+  finalizeRemove: (id: string) => void;
+  clear: () => void;
+}
 
-const createNotificationApp = (): Promise<NotificationPopupInstance> => {
-  mountPoint = document.createElement("div");
-  mountPoint.id = "notification-container";
-  document.body.appendChild(mountPoint);
-  const notificationRef = ref<NotificationPopupInstance | null>(null);
-  const app = createApp({
-    setup() {
-      return () => h(NotificationPopup, { ref: notificationRef });
-    },
-  });
-  app.component("FontAwesomeIcon", FontAwesomeIcon);
-  app.mount(mountPoint);
-  return new Promise((resolve) => {
-    const checkRef = () => {
-      if (notificationRef.value) {
-        notificationInstance = notificationRef.value;
-        resolve(notificationInstance);
-      } else requestAnimationFrame(checkRef);
-    };
-    checkRef();
-  });
-};
+let seq = 0;
 
-const initNotification = (): Promise<NotificationPopupInstance> => {
-  if (notificationInstance) return Promise.resolve(notificationInstance);
-  if (!notificationInitPromise) {
-    notificationInitPromise = createNotificationApp();
+export function normalizeToastTone(type?: string): ToastTone {
+  return type === "success" || type === "error" || type === "warning" || type === "info" ? type : "info";
+}
+
+function emitClose(items: readonly ToastItem[]): void {
+  for (const item of items) {
+    try {
+      item.onClose?.(item.id);
+    } catch (error) {
+      console.warn("[NotificationService] onClose threw:", error);
+    }
   }
-  return notificationInitPromise;
+}
+
+export const useNotificationStore = create<NotificationState>((set, get) => ({
+  items: [],
+
+  add: (options) => {
+    const now = Date.now();
+    const type = normalizeToastTone(options.type);
+    const existing = [...get().items].reverse().find((item) => item.message === options.message && item.type === type);
+
+    if (existing) {
+      const merged: ToastItem = {
+        ...existing,
+        ...options,
+        type,
+        icon: options.icon ?? existing.icon,
+        actions: options.actions ?? existing.actions,
+        duration: options.duration ?? existing.duration,
+        createdAt: now,
+        closing: false,
+        count: existing.closing ? 1 : existing.count + 1,
+      };
+      set((state) => ({
+        items: [...state.items.filter((item) => item.id !== existing.id), merged],
+      }));
+      return existing.id;
+    }
+
+    const id = `toast-${now}-${++seq}`;
+    const created: ToastItem = { ...options, id, type, createdAt: now, closing: false, count: 1 };
+    const withCreated = [...get().items, created];
+    const active = withCreated.filter((item) => !item.closing);
+    const overflowIds = new Set(
+      active.length > MAX_ACTIVE_TOASTS
+        ? active.slice(0, active.length - MAX_ACTIVE_TOASTS).map((item) => item.id)
+        : [],
+    );
+    set({
+      items: withCreated.map((item) => (overflowIds.has(item.id) ? { ...item, closing: true } : item)),
+    });
+    return id;
+  },
+
+  remove: (id) => {
+    if (!get().items.some((item) => item.id === id && !item.closing)) return;
+    set((state) => ({
+      items: state.items.map((item) => (item.id === id ? { ...item, closing: true } : item)),
+    }));
+  },
+
+  finalizeRemove: (id) => {
+    const target = get().items.find((item) => item.id === id);
+    if (!target || !target.closing) return;
+    set((state) => ({ items: state.items.filter((item) => item.id !== id) }));
+    emitClose([target]);
+  },
+
+  clear: () => {
+    if (!get().items.some((item) => !item.closing)) return;
+    set((state) => ({
+      items: state.items.map((item) => (item.closing ? item : { ...item, closing: true })),
+    }));
+  },
+}));
+
+const show = async (options: NotificationOptions): Promise<string> => useNotificationStore.getState().add(options);
+const close = async (id: string): Promise<void> => useNotificationStore.getState().remove(id);
+const closeAll = async (): Promise<void> => useNotificationStore.getState().clear();
+
+export const notify = {
+  show,
+  success: (message: string, options: Partial<NotificationOptions> = {}) =>
+    show({ message, type: "success", ...options }),
+  error: (message: string, options: Partial<NotificationOptions> = {}) => show({ message, type: "error", ...options }),
+  warning: (message: string, options: Partial<NotificationOptions> = {}) =>
+    show({ message, type: "warning", ...options }),
+  info: (message: string, options: Partial<NotificationOptions> = {}) => show({ message, type: "info", ...options }),
+  close,
+  closeAll,
 };
 
-const getInstance = async (): Promise<NotificationPopupInstance | null> => {
-  if (!ENABLE_NOTIFICATION) return null;
-  if (!notificationInstance) await initNotification();
-  return notificationInstance;
-};
-
-const show = async (options: NotificationOptions): Promise<string | null> => {
-  const instance = await getInstance();
-  if (!instance) return null;
-  return instance.add(options);
-};
-
-const success = async (message: string, options: Partial<NotificationOptions> = {}): Promise<string | null> =>
-  show({ message, type: "success", ...options });
-const error = async (message: string, options: Partial<NotificationOptions> = {}): Promise<string | null> =>
-  show({ message, type: "error", ...options });
-const warning = async (message: string, options: Partial<NotificationOptions> = {}): Promise<string | null> =>
-  show({ message, type: "warning", ...options });
-const info = async (message: string, options: Partial<NotificationOptions> = {}): Promise<string | null> =>
-  show({ message, type: "info", ...options });
-const close = async (id: string): Promise<void> => {
-  const instance = await getInstance();
-  if (instance) instance.close(id);
-};
-const closeAll = async (): Promise<void> => {
-  const instance = await getInstance();
-  if (instance) instance.closeAll();
-};
-
-export const notify = { show, success, error, warning, info, close, closeAll };
 export default notify;
-export { show as showPopup, success as showSuccess, error as showError, warning as showWarning, info as showInfo };
+export { show as showPopup, show as showSuccess, show as showError, show as showWarning, show as showInfo };

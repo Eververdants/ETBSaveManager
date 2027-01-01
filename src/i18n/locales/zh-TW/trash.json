@@ -3,13 +3,32 @@
   "refresh": "重新整理",
   "emptyTrash": "清空回收站",
   "loadFailed": "載入回收站失敗",
+  "searchPlaceholder": "搜尋名稱或檔案名稱",
+  "sortSize": "大小",
+  "metaLabel": "共 {count} 個存檔，佔用 {size}",
   "empty": {
     "title": "回收站是空的",
     "description": "刪除的存檔會暫時保留在這裡，方便你還原"
   },
   "card": {
     "restore": "還原",
-    "delete": "永久刪除"
+    "delete": "永久刪除",
+    "multiplayer": "多人"
+  },
+  "batch": {
+    "restoreSuccess": "已還原 {count} 個存檔",
+    "restorePartial": "已還原 {success} 個，{failed} 個失敗",
+    "restoreDescription": "還原 {count} 個存檔",
+    "restoreOneDescription": "還原「{name}」",
+    "deleteTitle": "永久刪除所選存檔",
+    "deleteMessage": "將永久刪除所選的 {count} 個存檔。",
+    "deleteSuccess": "已永久刪除 {count} 個存檔",
+    "deletePartial": "已刪除 {success} 個，{failed} 個失敗",
+    "conflictTitle": "同名存檔待處理",
+    "conflictMessage": "{count} 個存檔與現有存檔同名。",
+    "conflictDescription": "可覆寫現有存檔，或將它們保留在回收站中。",
+    "overwriteConfirm": "覆寫並還原",
+    "keepInTrash": "保留在回收站"
   },
   "restore": {
     "success": "已還原存檔「{name}」",

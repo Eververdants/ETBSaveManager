@@ -1,32 +1,17 @@
-import { useI18n } from "vue-i18n";
+import { t, te } from "@/i18n/loader";
 
-/**
- * Get the image path for a level key.
- */
+/** Get the image path for a level key. */
 export function getLevelImage(levelKey: string): string {
   return `/images/ETB/${levelKey}.webp`;
 }
 
-/**
- * Get display name for a level key from i18n
- * Falls back to the raw key if no translation exists
- */
+/** Get display name for a level key from i18n (falls back to the key). */
 export function getLevelName(levelKey: string): string {
-  // Use a simple lookup pattern — caller provides the te/t functions
-  return levelKey;
+  const translationKey = `LevelName_Display.${levelKey}`;
+  return te(translationKey) ? t(translationKey) : levelKey;
 }
 
-/**
- * Composable version for use in components
- * Usage: const { getLevelName } = useLevelUtils();
- */
+/** React hook version (kept for API familiarity). */
 export function useLevelUtils() {
-  const { t, te } = useI18n({ useScope: "global" });
-
-  const getLevelName = (levelKey: string): string => {
-    const translationKey = `LevelName_Display.${levelKey}`;
-    return te(translationKey) ? t(translationKey) : levelKey;
-  };
-
   return { getLevelName };
 }

@@ -7,7 +7,7 @@
  * its own queue — eliminating the blank frame between the old src and
  * the new one.
  *
- * Concurrency is limited to 4 simultaneous loads to prevent disk I/O
+ * Concurrency is limited to 2 simultaneous loads to prevent disk I/O
  * contention when Phase 2 kicks off 50+ preloads per batch.
  */
 

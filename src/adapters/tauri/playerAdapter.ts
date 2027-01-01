@@ -6,6 +6,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { PlayerData, PlayerIdMapping } from "@/domain/player/models";
 import type { ArchiveServiceResult } from "@/domain/archive/service";
+import { normalizeInvokeError } from "./archiveAdapter";
 
 /**
  * Player adapter for Tauri backend
@@ -32,7 +33,7 @@ export class TauriPlayerAdapter {
     } catch (error) {
       return {
         success: false,
-        error: error instanceof Error ? error.message : String(error),
+        error: normalizeInvokeError(error),
       };
     }
   }
@@ -45,11 +46,14 @@ export class TauriPlayerAdapter {
       const result = await invoke<{ success: boolean; map: PlayerIdMapping }>("get_player_unique_ids", {
         steamIds,
       });
+      if (!result || result.success === false || !result.map) {
+        return { success: false, error: "Failed to resolve player unique ids" };
+      }
       return { success: true, data: result.map };
     } catch (error) {
       return {
         success: false,
-        error: error instanceof Error ? error.message : String(error),
+        error: normalizeInvokeError(error),
       };
     }
   }
@@ -64,7 +68,7 @@ export class TauriPlayerAdapter {
     } catch (error) {
       return {
         success: false,
-        error: error instanceof Error ? error.message : String(error),
+        error: normalizeInvokeError(error),
       };
     }
   }
@@ -81,7 +85,7 @@ export class TauriPlayerAdapter {
     } catch (error) {
       return {
         success: false,
-        error: error instanceof Error ? error.message : String(error),
+        error: normalizeInvokeError(error),
       };
     }
   }

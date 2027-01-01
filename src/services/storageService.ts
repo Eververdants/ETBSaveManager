@@ -38,7 +38,7 @@ const KEYS_TO_MIGRATE: readonly string[] = [
 ];
 
 // Keys to keep in localStorage (for fast startup)
-const KEYS_TO_KEEP_IN_LOCALSTORAGE: readonly string[] = ["theme", "language", "locale"];
+const KEYS_TO_KEEP_IN_LOCALSTORAGE: readonly string[] = ["theme", "language", "locale", "sidebarPinned"];
 
 // Critical keys that need immediate file persistence
 const CRITICAL_KEYS: readonly string[] = ["theme", "language", "locale"];
@@ -103,7 +103,11 @@ export function removeItem(key: string): void {
   delete cache[key];
   removeFromLocalStorage(key);
   if (initialized) {
-    debouncedSave();
+    if (CRITICAL_KEYS.includes(key)) {
+      saveToFile().catch((e) => console.warn("[Storage] critical save failed:", e));
+    } else {
+      debouncedSave();
+    }
   }
 }
 
@@ -297,7 +301,9 @@ export async function initStorage(): Promise<void> {
       if (fileExists) {
         const content = await readTextFile(filePath, { baseDir: BaseDirectory.AppData });
         try {
-          cache = JSON.parse(content);
+          const parsed: unknown = JSON.parse(content);
+          cache =
+            parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
         } catch (parseError) {
           console.warn("[Storage] 缓存文件解析失败，使用空缓存:", parseError);
           cache = {};

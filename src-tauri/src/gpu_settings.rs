@@ -63,7 +63,8 @@ pub fn set_gpu_acceleration(disabled: bool) -> AppResult<bool> {
     let content = serde_json::to_string_pretty(&config)
         .map_err(|e| format!("Failed to serialize config: {}", e))?;
 
-    fs::write(&config_file, content).map_err(|e| format!("Failed to write GPU config: {}", e))?;
+    crate::common::write_file_atomic(&config_file, content.as_bytes())
+        .map_err(|e| format!("Failed to write GPU config: {}", e))?;
 
     tracing::info!(
         "GPU acceleration settings updated: disabled={}, needs_restart={}",

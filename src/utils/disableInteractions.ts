@@ -5,37 +5,11 @@
 
 export function disableInteractions(): void {
   // 键盘快捷键：应用内快捷键已开放（如 Ctrl+Z 撤销、Tab 导航等）。
-  // 仅仍拦截两件事：WebView2 原生的查找转发到应用内搜索，以及打开开发者工具的快捷键。
+  // Ctrl+F / F3 由 App.tsx 的全局捕获监听统一转发到应用内搜索；
+  // 这里只拦截打开开发者工具的快捷键，避免派发无人监听的死事件。
   document.addEventListener(
     "keydown",
     (e: KeyboardEvent) => {
-      const normalizedKey = String(e.key || "").toLowerCase();
-      const isFindShortcut = (e.ctrlKey || e.metaKey) && normalizedKey === "f";
-
-      // 拦截 WebView2 原生查找，转发到应用内搜索逻辑
-      if (isFindShortcut) {
-        e.preventDefault();
-        e.stopPropagation();
-        window.dispatchEvent(
-          new CustomEvent("app-global-find", {
-            detail: { from: "disableInteractions", shiftKey: !!e.shiftKey },
-          }),
-        );
-        return false;
-      }
-
-      // 模拟原生查找下一项/上一项（F3 / Shift+F3）
-      if (e.key === "F3") {
-        e.preventDefault();
-        e.stopPropagation();
-        window.dispatchEvent(
-          new CustomEvent("app-global-find-next", {
-            detail: { from: "disableInteractions", backward: !!e.shiftKey },
-          }),
-        );
-        return false;
-      }
-
       // 始终禁止打开开发者工具的快捷键
       const isDevtoolsShortcut =
         e.key === "F12" ||
@@ -187,9 +161,13 @@ export function disableInteractions(): void {
   );
 
   // 禁用选择文本的CSS样式
+  // user-select 的 auto 取值会继承父级的 used value，所以只需在 body 上声明
+  // 一次即可覆盖整个文档（输入框下方有显式的 text 覆盖）。原来的
+  // `* { user-select: none !important }` 通配选择器会在每次样式重算时命中
+  // 所有元素，大 DOM 上是不必要的开销。
   const style = document.createElement("style");
   style.textContent = `
-    * {
+    body {
       -webkit-user-select: none !important;
       -moz-user-select: none !important;
       -ms-user-select: none !important;

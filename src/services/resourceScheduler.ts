@@ -229,7 +229,9 @@ class PriorityTaskQueue {
     const task = this.tasks[0];
     const timeBudget = Math.max(4, Math.round(task.timeBudget * budget));
 
+    const taskId = task.id;
     this.rafId = requestAnimationFrame(() => {
+      this.rafId = null;
       const start = performance.now();
 
       try {
@@ -244,12 +246,16 @@ class PriorityTaskQueue {
 
       const elapsed = performance.now() - start;
 
-      // If task ran within budget, remove it; otherwise keep it
-      if (elapsed < timeBudget * 1.5) {
-        this.tasks.shift();
-      } else {
-        // Task exceeded budget — reduce its timeBudget for next cycle
-        this.tasks[0] = { ...task, timeBudget: Math.max(2, task.timeBudget - 4) };
+      // Remove by id, not by index: a higher-priority task added while the
+      // frame was pending can be sorted to the front in the meantime.
+      const index = this.tasks.findIndex((candidate) => candidate.id === taskId);
+      if (index !== -1) {
+        if (elapsed < timeBudget * 1.5) {
+          this.tasks.splice(index, 1);
+        } else {
+          // Task exceeded budget — reduce its timeBudget for next cycle
+          this.tasks[index] = { ...task, timeBudget: Math.max(2, task.timeBudget - 4) };
+        }
       }
 
       this.running = false;
@@ -287,9 +293,13 @@ class ResourceScheduler {
   private _overloadCount = 0;
   private taskQueue = new PriorityTaskQueue();
   private listeners = new Set<SchedulerListener>();
-  private monitorRafId: number | null = null;
+  /** Pump timer for the background task queue (setInterval-style chain).
+   *  Only armed while tasks are actually pending — the old implementation ran
+   *  a requestAnimationFrame loop at display refresh rate 24/7, burning a JS
+   *  callback + several object allocations every single frame even when the
+   *  queue was empty and nothing needed protecting. */
+  private pumpTimer: ReturnType<typeof setTimeout> | null = null;
   private monitoring = false;
-  private _cssVarsApplied = false;
   /** Cache last performance-mode value written to DOM to avoid redundant writes */
   private _lastPerformanceMode: string | null = null;
 
@@ -322,6 +332,8 @@ class ResourceScheduler {
     "pointermove",
   ] as const;
   private _boundOnInteraction: ((e: Event) => void) | null = null;
+  private _boundSchedulerFps: ((e: Event) => void) | null = null;
+  private _boundSchedulerMemory: ((e: Event) => void) | null = null;
 
   // ─── Prediction State ────────────────────────────────────
   private _prediction: Prediction | null = null;
@@ -427,9 +439,10 @@ class ResourceScheduler {
   ): void {
     const { source = "manual", leadTime = 300, confidence = 0.8 } = options ?? {};
 
-    // Don't predict if the operation is already active
+    // Only clear a prediction when the operation it predicted is already
+    // active — clearing another type's prediction would drop its placeholder.
     if (this.operations.has(type)) {
-      this.clearPrediction();
+      if (this._prediction?.type === type) this.clearPrediction();
       return;
     }
 
@@ -762,31 +775,9 @@ class ResourceScheduler {
     root.style.setProperty("--scheduler-cpu-budget", String(profile.cpuBudget));
     root.style.setProperty("--scheduler-gc", profile.gcStrategy);
 
-    // ─── Critical visual quality override ────────────────
-    // When renderPriority is true (user-facing operation like searching,
-    // loading, or editing), we MUST protect visual quality — especially
-    // backdrop-filter blur on the search overlay.  The performance monitor
-    // sets data-performance-mode="low" which globally forces:
-    //   backdrop-filter: none !important;
-    // This makes the search overlay's frosted-glass effect disappear.
-    //
-    // By clearing data-performance-mode during render-critical ops, the
-    // backdrop-filter stays fully visible.  The scheduler still manages
-    // overload via its own feedFps() loop, so we don't lose performance
-    // protection — we just don't hammer the visual experience with a
-    // heavy-handed CSS blanket rule.
-    //
-    // When renderPriority is true (user-facing ops like searching),
-    // remove the performance monitor's blanket backdrop-filter: none
-    // override so frosted-glass effects stay visible.  The scheduler's
-    // own feedFps() loop handles overload protection independently.
-    if (profile.renderPriority) {
-      root.removeAttribute("data-performance-mode");
-    }
-
-    if (!this._cssVarsApplied) {
-      this._cssVarsApplied = true;
-    }
+    // Keep the render-quality guard in sync on every operation transition.
+    // It is the single owner of `data-performance-mode` (see below).
+    this.protectRenderQuality();
   }
 
   // ─── Performance Monitor Feedback ──────────────────────
@@ -816,6 +807,13 @@ class ResourceScheduler {
         console.info(`[Scheduler] Recovered (${this._currentFps} FPS). Restoring resource allocation.`);
       }
     }
+
+    // Event-driven render-quality guard: the performance monitor can flip
+    // `data-performance-mode` to "low" at any moment it reacts to a mode
+    // change. Checking at the 1s FPS cadence (plus on every profile apply)
+    // keeps the blanket kill off during render-critical operations without
+    // paying for a per-frame callback.
+    this.protectRenderQuality();
   }
 
   /**
@@ -833,12 +831,14 @@ class ResourceScheduler {
    */
   scheduleTask(task: ScheduledTask): void {
     this.taskQueue.add(task);
+    this.armBgPump();
     this.emitState();
   }
 
   /** Unschedule a background task */
   unscheduleTask(id: string): void {
     this.taskQueue.remove(id);
+    if (this.taskQueue.pending === 0) this.disarmBgPump();
     this.emitState();
   }
 
@@ -846,6 +846,34 @@ class ResourceScheduler {
   private tickBgTasks(): void {
     if (!this.monitoring) return;
     this.taskQueue.tick(this.computeProfile());
+  }
+
+  /**
+   * Arm the background pump: a low-frequency timer chain that drains the
+   * background task queue while tasks are pending. Replaces the old
+   * per-frame requestAnimationFrame loop — background tasks are advisory
+   * work, so a 120ms cadence is plenty and the main thread stays free
+   * between ticks.
+   */
+  private armBgPump(): void {
+    if (!this.monitoring || this.pumpTimer !== null) return;
+    if (this.taskQueue.pending === 0) return;
+    this.pumpTimer = setTimeout(() => {
+      this.pumpTimer = null;
+      if (!this.monitoring) return;
+      this.tickBgTasks();
+      // Re-arm while work remains; PriorityTaskQueue.tick() defers actual
+      // execution to its own rAF, so we must check again on the next tick.
+      if (this.taskQueue.pending > 0) this.armBgPump();
+    }, 120);
+  }
+
+  /** Stop the background pump timer (queue empty or scheduler stopped). */
+  private disarmBgPump(): void {
+    if (this.pumpTimer !== null) {
+      clearTimeout(this.pumpTimer);
+      this.pumpTimer = null;
+    }
   }
 
   // ─── Interaction Detection ────────────────────────────
@@ -906,34 +934,41 @@ class ResourceScheduler {
   }
 
   /**
-   * Per-frame guard: when a render-critical operation is active,
+   * Per-operation guard: when a render-critical operation is active,
    * ensure the performance monitor's blanket backdrop-filter kill
    * (`data-performance-mode="low"`) doesn't take effect.
    *
-   * The performance monitor's reactive watch and overload callback
-   * can re-set `data-performance-mode` at ANY time.  Running this
-   * every frame is the only way to guarantee the rule stays off.
-   * It's practically free when the attribute is already "auto".
+   * Called event-driven — on every profile apply and at the 1s FPS feed
+   * cadence — which covers all writers of `data-performance-mode` (the
+   * performance monitor's reactive watch and overload callback) without
+   * keeping a per-frame callback alive.
    */
   private protectRenderQuality(): void {
     if (typeof document === "undefined") return;
     const dominant = this.getDominantOperation();
     if (!dominant) return;
     const profile = DEFAULT_PROFILES[dominant.type];
+    const root = document.documentElement;
     if (profile?.renderPriority) {
-      // Only write when the value actually changes — avoids per-frame style recalc
-      if (this._lastPerformanceMode !== "auto") {
-        this._lastPerformanceMode = "auto";
-        document.documentElement.dataset.performanceMode = "auto";
+      // Verify against the live attribute instead of trusting the cache —
+      // the performance monitor can rewrite `data-performance-mode` to
+      // "low" at any moment (its reactive watch / overload callback). A
+      // dataset read is cheap at this cadence (op transitions + 1s FPS feed).
+      if (root.dataset.performanceMode !== "auto") {
+        root.dataset.performanceMode = "auto";
       }
-    } else if (this._lastPerformanceMode !== null) {
+      this._lastPerformanceMode = "auto";
+    } else if (this._lastPerformanceMode === "auto") {
+      // Leaving a render-critical operation must clear the override too,
+      // otherwise "auto" lingers forever on the document element.
+      root.removeAttribute("data-performance-mode");
       this._lastPerformanceMode = null;
     }
   }
 
   // ─── Monitoring Loop ───────────────────────────────────
 
-  /** Start the scheduler's internal monitoring loop */
+  /** Start the scheduler. Monitoring is now fully event-driven — no per-frame loop. */
   start(): void {
     if (this.monitoring) return;
     this.monitoring = true;
@@ -947,26 +982,46 @@ class ResourceScheduler {
 
     // Start detecting user interaction to keep the UI responsive
     this.startInteractionDetection();
+    this.startPerformanceFeed();
 
-    const loop = (): void => {
-      if (!this.monitoring) return;
-      this.tickBgTasks();
-      // Per-frame quality guard for backdrop-filter and other visual effects
-      this.protectRenderQuality();
-      this.monitorRafId = requestAnimationFrame(loop);
-    };
+    // Apply the initial profile immediately (was previously deferred to the
+    // first frame of the rAF loop).
+    this.applyProfile();
+    this.protectRenderQuality();
 
-    this.monitorRafId = requestAnimationFrame(loop);
-    console.info("[Scheduler] Started resource scheduler.");
+    // Drain any tasks registered before start()
+    this.armBgPump();
+    console.info("[Scheduler] Started resource scheduler (event-driven).");
   }
 
-  /** Stop the monitoring loop */
+  /** Forward PerformanceMonitor events into the scheduler feedback loop. */
+  private startPerformanceFeed(): void {
+    if (typeof window === "undefined" || this._boundSchedulerFps) return;
+    this._boundSchedulerFps = (event: Event) => {
+      const fps = (event as CustomEvent<number>).detail;
+      if (typeof fps === "number" && Number.isFinite(fps)) this.feedFps(fps);
+    };
+    this._boundSchedulerMemory = (event: Event) => {
+      const usedMB = (event as CustomEvent<{ usedMB?: number }>).detail?.usedMB;
+      if (typeof usedMB === "number" && Number.isFinite(usedMB)) this.feedMemory(usedMB);
+    };
+    window.addEventListener("scheduler-fps", this._boundSchedulerFps);
+    window.addEventListener("scheduler-memory", this._boundSchedulerMemory);
+  }
+
+  private stopPerformanceFeed(): void {
+    if (typeof window === "undefined") return;
+    if (this._boundSchedulerFps) window.removeEventListener("scheduler-fps", this._boundSchedulerFps);
+    if (this._boundSchedulerMemory) window.removeEventListener("scheduler-memory", this._boundSchedulerMemory);
+    this._boundSchedulerFps = null;
+    this._boundSchedulerMemory = null;
+  }
+
+  /** Stop monitoring */
   stop(): void {
     this.monitoring = false;
-    if (this.monitorRafId !== null) {
-      cancelAnimationFrame(this.monitorRafId);
-      this.monitorRafId = null;
-    }
+    this.stopPerformanceFeed();
+    this.disarmBgPump();
     this.stopInteractionDetection();
     this.clearPrediction();
     this.deprewarm();

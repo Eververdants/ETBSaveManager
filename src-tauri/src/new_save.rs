@@ -14,7 +14,7 @@ use uesave::{
 };
 
 /// Main storyline level data: (DisplayName, LevelName)
-/// Arranged by game progress order - first 17 of endingLevelsData[0]
+/// Arranged by game progress order - first 18 of endingLevelsData[0]
 pub(crate) const MAIN_STORYLINE_LEVELS: &[(&str, &str)] = &[
     ("Level 0", "Level0"),
     ("Habitable Zone", "TopFloor"),
@@ -30,6 +30,7 @@ pub(crate) const MAIN_STORYLINE_LEVELS: &[(&str, &str)] = &[
     ("Terror Hotel", "BoilerRoom"),
     ("Pipe Dreams", "Pipes2"),
     ("Level Fun", "LevelFun"),
+    ("Afterparty", "L_AfterParty"),
     ("The Poolrooms", "Poolrooms"),
     ("Run for your Life!", "LevelRun"),
     ("The End", "TheEnd"),
@@ -58,6 +59,7 @@ pub const ALL_LEVELS: &[(&str, &str)] = &[
     ("Terror Hotel", "BoilerRoom"),
     ("Pipe Dreams", "Pipes2"),
     ("Level Fun", "LevelFun"),
+    ("Afterparty", "L_AfterParty"),
     ("The Poolrooms", "Poolrooms"),
     ("Run for your Life!", "LevelRun"),
     ("The End", "TheEnd"),
@@ -84,6 +86,8 @@ pub const ALL_LEVELS: &[(&str, &str)] = &[
     ("Level Fun Expanded", "Zone2_Modified"),
     ("Level Fun Expanded", "Zone3_Baked"),
     ("Level Fun Expanded", "Zone4"),
+    ("Level 298", "LD_WinterPark"),
+    ("Level B25 - Furniture Store", "L_B25"),
     ("Level 52", "Level52"),
     ("Level 55.1", "TunnelLevel"),
 ];
@@ -267,9 +271,21 @@ pub fn create_new_save(save_data: SaveData) -> AppResult<String> {
 
     tracing::info!("Save successfully saved to: {:?}", save_path);
 
-    // Update MAINSAVE.sav file
+    // Update MAINSAVE.sav file. Registration is fallible (MAINSAVE missing,
+    // unreadable or locked); roll the .sav back on failure so a failed create
+    // never leaves an unregistered orphan that blocks its own retry with
+    // DuplicateName.
     let archive_name = extract_archive_name(&file_name);
-    add_save_to_mainsave(archive_name)?;
+    if let Err(e) = add_save_to_mainsave(archive_name) {
+        if let Err(remove_err) = fs::remove_file(&save_path) {
+            tracing::warn!(
+                "Failed to remove unregistered save '{}' after registration error: {}",
+                save_path.display(),
+                remove_err
+            );
+        }
+        return Err(e);
+    }
 
     // Return the written .sav path so the frontend can hand the new archive
     // straight to the editor (which keys everything off `path`).
@@ -597,14 +613,20 @@ fn update_player_data(save: &mut Save, players: &[PlayerData]) -> AppResult<()> 
     let map_entries: Vec<_> = players
         .iter()
         .map(|player| {
-            // Create inventory items list — names are written verbatim
-            // (empty slots stay/ become "None", the game's empty marker)
+            // Create inventory items list — names are written verbatim.
+            // Empty entries become "None" in place (never filtered) so slot
+            // positions (main hand / off-hand / backpack) are preserved.
             let mut inventory_items: Vec<String> = player
                 .inventory
                 .iter()
                 .take(save_shared::INVENTORY_SLOTS)
-                .filter(|name| !name.is_empty())
-                .cloned()
+                .map(|name| {
+                    if name.is_empty() {
+                        "None".to_string()
+                    } else {
+                        name.clone()
+                    }
+                })
                 .collect();
 
             inventory_items.resize(save_shared::INVENTORY_SLOTS, "None".to_string());

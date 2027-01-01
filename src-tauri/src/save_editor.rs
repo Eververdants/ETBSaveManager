@@ -88,24 +88,56 @@ fn extract_inventory_items(json_data: &JsonValue, steam_id: &str) -> Vec<String>
     items
 }
 
-/// Update existing player data
+/// Update existing player data. Missing fields are added (their schemas are
+/// recorded by `record_player_data_schemas` before this runs) so an edit is
+/// never silently dropped when a save stores an older or partial player struct.
 fn update_player_data(player_struct: &mut Properties, steam_id: &str, json_data: &JsonValue) {
-    // Modify inventory
-    if let Some(Property::Array(ValueVec::Name(ref mut str_values))) =
-        save_shared::get_property_by_name_mut(player_struct, save_shared::INVENTORY_PROP_NAME)
-    {
-        *str_values = extract_inventory_items(json_data, steam_id);
+    // Modify or add inventory
+    let inventory_items = extract_inventory_items(json_data, steam_id);
+    match save_shared::get_property_by_name_mut(player_struct, save_shared::INVENTORY_PROP_NAME) {
+        Some(Property::Array(ValueVec::Name(str_values))) => {
+            *str_values = inventory_items;
+        }
+        Some(slot) => {
+            tracing::warn!(
+                "Player {}: Inventory field had an unexpected type; rebuilding it",
+                steam_id
+            );
+            *slot = save_shared::create_inventory_property(inventory_items);
+        }
+        None => {
+            tracing::info!("Player {}: adding missing Inventory field", steam_id);
+            player_struct.0.insert(
+                PropertyKey(0, save_shared::INVENTORY_PROP_NAME.to_string()),
+                save_shared::create_inventory_property(inventory_items),
+            );
+        }
     }
 
-    // Modify sanity
-    if let Some(Property::Float(ref mut val)) =
-        save_shared::get_property_by_name_mut(player_struct, save_shared::SANITY_PROP_NAME)
-    {
-        let new_sanity = json_data["playerSanity"][steam_id]
-            .as_f64()
-            .map(|v| v as f32)
-            .unwrap_or(100.0);
-        *val = uesave::Float(new_sanity.clamp(0.0, 100.0));
+    // Modify or add sanity
+    let new_sanity = json_data["playerSanity"][steam_id]
+        .as_f64()
+        .map(|v| v as f32)
+        .unwrap_or(100.0)
+        .clamp(0.0, 100.0);
+    match save_shared::get_property_by_name_mut(player_struct, save_shared::SANITY_PROP_NAME) {
+        Some(Property::Float(val)) => {
+            *val = uesave::Float(new_sanity);
+        }
+        Some(slot) => {
+            tracing::warn!(
+                "Player {}: Sanity field had an unexpected type; rebuilding it",
+                steam_id
+            );
+            *slot = save_shared::create_sanity_property(new_sanity);
+        }
+        None => {
+            tracing::info!("Player {}: adding missing Sanity field", steam_id);
+            player_struct.0.insert(
+                PropertyKey(0, save_shared::SANITY_PROP_NAME.to_string()),
+                save_shared::create_sanity_property(new_sanity),
+            );
+        }
     }
 }
 
@@ -219,9 +251,15 @@ pub fn edit_save_file(json_data: &JsonValue, output_dir: &str) -> AppResult<Stri
         .as_str()
         .ok_or("Invalid difficulty")?;
 
-    // Ensure difficulty starts with uppercase letter
+    // Mirror new_save.rs / check_archive_name: filter to alphanumerics before
+    // capitalizing so the generated filename always matches the game's
+    // `MODE_name_difficulty.sav` convention and the pre-flight conflict check.
+    let sanitized_difficulty: String = difficulty.chars().filter(|c| c.is_alphanumeric()).collect();
+    if sanitized_difficulty.is_empty() {
+        return Err("Difficulty must contain at least one alphanumeric character".into());
+    }
     let capitalized_difficulty = {
-        let mut chars = difficulty.chars();
+        let mut chars = sanitized_difficulty.chars();
         match chars.next() {
             Some(c) => c.to_uppercase().collect::<String>() + chars.as_str(),
             None => String::new(),
@@ -360,6 +398,7 @@ pub fn edit_save_file(json_data: &JsonValue, output_dir: &str) -> AppResult<Stri
     // both the game's and the manager's list even though its data is intact.
     let mut moved_old_entry: Option<&str> = None;
     let mut removed_old_entry = false;
+    let mut removed_old_display: Option<String> = None;
 
     // Rename flow: when the archive name changed (rename / difficulty change),
     // MOVE the registry entry and its display-name mapping old -> new so any
@@ -371,6 +410,14 @@ pub fn edit_save_file(json_data: &JsonValue, output_dir: &str) -> AppResult<Stri
             match crate::common::update_mainsave_archive_name(old_name, archive_name) {
                 Ok(true) => moved_old_entry = Some(old_name.as_str()),
                 Ok(false) => {
+                    // Remember the display-name entry before cleanup deletes it:
+                    // a failed rename must restore that exact entry WITHOUT
+                    // re-registering a hidden archive as visible.
+                    if let Ok(mainsave) = crate::common::read_mainsave_with_retries() {
+                        removed_old_display = crate::display_name::get_display_names(&mainsave)
+                            .get(old_name)
+                            .cloned();
+                    }
                     if remove_save_from_mainsave(old_name).is_ok() {
                         removed_old_entry = true;
                     } else {
@@ -399,8 +446,10 @@ pub fn edit_save_file(json_data: &JsonValue, output_dir: &str) -> AppResult<Stri
             }
         }
         if removed_old_entry {
-            if let Some(ref old_name) = old_archive_name {
-                let _ = add_save_to_mainsave(old_name);
+            if let (Some(ref old_name), Some(value)) = (&old_archive_name, &removed_old_display) {
+                if let Err(re) = crate::common::restore_display_name_entry(old_name, value) {
+                    tracing::warn!("Failed to restore display name for '{}': {}", old_name, re);
+                }
             }
         }
         let _ = fs::remove_file(&temp_path);
@@ -432,12 +481,16 @@ pub fn edit_save_file(json_data: &JsonValue, output_dir: &str) -> AppResult<Stri
             }
         }
         if removed_old_entry {
-            if let Some(ref old_name) = old_archive_name {
-                let _ = add_save_to_mainsave(old_name);
+            if let (Some(ref old_name), Some(value)) = (&old_archive_name, &removed_old_display) {
+                if let Err(re) = crate::common::restore_display_name_entry(old_name, value) {
+                    tracing::warn!("Failed to restore display name for '{}': {}", old_name, re);
+                }
             }
         }
         let _ = fs::remove_file(&temp_path);
-        return Err(format!("Failed to rename temp file: {}", e).into());
+        // Preserve typed errors (notably DuplicateName) so the frontend can
+        // offer a rename suggestion instead of a dead-end error.
+        return Err(e);
     }
 
     // Delete original save file only if it names a DIFFERENT file than the
@@ -981,7 +1034,11 @@ fn merge_player_data(save: &mut Save) -> usize {
 fn process_player_data(save: &mut Save, json_data: &JsonValue) -> AppResult<()> {
     let player_data_key = PropertyKey(0, "PlayerData".to_string());
 
-    // Collect Steam IDs from frontend data (source of truth)
+    // Collect Steam IDs from frontend data (source of truth). A missing or
+    // non-object playerInventory means the payload carried no player list at
+    // all (e.g. the frontend failed to read players) — never treat that as
+    // "remove every player".
+    let inventory_present = json_data["playerInventory"].is_object();
     let mut steam_ids_from_frontend: Vec<String> = Vec::new();
     if let Some(player_inventory) = json_data["playerInventory"].as_object() {
         for steam_id in player_inventory.keys() {
@@ -993,28 +1050,64 @@ fn process_player_data(save: &mut Save, json_data: &JsonValue) -> AppResult<()> 
         }
     }
 
+    // Resolve EOS-suffixed PlayerData keys for ids that don't carry one yet
+    // (e.g. a player added from the edit page): the game ignores bare steam-id
+    // keys, so created entries must use the same full key the create flow uses.
+    let resolved_keys = if steam_ids_from_frontend.is_empty() {
+        HashMap::new()
+    } else {
+        crate::save_batch::resolve_player_full_keys(&steam_ids_from_frontend)
+    };
+    let resolved_key_for = |id: &str| -> String {
+        resolved_keys
+            .get(id)
+            .cloned()
+            .unwrap_or_else(|| id.to_string())
+    };
+    let target_keys: std::collections::HashSet<String> = steam_ids_from_frontend
+        .iter()
+        .map(|id| resolved_key_for(id).trim().to_lowercase())
+        .collect();
+    let target_pure: std::collections::HashSet<String> = steam_ids_from_frontend
+        .iter()
+        .map(|id| pure_player_id(id).to_lowercase())
+        .collect();
+
     // Record schemas for PlayerData (idempotent — harmless to do up front)
     record_player_data_schemas(save);
 
     if let Some(player_data_prop) = save.root.properties.0.get_mut(&player_data_key) {
         if let Property::Map(ref mut map_value) = player_data_prop {
-            // Remove players that are no longer in the frontend data
-            map_value.retain(|entry| match &entry.key {
-                Property::Str(s) => {
-                    let keep = steam_ids_from_frontend.iter().any(|id| id == s.trim());
-                    if !keep {
-                        tracing::info!("Removed deleted player: {}", s);
+            // Remove players that are no longer in the frontend data.
+            // Match both the resolved full key and the pure player id so a
+            // frontend-supplied bare id doesn't drop its existing EOS entry.
+            if inventory_present {
+                map_value.retain(|entry| match &entry.key {
+                    Property::Str(s) => {
+                        let keep = target_keys.contains(&s.trim().to_lowercase())
+                            || target_pure.contains(&pure_player_id(s).to_lowercase());
+                        if !keep {
+                            tracing::info!("Removed deleted player: {}", s);
+                        }
+                        keep
                     }
-                    keep
-                }
-                _ => true,
-            });
+                    _ => true,
+                });
+            }
 
             // Update or create players from frontend data
             for steam_id in &steam_ids_from_frontend {
-                let player_entry = map_value.iter_mut().find(
-                    |entry| matches!(&entry.key, Property::Str(s) if s.trim() == steam_id.trim()),
-                );
+                let wanted_key = resolved_key_for(steam_id);
+                let player_entry = map_value.iter_mut().find(|entry| match &entry.key {
+                    Property::Str(s) => {
+                        let trimmed = s.trim();
+                        trimmed.eq_ignore_ascii_case(&wanted_key)
+                            || trimmed.eq_ignore_ascii_case(steam_id)
+                            || pure_player_id(trimmed)
+                                .eq_ignore_ascii_case(&pure_player_id(steam_id))
+                    }
+                    _ => false,
+                });
 
                 match player_entry {
                     Some(entry) => {
@@ -1025,10 +1118,10 @@ fn process_player_data(save: &mut Save, json_data: &JsonValue) -> AppResult<()> 
                         }
                     }
                     None => {
-                        tracing::info!("Creating new player data: {}", steam_id);
+                        tracing::info!("Creating new player data: {}", wanted_key);
                         let new_player_struct = create_new_player_struct(steam_id, json_data);
                         map_value.push(uesave::MapEntry {
-                            key: Property::Str(steam_id.clone()),
+                            key: Property::Str(wanted_key),
                             value: Property::Struct(StructValue::Struct(new_player_struct)),
                         });
                     }
@@ -1036,7 +1129,7 @@ fn process_player_data(save: &mut Save, json_data: &JsonValue) -> AppResult<()> 
             }
 
             // No players left after deletion — remove the whole field to avoid empty/ghost records
-            if map_value.is_empty() {
+            if inventory_present && map_value.is_empty() {
                 tracing::info!("All players removed, deleting PlayerData_0 field");
                 save.root.properties.0.shift_remove(&player_data_key);
             }
@@ -1051,14 +1144,19 @@ fn process_player_data(save: &mut Save, json_data: &JsonValue) -> AppResult<()> 
         }
     } else if !steam_ids_from_frontend.is_empty() {
         // Create new PlayerData_0 field
-        create_player_data_field(save, &steam_ids_from_frontend, json_data);
+        create_player_data_field(save, &steam_ids_from_frontend, &resolved_keys, json_data);
     }
 
     Ok(())
 }
 
 /// Create PlayerData field
-fn create_player_data_field(save: &mut Save, steam_ids: &[String], json_data: &JsonValue) {
+fn create_player_data_field(
+    save: &mut Save,
+    steam_ids: &[String],
+    resolved_keys: &HashMap<String, String>,
+    json_data: &JsonValue,
+) {
     if steam_ids.is_empty() {
         tracing::warn!("No player data provided, skipping PlayerData_0 creation");
         return;
@@ -1071,10 +1169,14 @@ fn create_player_data_field(save: &mut Save, steam_ids: &[String], json_data: &J
     let mut map_value = Vec::new();
 
     for steam_id in steam_ids.iter() {
-        tracing::info!("Creating new player data: {}", steam_id);
+        let resolved_key = resolved_keys
+            .get(steam_id)
+            .cloned()
+            .unwrap_or_else(|| steam_id.clone());
+        tracing::info!("Creating new player data: {}", resolved_key);
         let new_player_struct = create_new_player_struct(steam_id, json_data);
         map_value.push(uesave::MapEntry {
-            key: Property::Str(steam_id.clone()),
+            key: Property::Str(resolved_key),
             value: Property::Struct(StructValue::Struct(new_player_struct)),
         });
     }
@@ -1103,6 +1205,7 @@ const HUB_DOOR_LEVELS: &[(&str, &str)] = &[
     ("Terror Hotel", "Floor3"),
     ("Terror Hotel", "BoilerRoom"),
     ("Level Fun", "LevelFun"),
+    ("Afterparty", "L_AfterParty"),
     ("The Poolrooms", "Poolrooms"),
     ("Run for your Life!", "LevelRun"),
     ("The End", "TheEnd"),
@@ -1122,6 +1225,8 @@ const HUB_DOOR_LEVELS: &[(&str, &str)] = &[
     ("Level 188 Expanded", "Level188_Expanded"),
     ("The Poolrooms Expanded", "Poolrooms_Expanded"),
     ("Level Fun Expanded", "LevelFun_Expanded"),
+    ("Level 298", "LD_WinterPark"),
+    ("Level B25 - Furniture Store", "L_B25"),
     ("Level 52", "Level52"),
     ("Level 55.1", "TunnelLevel"),
     ("LP_LevelPlasticMariana", "LP_LevelPlasticMariana"),
@@ -1356,4 +1461,90 @@ pub fn unlock_all_hub_doors(file_path: &str) -> AppResult<String> {
 
     tracing::info!("Hub door unlocking complete, save saved");
     Ok("Hub doors unlocked successfully".to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn inventory_of(props: &Properties) -> Option<Vec<String>> {
+        props
+            .0
+            .iter()
+            .find(|(key, _)| key.1 == save_shared::INVENTORY_PROP_NAME)
+            .and_then(|(_, prop)| match prop {
+                Property::Array(ValueVec::Name(items)) => Some(items.clone()),
+                _ => None,
+            })
+    }
+
+    fn sanity_of(props: &Properties) -> Option<f32> {
+        props
+            .0
+            .iter()
+            .find(|(key, _)| key.1 == save_shared::SANITY_PROP_NAME)
+            .and_then(|(_, prop)| match prop {
+                Property::Float(value) => Some(value.0),
+                _ => None,
+            })
+    }
+
+    fn inventory_prop_count(props: &Properties) -> usize {
+        props
+            .0
+            .keys()
+            .filter(|key| key.1 == save_shared::INVENTORY_PROP_NAME)
+            .count()
+    }
+
+    #[test]
+    fn update_player_data_adds_missing_inventory_and_sanity() {
+        let mut props = Properties::default();
+        let json_data = serde_json::json!({
+            "playerInventory": {
+                "76561198000000000": [
+                    { "item": { "name": "AlmondWater" } },
+                    { "item": { "name": "" } }
+                ]
+            },
+            "playerSanity": { "76561198000000000": 42.5 }
+        });
+
+        update_player_data(&mut props, "76561198000000000", &json_data);
+
+        let inventory = inventory_of(&props).expect("missing Inventory should be added");
+        assert_eq!(inventory.len(), save_shared::INVENTORY_SLOTS);
+        assert_eq!(inventory[0], "AlmondWater");
+        assert_eq!(inventory[1], "None");
+        assert!(inventory[2..].iter().all(|item| item == "None"));
+        assert_eq!(sanity_of(&props), Some(42.5));
+        assert_eq!(inventory_prop_count(&props), 1);
+    }
+
+    #[test]
+    fn update_player_data_updates_existing_fields_in_place() {
+        let mut props = Properties::default();
+        props.0.insert(
+            PropertyKey(0, save_shared::INVENTORY_PROP_NAME.to_string()),
+            Property::Array(ValueVec::Name(vec!["None".to_string(); 12])),
+        );
+        props.0.insert(
+            PropertyKey(0, save_shared::SANITY_PROP_NAME.to_string()),
+            Property::Float(uesave::Float(100.0)),
+        );
+        let json_data = serde_json::json!({
+            "playerInventory": {
+                "76561198000000000": [{ "item": { "name": "Camera" } }]
+            },
+            "playerSanity": { "76561198000000000": 15.0 }
+        });
+
+        update_player_data(&mut props, "76561198000000000", &json_data);
+
+        let inventory = inventory_of(&props).expect("Inventory should stay present");
+        assert_eq!(inventory.len(), save_shared::INVENTORY_SLOTS);
+        assert_eq!(inventory[0], "Camera");
+        assert_eq!(sanity_of(&props), Some(15.0));
+        assert_eq!(inventory_prop_count(&props), 1);
+    }
 }

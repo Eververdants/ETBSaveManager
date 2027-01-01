@@ -179,20 +179,29 @@ pub fn write_mainsave(save: &Save) -> AppResult<()> {
     let mainsave_path = save_dir.join("MAINSAVE.sav");
     let temp_path = save_dir.join("MAINSAVE_temp.sav");
 
-    // Write to temp file
-    let file = File::create(&temp_path)
-        .map_err(|e| format!("Failed to create temp MAINSAVE file: {}", e))?;
-    let mut writer = BufWriter::with_capacity(IO_BUFFER_SIZE, file);
+    let write_result: AppResult<()> = (|| {
+        let file = File::create(&temp_path)
+            .map_err(|e| format!("Failed to create temp MAINSAVE file: {}", e))?;
+        let mut writer = BufWriter::with_capacity(IO_BUFFER_SIZE, file);
 
-    save.write(&mut writer)
-        .map_err(|e| format!("Failed to write MAINSAVE.sav: {:?}", e))?;
-    writer
-        .flush()
-        .map_err(|e| format!("Failed to flush buffer: {}", e))?;
+        save.write(&mut writer)
+            .map_err(|e| format!("Failed to write MAINSAVE.sav: {:?}", e))?;
+        writer
+            .flush()
+            .map_err(|e| format!("Failed to flush buffer: {}", e))?;
 
-    // Atomic replace
-    Ok(fs::rename(&temp_path, &mainsave_path)
-        .map_err(|e| format!("Failed to replace MAINSAVE.sav: {}", e))?)
+        // Atomic replace
+        fs::rename(&temp_path, &mainsave_path)
+            .map_err(|e| format!("Failed to replace MAINSAVE.sav: {}", e))?;
+        Ok(())
+    })();
+    if let Err(e) = write_result {
+        // delete_file refuses to remove MAINSAVE_temp.sav, so a failed write
+        // would otherwise strand the partial temp file indefinitely.
+        let _ = fs::remove_file(&temp_path);
+        return Err(e);
+    }
+    Ok(())
 }
 
 /// Acquire the process-wide MAINSAVE operation lock.
@@ -402,15 +411,31 @@ pub fn remove_save_from_mainsave(archive_name: &str) -> AppResult<bool> {
     let removed = remove_visible_save(&mut mainsave, archive_name);
 
     // Drop the display-name entry too (delete/hide flows), so no ghost
-    // mapping is left behind. Best-effort: the registry removal above is the
-    // state callers actually check.
-    display_name::remove_display_entry(&mut mainsave, archive_name);
+    // mapping is left behind. The entry can exist on its own when the archive
+    // was hidden at deletion time (hide deliberately keeps custom names), so
+    // persisting the cleanup must not depend on the registry removal above.
+    let display_removed = display_name::remove_display_entry(&mut mainsave, archive_name);
 
-    if removed {
+    if removed || display_removed {
         write_mainsave(&mainsave)?;
     }
 
     Ok(removed)
+}
+
+/// Restore a display-name entry that was cleaned up by `remove_save_from_mainsave`
+/// during a failed rename rollback. Never touches `SingleplayerSaves`, so a hidden
+/// archive stays hidden.
+pub fn restore_display_name_entry(archive_name: &str, value: &str) -> AppResult<()> {
+    let _lock = lock_mainsave()?;
+    if !get_mainsave_path()?.exists() {
+        return Ok(());
+    }
+    let mut mainsave = read_mainsave_with_retries()?;
+    if display_name::insert_display_entry_if_missing(&mut mainsave, archive_name, value) {
+        write_mainsave(&mainsave)?;
+    }
+    Ok(())
 }
 
 /// Set the visibility of an archive atomically: the MAINSAVE lock is held
@@ -581,6 +606,35 @@ pub fn safe_file_open(path: &Path) -> AppResult<File> {
 pub fn validate_save_games_path(path: &Path) -> AppResult<()> {
     let base = get_save_games_dir()?;
     validate_path_under_base(path, &base)
+}
+
+/// Atomically replace `path` with `contents`: write to a unique temp sibling
+/// then rename over the target. A crash mid-write can never leave a truncated
+/// file at `path` (fs::write truncates in place). Used for every small
+/// JSON/config file the app owns (mods.txt, caches, key/theme/gpu config).
+pub fn write_file_atomic(path: &Path, contents: &[u8]) -> std::io::Result<()> {
+    let temp = path.with_extension(format!(
+        "{}.tmp-{}",
+        path.extension().and_then(|ext| ext.to_str()).unwrap_or(""),
+        uuid::Uuid::new_v4()
+    ));
+    let write_result = (|| {
+        let mut file = File::create(&temp)?;
+        file.write_all(contents)?;
+        file.flush()?;
+        Ok(())
+    })();
+    if let Err(e) = write_result {
+        let _ = fs::remove_file(&temp);
+        return Err(e);
+    }
+    match fs::rename(&temp, path) {
+        Ok(()) => Ok(()),
+        Err(e) => {
+            let _ = fs::remove_file(&temp);
+            Err(e)
+        }
+    }
 }
 
 #[allow(dead_code)]

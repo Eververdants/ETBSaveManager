@@ -20,7 +20,7 @@ import { detectDuplicateNameError } from "@/domain/archive/nameConflict";
  * Rust `AppError` serializes as a plain `{type, message}` object, so
  * `String(error)` would only yield "[object Object]".
  */
-function normalizeInvokeError(error: unknown): string {
+export function normalizeInvokeError(error: unknown): string {
   if (error instanceof Error) return error.message;
   if (typeof error === "object" && error !== null) {
     const e = error as { message?: unknown; msg?: unknown };

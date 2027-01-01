@@ -48,7 +48,7 @@
 - **智慧篩選** — 按遊戲關卡、難度模式、遊戲模式或關鍵字篩選
 - **模糊搜尋** — 輸入即搜，即時定位目標存檔
 - **復原/重做** — 所有存檔操作均支援復原與重做，操作失誤不再是問題
-- **虛擬捲動** — 基於 @tanstack/vue-virtual 實現的大列表流暢渲染，即使數百個存檔也不卡頓
+- **流暢列表** — 響應式卡片網格輕鬆承載數百個存檔
 
 ### ✏️ 存檔編輯與玩家資料工具
 
@@ -153,17 +153,15 @@ npm run tauri build
 
 | 技術 | 版本 | 用途 |
 |------|------|------|
-| [Vue 3](https://vuejs.org/) + Composition API | 3.x | 響應式 UI 框架 |
+| [React](https://react.dev/) | 19.x | UI 框架 |
 | [TypeScript](https://www.typescriptlang.org/) | 6.x | 型別安全開發 |
 | [Vite](https://vite.dev/) | 8.x | 建置工具和開發伺服器 |
 | CSS 自訂屬性 | — | 動態主題系統 |
-| [vue-i18n](https://vue-i18n.intlify.dev/) | — | 國際化 |
-| [Vue Router](https://router.vuejs.org/) | 4 | 單頁應用路由 |
+| 內建 i18n Store | — | 國際化（zustand） |
+| [React Router](https://reactrouter.com/) | 7 | 單頁應用路由 |
 | [GSAP](https://gsap.com/) | — | 高效能動畫 |
-| [@tanstack/vue-virtual](https://tanstack.com/virtual) | — | 大數據列表虛擬捲動 |
 | [FontAwesome](https://fontawesome.com/) | 7 | 向量圖示庫 |
 | [Chart.js](https://www.chartjs.org/) | — | 資料視覺化 |
-| [@vue-flow/core](https://vueflow.dev/) | — | 節點式流程編輯器 |
 | [vitest](https://vitest.dev/) + [fast-check](https://fast-check.dev/) | — | 單元測試與屬性測試 |
 
 ### 後端（Rust / Tauri）
@@ -209,7 +207,7 @@ ETB Save Manager 內建 **10 套主題**：
 
 ```
 ETBSaveManager/
-├── src/                              # Vue 3 前端（TypeScript）
+├── src/                              # React 前端（TypeScript）
 │   ├── components/
 │   │   ├── archive/                  # 存檔相關 UI 元件
 │   │   │   ├── ArchiveCard.vue

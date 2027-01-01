@@ -62,10 +62,22 @@ interface ProcessedVersion {
   assets: ReleaseAsset[];
 }
 
-interface UpdateCheckError {
+/**
+ * Typed failure thrown by checkForUpdates. Extends Error (instead of the
+ * previous bare `{type, message}` object) so callers can treat it with the
+ * normal error contract — instanceof, .stack, logging — while keeping the
+ * stable machine-readable `type` the UI maps to localized copy.
+ */
+export class UpdateCheckError extends Error {
   type: string;
-  message: string;
   originalError?: string;
+
+  constructor(type: string, message: string, originalError?: string) {
+    super(message);
+    this.name = "UpdateCheckError";
+    this.type = type;
+    this.originalError = originalError;
+  }
 }
 
 class UpdateService {
@@ -101,25 +113,23 @@ class UpdateService {
 
       const data = await response.json();
 
-      // Handle API differences between Gitee and GitHub
-      let releases: ReleaseInfo[];
-      if (sourceConfig.name.includes("Gitee")) {
-        // Gitee API returns an array
-        releases = Array.isArray(data) ? data : [data];
-      } else {
-        // GitHub API returns an array
-        releases = Array.isArray(data) ? data : [data];
-      }
+      // Only GitHub is supported as an update source today (see updateConfig).
+      // The API returns an array of releases.
+      const releases: ReleaseInfo[] = Array.isArray(data) ? data : [data];
 
       if (!releases || releases.length === 0) {
         throw new Error("No versions found");
       }
 
       // Extract version info from all releases
-      const allVersions: ProcessedVersion[] = releases.map((r) => {
-        const version = r.tag_name.replace("v", "");
+      const parsedReleases: ProcessedVersion[] = releases.map((r) => {
+        // Strip only a leading "v" (a `replace("v", "")` would eat a "v"
+        // anywhere in the tag); payloads without a string tag (e.g. API error
+        // objects) are filtered out below instead of throwing.
+        const rawTag = typeof r?.tag_name === "string" ? r.tag_name : "";
+        const version = rawTag.replace(/^v/i, "");
         // Determine if this is a pre-release: prefer API's prerelease field, but also check version format
-        const isPreReleaseByApi = sourceConfig.name.includes("Gitee") ? r.prerelease || false : r.prerelease || false;
+        const isPreReleaseByApi = r?.prerelease || false;
         const isPreReleaseByVersion = version.includes("-"); // Version containing '-' indicates a pre-release
 
         // If version format indicates pre-release, force mark as pre-release
@@ -127,15 +137,23 @@ class UpdateService {
 
         return {
           version,
-          published_at: sourceConfig.name.includes("Gitee") ? r.created_at! : r.published_at!,
-          body: sourceConfig.name.includes("Gitee")
-            ? r.body || r.description || "暂无更新说明"
-            : r.body || "No update notes available",
+          published_at: r?.published_at ?? r?.created_at ?? "",
+          body: r?.body || "No update notes available",
           prerelease: isPreRelease,
-          html_url: r.html_url || r.url || "",
-          assets: r.assets || [],
+          html_url: r?.html_url || r?.url || "",
+          assets: r?.assets || [],
         };
       });
+      const allVersions = parsedReleases.filter((item) => item.version.length > 0);
+      if (allVersions.length === 0) {
+        const apiMessage =
+          data && typeof data === "object" && typeof (data as { message?: unknown }).message === "string"
+            ? (data as { message: string }).message
+            : "";
+        throw new Error(
+          apiMessage.toLowerCase().includes("rate limit") ? `rate limit: ${apiMessage}` : "No versions found",
+        );
+      }
 
       // Determine if the current version is a pre-release
       const currentIsPreRelease = CURRENT_VERSION.includes("-");
@@ -217,11 +235,12 @@ class UpdateService {
 
         // Try to get direct download link
         if (latestVersion.assets && latestVersion.assets.length > 0) {
-          // Prefer zip files, fall back to the first available asset
+          // This is a Windows-only app: never hand back a macOS disk image.
+          // Prefer zip/exe installers, fall back to the first remaining asset.
           const zipAsset = latestVersion.assets.find((asset) => {
             const downloadUrl = asset.browser_download_url || asset.download_url || asset.url;
-            const fileName = asset.name || asset.filename || "";
-            return downloadUrl && (fileName.endsWith(".zip") || fileName.endsWith(".exe") || fileName.endsWith(".dmg"));
+            const fileName = (asset.name || asset.filename || "").toLowerCase();
+            return downloadUrl && (fileName.endsWith(".zip") || fileName.endsWith(".exe"));
           });
 
           if (zipAsset) {
@@ -272,17 +291,9 @@ class UpdateService {
         errorType = "Access Restricted";
       }
 
-      this.error = {
-        type: errorType,
-        message: errorMessage,
-        originalError: err.message,
-      };
-
-      throw {
-        type: errorType,
-        message: errorMessage,
-        originalError: err.message,
-      };
+      const checkError = new UpdateCheckError(errorType, errorMessage, err.message);
+      this.error = checkError;
+      throw checkError;
     }
   }
 
@@ -299,7 +310,10 @@ class UpdateService {
       // Default missing components to 0: an abbreviated tag like "1.2" would
       // otherwise produce undefined fields, and every comparison against
       // undefined is false — silently disabling update detection.
-      const [major = 0, minor = 0, patch = 0] = mainVersion.split(".").map(Number);
+      const [major = 0, minor = 0, patch = 0] = mainVersion.split(".").map((part) => {
+        const num = Number(part);
+        return Number.isFinite(num) && num >= 0 ? num : 0;
+      });
 
       // Parse pre-release version
       let preRelease: ParsedVersion["preRelease"] = null;
@@ -434,7 +448,7 @@ class UpdateService {
   }
 
   /**
-   * Simplified rate limiting - check once every 12 hours
+   * Simplified rate limiting - check once every 24 hours
    * @returns Whether update check is allowed
    */
   canCheckUpdate(): boolean {
@@ -442,7 +456,8 @@ class UpdateService {
     if (!lastCheck) return true;
 
     const now = Date.now();
-    const lastCheckTime = parseInt(lastCheck, 10);
+    const lastCheckTime = Number(lastCheck);
+    if (!Number.isFinite(lastCheckTime) || lastCheckTime <= 0) return true;
     const hoursSinceLastCheck = (now - lastCheckTime) / (1000 * 60 * 60);
 
     return hoursSinceLastCheck >= 24;

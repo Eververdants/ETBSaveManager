@@ -42,7 +42,7 @@
   "playerManagement": "玩家管理",
   "steamIdInfo": "此步骤为可选，不添加Steam ID也可以直接创建存档",
   "steamIdPlaceholder": "请输入Steam ID",
-  "steamIdInvalid": "Steam ID 只能包含数字！",
+  "steamIdInvalid": "请输入 17 位数字，或离线格式（5 位数字-15 位数字）",
   "steamIdDuplicate": "Steam ID {steamId} 已存在，请勿重复添加！",
   "steamIdRequired": "请输入有效的Steam ID",
   "steamIdValidationError": "Steam ID验证失败: {error}",
@@ -77,7 +77,7 @@
   "saveErrorFileInUse": "保存失败：存档文件正在被其他程序使用。请关闭游戏后重试。",
   "canProceed": "可以继续",
   "cannotProceed": "请完成必填字段",
-  "noPlayersHint": "请先添加玩家Steam ID来管理背包",
+  "noPlayersHint": "添加玩家后即可编辑其理智与背包。",
   "loadingUsername": "加载用户名中...",
   "saveFailed": "保存失败：",
   "parseFailed": "解析存档数据失败：",
@@ -106,5 +106,13 @@
   "unsavedMessage": "离开将丢失当前存档的所有未保存修改，确定要离开吗？",
   "unsavedConfirm": "放弃更改并离开",
   "unsavedCancel": "继续编辑",
-  "unlockMainBadge": "已解锁主线结局"
+  "unlockMainBadge": "已解锁主线结局",
+  "steamIdFormatHint": "17 位数字，或 5 位-15 位离线 ID",
+  "unsavedBadge": "未保存",
+  "revertChanges": "还原更改",
+  "revertConfirmMessage": "确定放弃当前未保存的更改并还原到初始状态吗？",
+  "currentLevelLabel": "当前层级",
+  "changeLevel": "更换层级",
+  "applySuggestion": "改用“{suggestion}”",
+  "playersLoadFailed": "玩家数据读取失败，为避免覆盖存档中的玩家数据，已禁止保存。请返回后重试。"
 }

@@ -5,8 +5,11 @@ mod error;
 mod gensave_rename;
 mod get_file_path;
 mod gpu_settings;
+pub mod mod_install;
 pub mod mods;
 pub mod new_save;
+pub mod nexus;
+pub mod nexus_download;
 pub mod player_data;
 mod save_batch;
 
@@ -40,6 +43,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_fs::init())
+        .manage(nexus_download::DownloadManager::default())
         .invoke_handler(tauri::generate_handler![
             save_loader::load_all_saves,
             save_loader::load_save_metadata,
@@ -72,14 +76,27 @@ pub fn run() {
             theme_commands::get_theme_config,
             theme_commands::set_active_theme,
             mods::validate_game_path,
-            mods::get_mods_status,
             mods::detect_game_path,
+            mods::open_mods_folder,
             mods::install_ue4ss,
-            mods::install_nsu,
-            mods::set_nsu_enabled,
-            mods::uninstall_nsu,
-            mods::uninstall_ue4ss,
-            mods::open_mods_folder
+            mod_install::plan_mod_install,
+            mod_install::apply_mod_install,
+            mod_install::uninstall_mod,
+            mod_install::list_installed_mods,
+            nexus::nexus_key_status,
+            nexus::nexus_save_key,
+            nexus::nexus_clear_key,
+            nexus::nexus_catalog,
+            nexus::nexus_mod_detail,
+            nexus_download::nexus_download_file,
+            nexus_download::nexus_cancel_download,
+            nexus_download::nexus_embed_open,
+            nexus_download::nexus_embed_close,
+            nexus_download::nexus_embed_resize,
+            nexus_download::nexus_embed_reload,
+            nexus_download::nexus_embed_set_visible,
+            nexus_download::nexus_embed_login_state,
+            nexus_download::nexus_downloads_dir
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

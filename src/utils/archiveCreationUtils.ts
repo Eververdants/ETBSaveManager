@@ -1,5 +1,5 @@
 /**
- * Main storyline level list (first 17 levels)
+ * Main storyline level list (first 18 levels)
  * Used to determine if quick mode is a main storyline
  * If the selected level is not in this list, it is considered a side storyline and needs full level data
  */
@@ -18,6 +18,7 @@ export const MAIN_STORYLINE_LEVELS: string[] = [
   "BoilerRoom",
   "Pipes2",
   "LevelFun",
+  "L_AfterParty",
   "Poolrooms",
   "LevelRun",
   "TheEnd",
@@ -64,7 +65,7 @@ export async function loadBasicArchive(): Promise<Record<string, unknown> | null
 }
 
 /**
- * Check if a level is a side storyline (not in the main 17 levels)
+ * Check if a level is a side storyline (not in the main 18 levels)
  */
 export function isSideStoryline(level: string): boolean {
   return !MAIN_STORYLINE_LEVELS.includes(level);

@@ -106,7 +106,7 @@ async function optimizeImages() {
           palette: true, // 减少颜色数量按需生成调色板
           colors: 256,
         });
-      } else if (filePath.includes("Written_by_Máo")) {
+      } else if (filePath.includes("written-by-mao")) {
         // 大幅面图片: 限制宽度为 1200px，降低质量
         pipeline = pipeline
           .resize(1200, undefined, {

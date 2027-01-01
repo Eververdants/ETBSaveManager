@@ -1,0 +1,78 @@
+{
+  "title": "新建存档",
+  "mode": {
+    "single": "单个创建",
+    "batch": "批量创建"
+  },
+  "route": {
+    "all": "全部"
+  },
+  "searchLevel": "搜索层级…",
+  "selectAll": "全选",
+  "clearSelection": "清空",
+  "selectedCount": "已选 {count}",
+  "emptyLevels": "没有匹配的层级",
+  "preview": {
+    "unnamed": "未命名存档",
+    "emptyLevel": "选择层级",
+    "archives": "{count} 个存档"
+  },
+  "name": {
+    "label": "名称",
+    "placeholder": "输入存档名称",
+    "reset": "恢复默认名称",
+    "invalidUnderscore": "名称不能包含下划线",
+    "invalidChars": "仅支持中英文、数字、空格、连字符和括号",
+    "tooLong": "名称过长（最多 {max} 字符）",
+    "unavailable": "该名称已存在",
+    "useSuggestion": "改用 “{suggestion}”"
+  },
+  "difficulty": "难度",
+  "nightmareHint": "噩梦难度需安装 NSU 模组后游戏才会识别。",
+  "players": {
+    "label": "玩家与背包",
+    "empty": "可选",
+    "count": "{count} 人",
+    "title": "玩家与背包",
+    "steamPlaceholder": "Steam ID / 离线 ID",
+    "add": "添加玩家",
+    "remove": "移除玩家",
+    "offlineTag": "离线",
+    "errorRequired": "请输入 Steam ID",
+    "errorFormat": "17 位数字，或离线格式 xxxxx-xxxxxxxxxxxxxxx",
+    "errorDuplicate": "该玩家已添加",
+    "sanity": "理智",
+    "emptyPlayers": "添加玩家以配置背包",
+    "clearSlot": "清空槽位",
+    "clearAll": "清空背包",
+    "catalog": "物品库",
+    "columnTitle": "玩家"
+  },
+  "loadout": {
+    "title": "物品栏"
+  },
+  "batch": {
+    "copies": "每关份数",
+    "decrease": "减少份数",
+    "increase": "增加份数",
+    "prefix": "名称前缀",
+    "prefixPlaceholder": "默认按关卡命名"
+  },
+  "action": {
+    "create": "创建存档",
+    "createBatch": "创建 {count} 个存档",
+    "creating": "创建中…",
+    "cancel": "取消",
+    "reset": "重置"
+  },
+  "done": {
+    "title": "已创建",
+    "batchTitle": "批量创建完成",
+    "successCount": "成功 {count}",
+    "failedCount": "失败 {count}",
+    "edit": "编辑存档",
+    "viewHome": "查看存档",
+    "another": "再建一个",
+    "dismiss": "完成"
+  }
+}

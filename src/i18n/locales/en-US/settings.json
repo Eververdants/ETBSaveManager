@@ -74,6 +74,7 @@
   "performanceMonitor": "Performance Monitor",
   "performanceMonitorDescription": "Display real-time performance data and charts",
   "developerOptions": "Developer Options",
+  "exitDeveloperMode": "Turn off developer mode",
   "developerMode": "Developer Mode",
   "developerModeDescription": "Enable developer mode to access advanced features",
   "enableLogMenu": "Enable Log Menu",
@@ -218,5 +219,13 @@
   },
   "languageSwitchFailed": "Failed to switch language",
   "languageInitFailed": "Failed to initialize language",
-  "themeChangeFailed": "Theme change failed: {error}"
+  "themeChangeFailed": "Theme change failed: {error}",
+  "navSystem": "System",
+  "gpuAcceleration": "GPU Acceleration",
+  "gpuRestartDescription": "Takes effect after restarting the app",
+  "restartPrompt": "Restart now to apply the change?",
+  "currentVersionLabel": "Current version v{version}",
+  "download": "Download",
+  "retry": "Retry",
+  "preview": "Live Preview"
 }

@@ -1,8 +1,7 @@
-//! Mod management: UE4SS and Nightmare Save Unlocker (NSU).
+//! Mod management: UE4SS.
 //!
 //! Handles game-path validation, release resolution from GitHub, download +
-//! extraction into the game's Win64 directory, `mods.txt` bookkeeping and
-//! clean uninstalls (dependent mods are removed before UE4SS itself).
+//! extraction into the game's Win64 directory, and opening the mods folder.
 
 use crate::error::{AppError, AppResult};
 use serde::{Deserialize, Serialize};
@@ -18,24 +17,8 @@ use walkdir::WalkDir;
 
 const UE4SS_REPO: &str = "EscapeTheBackroomsCommunity/UE4SS";
 const UE4SS_RECOMMENDED_TAG: &str = "1.3.0";
-const NSU_REPO: &str = "Eververdants/NightmareSaveUnlocker";
 const GITHUB_API: &str = "https://api.github.com";
 const USER_AGENT: &str = concat!("ETB-Save-Manager/", env!("CARGO_PKG_VERSION"));
-
-/// Mod folders shipped with stock UE4SS. Anything else under `Mods/` is a
-/// third-party mod and is treated as dependent on UE4SS.
-const STOCK_UE4SS_MOD_DIRS: &[&str] = &[
-    "BPML_GenericFunctions",
-    "BPModLoaderMod",
-    "CheatManagerEnablerMod",
-    "ConsoleCommandsMod",
-    "ConsoleEnablerMod",
-    "ConsoleKeybindsMod",
-    "ETBCommandsMod",
-    "Keybinds",
-    "LineTraceMod",
-    "shared",
-];
 
 /// Proxy-loader DLLs UE4SS releases have been known to ship. Only deleted
 /// when recorded in the install manifest, or (fallback) when no manifest
@@ -44,7 +27,6 @@ const KNOWN_LOADER_DLLS: &[&str] = &["dwmapi.dll", "version.dll", "winhttp.dll",
 
 const MANIFEST_FILE: &str = ".etb-sm-manifest.json";
 const MODS_TXT: &str = "mods.txt";
-const NSU_MOD_NAME: &str = "NightmareSaveUnlocker";
 const PROGRESS_EVENT: &str = "mod-install-progress";
 
 // ─── Helper: blocking work on the tokio pool ────────────────────────────────
@@ -72,7 +54,7 @@ fn validation(reason: &str) -> AppError {
 // ─── Path layout ─────────────────────────────────────────────────────────────
 
 /// `<game_root>/EscapeTheBackrooms/Binaries/Win64`
-fn win64_dir(game_root: &Path) -> PathBuf {
+pub(crate) fn win64_dir(game_root: &Path) -> PathBuf {
     game_root
         .join("EscapeTheBackrooms")
         .join("Binaries")
@@ -80,13 +62,13 @@ fn win64_dir(game_root: &Path) -> PathBuf {
 }
 
 /// `<win64>/ue4ss/Mods`
-fn ue4ss_mods_dir(win64: &Path) -> PathBuf {
+pub(crate) fn ue4ss_mods_dir(win64: &Path) -> PathBuf {
     win64.join("ue4ss").join("Mods")
 }
 
 /// A real game root must contain the shipping executable inside the expected
 /// layout. This is the single source of truth for path validation.
-fn is_valid_game_root(root: &Path) -> bool {
+pub(crate) fn is_valid_game_root(root: &Path) -> bool {
     root.join("EscapeTheBackrooms")
         .join("Binaries")
         .join("Win64")
@@ -170,7 +152,7 @@ pub async fn validate_game_path(path: String) -> AppResult<GamePathInfo> {
 
 /// Convert a path to a string with forward slashes normalized to backslashes
 /// on Windows for consistent display.
-fn path_to_string(path: &Path) -> String {
+pub(crate) fn path_to_string(path: &Path) -> String {
     #[cfg(target_os = "windows")]
     {
         path.to_string_lossy().replace('/', "\\")
@@ -297,22 +279,7 @@ pub async fn detect_game_path() -> AppResult<Option<String>> {
     .await
 }
 
-// ─── Status ──────────────────────────────────────────────────────────────────
-
-#[derive(Serialize)]
-pub struct ModsStatus {
-    pub ue4ss_installed: bool,
-    pub ue4ss_version: Option<String>,
-    pub ue4ss_channel: Option<String>,
-    /// True when UE4SS was installed by this app (manifest present).
-    pub ue4ss_managed: bool,
-    pub nsu_installed: bool,
-    pub nsu_enabled: bool,
-    pub nsu_version: Option<String>,
-    /// Third-party mod folders under ue4ss/Mods (dependent on UE4SS).
-    pub dependent_mods: Vec<String>,
-    pub win64_dir: String,
-}
+// ─── Manifest ────────────────────────────────────────────────────────────────
 
 #[derive(Serialize, Deserialize)]
 struct InstallManifest {
@@ -322,61 +289,6 @@ struct InstallManifest {
     channel: Option<String>,
     /// Files copied into the game, relative to their install base.
     files: Vec<String>,
-}
-
-fn read_manifest(path: &Path) -> Option<InstallManifest> {
-    let data = fs::read_to_string(path).ok()?;
-    serde_json::from_str(&data).ok()
-}
-
-/// Read the current install state of both mods from the filesystem.
-#[tauri::command]
-pub async fn get_mods_status(game_root: String) -> AppResult<ModsStatus> {
-    run_blocking(move || {
-        let root = PathBuf::from(&game_root);
-        let win64 = win64_dir(&root);
-        let mods_dir = ue4ss_mods_dir(&win64);
-
-        let ue4ss_core = win64.join("UE4SS.dll").is_file() || win64.join("dwmapi.dll").is_file();
-        let ue4ss_installed = ue4ss_core || win64.join("ue4ss").is_dir();
-        let ue4ss_manifest = read_manifest(&win64.join("ue4ss").join(MANIFEST_FILE));
-
-        let nsu_dir = mods_dir.join(NSU_MOD_NAME);
-        let nsu_installed = nsu_dir.join("Scripts").join("main.lua").is_file();
-        let nsu_manifest = read_manifest(&nsu_dir.join(MANIFEST_FILE));
-        let nsu_enabled =
-            nsu_installed && read_mods_txt_value(&mods_dir, NSU_MOD_NAME).unwrap_or(0) == 1;
-
-        Ok(ModsStatus {
-            ue4ss_installed,
-            ue4ss_version: ue4ss_manifest.as_ref().map(|m| m.version.clone()),
-            ue4ss_channel: ue4ss_manifest.as_ref().and_then(|m| m.channel.clone()),
-            ue4ss_managed: ue4ss_manifest.is_some(),
-            nsu_installed,
-            nsu_enabled,
-            nsu_version: nsu_manifest.as_ref().map(|m| m.version.clone()),
-            dependent_mods: list_dependent_mods(&mods_dir),
-            win64_dir: path_to_string(&win64),
-        })
-    })
-    .await
-}
-
-/// Third-party mod folders under the UE4SS Mods directory (i.e. folders not
-/// shipped with stock UE4SS).
-fn list_dependent_mods(mods_dir: &Path) -> Vec<String> {
-    let mut result = Vec::new();
-    let Ok(entries) = fs::read_dir(mods_dir) else {
-        return result;
-    };
-    for entry in entries.flatten() {
-        let name = entry.file_name().to_string_lossy().to_string();
-        if entry.path().is_dir() && !STOCK_UE4SS_MOD_DIRS.contains(&name.as_str()) {
-            result.push(name);
-        }
-    }
-    result.sort();
-    result
 }
 
 // ─── mods.txt editing ────────────────────────────────────────────────────────
@@ -392,7 +304,7 @@ fn mods_txt_lock() -> MutexGuard<'static, ()> {
 }
 
 /// Read the enabled value (0/1) for `mod_name` from mods.txt, if present.
-fn read_mods_txt_value(mods_dir: &Path, mod_name: &str) -> Option<i32> {
+pub(crate) fn read_mods_txt_value(mods_dir: &Path, mod_name: &str) -> Option<i32> {
     let text = fs::read_to_string(mods_dir.join(MODS_TXT)).ok()?;
     parse_mods_line(&text, mod_name)
 }
@@ -415,7 +327,11 @@ fn parse_mods_line(text: &str, mod_name: &str) -> Option<i32> {
 ///
 /// Read-modify-write is serialized process-wide so concurrent commands
 /// (e.g. a toggle racing an uninstall) cannot interleave and lose updates.
-fn update_mods_txt(mods_dir: &Path, mod_name: &str, value: Option<bool>) -> AppResult<()> {
+pub(crate) fn update_mods_txt(
+    mods_dir: &Path,
+    mod_name: &str,
+    value: Option<bool>,
+) -> AppResult<()> {
     let _guard = mods_txt_lock();
     let path = mods_dir.join(MODS_TXT);
     let original = if path.exists() {
@@ -470,7 +386,7 @@ fn update_mods_txt(mods_dir: &Path, mod_name: &str, value: Option<bool>) -> AppR
         output.push_str(newline);
     }
     fs::create_dir_all(mods_dir)?;
-    fs::write(&path, output)?;
+    crate::common::write_file_atomic(&path, output.as_bytes())?;
     Ok(())
 }
 
@@ -737,7 +653,11 @@ fn find_marker(root: &Path, markers: &[&str]) -> Option<PathBuf> {
 /// directory that directly contains the loader DLL (`dwmapi.dll`) or the
 /// core DLL (`UE4SS.dll`), whichever is found shallower.
 fn find_ue4ss_base(staging: &Path) -> Option<PathBuf> {
-    find_marker(staging, KNOWN_LOADER_DLLS).map(|p| {
+    // Match both known proxy loader DLLs and the core UE4SS.dll in one pass so
+    // the shallowest marker wins regardless of which kind the release ships.
+    let mut markers: Vec<&str> = KNOWN_LOADER_DLLS.to_vec();
+    markers.push("UE4SS.dll");
+    find_marker(staging, &markers).map(|p| {
         // dwmapi.dll at base root → parent is the base dir itself
         p.parent().unwrap_or(staging).to_path_buf()
     })
@@ -844,10 +764,8 @@ pub async fn install_ue4ss(
             fs::create_dir_all(&win64)?;
             let mut files = Vec::new();
             if let Err(e) = copy_tree(&base, &win64, &mut files) {
-                // Record whatever DID land so uninstall can remove exactly
-                // those files instead of stranding a half-install without a
-                // manifest (get_mods_status probes DLLs and would otherwise
-                // report an installed-but-unremovable UE4SS).
+                // Record whatever DID land so the install stays tracked in the
+                // manifest even if the copy fails halfway.
                 if !files.is_empty() {
                     let partial = InstallManifest {
                         tool: "etb-save-manager".to_string(),
@@ -890,224 +808,6 @@ pub async fn install_ue4ss(
 
         fs::remove_dir_all(&staging).ok();
         result
-    })
-    .await
-}
-
-/// Install Nightmare Save Unlocker into `<win64>/ue4ss/Mods/NightmareSaveUnlocker`
-/// and enable it in mods.txt. Requires UE4SS to be installed first.
-#[tauri::command]
-pub async fn install_nsu(app: AppHandle, game_root: String) -> AppResult<InstallResult> {
-    run_blocking(move || {
-        let root = ensure_game_root(&game_root)?;
-        let win64 = win64_dir(&root);
-        let mods_dir = ue4ss_mods_dir(&win64);
-
-        // NSU is a UE4SS lua mod — it cannot run without UE4SS
-        if !win64.join("ue4ss").is_dir()
-            && !win64.join("UE4SS.dll").is_file()
-            && !win64.join("dwmapi.dll").is_file()
-        {
-            return Err(validation("ue4ss-not-installed"));
-        }
-
-        emit_progress(&app, "nsu", "resolve", 0);
-        let client = github_client()?;
-        let (version, url, asset_id) =
-            resolve_release(&client, NSU_REPO, "latest", "NightmareSaveUnlocker-")?;
-        let urls = vec![
-            url.clone(),
-            format!(
-                "{}/repos/{}/releases/assets/{}",
-                GITHUB_API, NSU_REPO, asset_id
-            ),
-        ];
-        tracing::info!("Installing NSU {} from {}", version, url);
-
-        let staging = std::env::temp_dir().join(format!("etb-sm-nsu-{}", uuid::Uuid::new_v4()));
-        fs::create_dir_all(staging.join("zip"))?;
-        fs::create_dir_all(staging.join("x"))?;
-
-        let result = (|| -> AppResult<InstallResult> {
-            let zip_path = staging.join("zip").join("nsu.zip");
-            download_file(&app, &urls, &zip_path, "nsu")?;
-
-            emit_progress(&app, "nsu", "extract", 0);
-            extract_zip(&zip_path, &staging.join("x"))?;
-
-            // The mod folder is whichever directory contains Scripts/main.lua;
-            // it is always installed under the canonical name NightmareSaveUnlocker.
-            let main_lua = find_marker(&staging.join("x"), &["main.lua"])
-                .ok_or_else(|| validation("nsu-layout-unrecognized"))?;
-            let base = main_lua
-                .parent()
-                .and_then(|scripts| scripts.parent())
-                .ok_or_else(|| validation("nsu-layout-unrecognized"))?;
-
-            let target = mods_dir.join(NSU_MOD_NAME);
-            fs::create_dir_all(&target)?;
-            let mut files = Vec::new();
-            copy_tree(base, &target, &mut files)?;
-
-            let manifest = InstallManifest {
-                tool: "etb-save-manager".to_string(),
-                mod_name: NSU_MOD_NAME.to_string(),
-                version: version.clone(),
-                channel: None,
-                files,
-            };
-            fs::write(
-                target.join(MANIFEST_FILE),
-                serde_json::to_vec_pretty(&manifest)?,
-            )?;
-
-            // Enable in mods.txt
-            update_mods_txt(&mods_dir, NSU_MOD_NAME, Some(true))?;
-
-            emit_progress(&app, "nsu", "done", 100);
-            Ok(InstallResult {
-                version,
-                channel: None,
-            })
-        })();
-
-        fs::remove_dir_all(&staging).ok();
-        result
-    })
-    .await
-}
-
-/// Enable or disable Nightmare Save Unlocker by rewriting its mods.txt line.
-#[tauri::command]
-pub async fn set_nsu_enabled(game_root: String, enabled: bool) -> AppResult<()> {
-    run_blocking(move || {
-        let root = ensure_game_root(&game_root)?;
-        let mods_dir = ue4ss_mods_dir(&win64_dir(&root));
-        let nsu_dir = mods_dir.join(NSU_MOD_NAME);
-        if !nsu_dir.is_dir() {
-            return Err(validation("nsu-not-installed"));
-        }
-        update_mods_txt(&mods_dir, NSU_MOD_NAME, Some(enabled))
-    })
-    .await
-}
-
-// ─── Uninstall commands ──────────────────────────────────────────────────────
-
-#[derive(Serialize)]
-pub struct UninstallReport {
-    /// Third-party mods that were removed together with UE4SS.
-    pub removed_dependent_mods: Vec<String>,
-}
-
-/// Map an IO error into a friendly message (game running → file locks).
-fn io_err(context: &str, e: std::io::Error) -> AppError {
-    if e.kind() == std::io::ErrorKind::PermissionDenied {
-        AppError::Validation(format!("{}: permission-denied", context))
-    } else {
-        AppError::Io(format!("{}: {}", context, e))
-    }
-}
-
-/// Delete a directory tree if it exists.
-fn remove_dir_if_exists(path: &Path) -> AppResult<bool> {
-    if path.exists() {
-        fs::remove_dir_all(path)
-            .map_err(|e| io_err(&format!("Failed to remove {}", path.display()), e))?;
-        return Ok(true);
-    }
-    Ok(false)
-}
-
-/// Uninstall Nightmare Save Unlocker: remove the mod folder and its mods.txt
-/// entry. Leaves UE4SS itself untouched.
-#[tauri::command]
-pub async fn uninstall_nsu(game_root: String) -> AppResult<()> {
-    run_blocking(move || {
-        let root = ensure_game_root(&game_root)?;
-        let mods_dir = ue4ss_mods_dir(&win64_dir(&root));
-        let nsu_dir = mods_dir.join(NSU_MOD_NAME);
-
-        let dir_removed = remove_dir_if_exists(&nsu_dir)?;
-        let had_line = read_mods_txt_value(&mods_dir, NSU_MOD_NAME).is_some();
-        if had_line {
-            update_mods_txt(&mods_dir, NSU_MOD_NAME, None)?;
-        }
-
-        if !dir_removed && !had_line {
-            return Err(validation("nsu-not-installed"));
-        }
-        tracing::info!("NSU uninstalled from {}", mods_dir.display());
-        Ok(())
-    })
-    .await
-}
-
-/// Uninstall UE4SS. Dependent third-party mods under `ue4ss/Mods` are removed
-/// FIRST, then the UE4SS core (loader DLLs + `ue4ss` directory).
-#[tauri::command]
-pub async fn uninstall_ue4ss(game_root: String) -> AppResult<UninstallReport> {
-    run_blocking(move || {
-        let root = ensure_game_root(&game_root)?;
-        let win64 = win64_dir(&root);
-        let ue4ss_dir = win64.join("ue4ss");
-        let mods_dir = ue4ss_mods_dir(&win64);
-
-        let installed = ue4ss_dir.is_dir()
-            || win64.join("UE4SS.dll").is_file()
-            || win64.join("dwmapi.dll").is_file();
-        if !installed {
-            return Err(validation("ue4ss-not-installed"));
-        }
-
-        // 1. Remove dependent mods before removing UE4SS itself
-        let dependent = list_dependent_mods(&mods_dir);
-        for name in &dependent {
-            remove_dir_if_exists(&mods_dir.join(name))?;
-            tracing::info!("Removed dependent mod '{}'", name);
-        }
-
-        // 2. Remove files recorded in the install manifest (exact cleanup),
-        //    falling back to known loader artifacts when no manifest exists.
-        let manifest = read_manifest(&ue4ss_dir.join(MANIFEST_FILE));
-        match &manifest {
-            Some(m) => {
-                for rel in &m.files {
-                    let path = win64.join(rel.replace('/', "\\"));
-                    if path.is_file() {
-                        fs::remove_file(&path).map_err(|e| {
-                            io_err(&format!("Failed to remove {}", path.display()), e)
-                        })?;
-                    }
-                }
-                // Loader DLLs live at Win64 root but are recorded relative to
-                // the copy base; sweep the known names there as well.
-                for dll in KNOWN_LOADER_DLLS {
-                    let p = win64.join(dll);
-                    if p.is_file() {
-                        fs::remove_file(&p).ok();
-                    }
-                }
-            }
-            None => {
-                // Pre-existing install not managed by this app: heuristic cleanup
-                for dll in KNOWN_LOADER_DLLS {
-                    let p = win64.join(dll);
-                    if p.is_file() {
-                        fs::remove_file(&p)
-                            .map_err(|e| io_err(&format!("Failed to remove {}", p.display()), e))?;
-                    }
-                }
-            }
-        }
-
-        // 3. Remove the whole ue4ss directory (settings, cache, Mods leftovers)
-        remove_dir_if_exists(&ue4ss_dir)?;
-
-        tracing::info!("UE4SS uninstalled; dependent mods removed: {:?}", dependent);
-        Ok(UninstallReport {
-            removed_dependent_mods: dependent,
-        })
     })
     .await
 }
@@ -1157,6 +857,9 @@ pub async fn open_mods_folder(game_root: String) -> AppResult<()> {
 mod tests {
     use super::*;
     use std::sync::atomic::{AtomicU32, Ordering};
+
+    /// Sample mod name used by the mods.txt bookkeeping tests.
+    const NSU_MOD_NAME: &str = "NightmareSaveUnlocker";
 
     fn temp_mods_dir(tag: &str) -> PathBuf {
         static COUNTER: AtomicU32 = AtomicU32::new(0);
@@ -1274,19 +977,6 @@ mod tests {
                     .trim()
                     .is_empty()
         );
-        fs::remove_dir_all(&dir).ok();
-    }
-
-    #[test]
-    fn dependent_mods_excludes_stock_dirs() {
-        let dir = temp_mods_dir("deps");
-        for name in ["shared", "BPModLoaderMod", "MyCoolMod"] {
-            fs::create_dir_all(dir.join(name)).unwrap();
-        }
-        fs::File::create(dir.join(MODS_TXT)).unwrap(); // files are not mods
-
-        let deps = list_dependent_mods(&dir);
-        assert_eq!(deps, vec!["MyCoolMod".to_string()]);
         fs::remove_dir_all(&dir).ok();
     }
 }

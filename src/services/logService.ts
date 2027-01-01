@@ -9,7 +9,6 @@
  */
 
 import type { LogEntry } from "@/types/ui";
-import type { App } from "vue";
 import { sendToBackend } from "@/utils/consoleForwarder";
 
 class LogService {
@@ -241,9 +240,4 @@ class LogService {
 
 export const logService = new LogService();
 
-export default {
-  install(app: App): void {
-    app.config.globalProperties.$logService = logService;
-    app.provide("logService", logService);
-  },
-};
+export default logService;

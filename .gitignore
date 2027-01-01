@@ -35,3 +35,6 @@ landing-page-react/
 # ZCode plan-mode artifacts
 .zcode/
 .mimosa/
+
+# Local Nexus API key — never commit
+nexus-api.json

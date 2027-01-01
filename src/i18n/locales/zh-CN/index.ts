@@ -24,10 +24,12 @@ import k_jsonEditor from "./jsonEditor.json";
 import k_performanceSettings from "./performanceSettings.json";
 import k_performanceMonitor from "./performanceMonitor.json";
 import k_createMode from "./createMode.json";
+import k_createStudio from "./createStudio.json";
 import k_quickCreate from "./quickCreate.json";
 import k_errorBoundary from "./errorBoundary.json";
 import k_mods from "./mods.json";
 import k_trash from "./trash.json";
+import k_titlebar from "./titlebar.json";
 
 export default {
   sidebar: k_sidebar,
@@ -56,8 +58,10 @@ export default {
   performanceSettings: k_performanceSettings,
   performanceMonitor: k_performanceMonitor,
   createMode: k_createMode,
+  createStudio: k_createStudio,
   quickCreate: k_quickCreate,
   errorBoundary: k_errorBoundary,
   mods: k_mods,
   trash: k_trash,
+  titlebar: k_titlebar,
 };

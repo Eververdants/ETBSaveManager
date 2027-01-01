@@ -86,6 +86,7 @@
   "resetTutorialButton": "重置",
   "tutorialReset": "教程已重置，下次访问快速创建页面时将显示引导",
   "developerOptions": "开发者选项",
+  "exitDeveloperMode": "退出开发者模式",
   "developerMode": "开发者模式",
   "developerModeDescription": "启用开发者模式以访问高级功能",
   "enableLogMenu": "启用日志功能",
@@ -218,5 +219,13 @@
   },
   "languageSwitchFailed": "语言切换失败",
   "languageInitFailed": "语言初始化失败",
-  "themeChangeFailed": "主题切换失败：{error}"
+  "themeChangeFailed": "主题切换失败：{error}",
+  "navSystem": "系统",
+  "gpuAcceleration": "GPU 加速",
+  "gpuRestartDescription": "更改后需重启应用生效",
+  "restartPrompt": "立即重启以应用更改？",
+  "currentVersionLabel": "当前版本 v{version}",
+  "download": "下载",
+  "retry": "重试",
+  "preview": "实时预览"
 }

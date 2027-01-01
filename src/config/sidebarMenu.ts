@@ -1,78 +1,81 @@
-import { ref } from "vue";
 import type { MenuConfig } from "@/types/ui";
 
-// 侧边栏菜单配置（支持i18n国际化）
-// 使用国际化键值，实际文本在i18n语言包中定义
-
 /**
- * 顶部菜单项配置
- * 用于侧边栏上半部分的菜单
+ * Sidebar menu configuration.
+ *
+ * `route` is the logical key used for active-state matching, while `to` is the
+ * real router path. Keeping them separate avoids having to guess a path from
+ * the key (e.g. "CreateArchive" actually opens the create-mode chooser).
  */
-export const topMenuItems = ref<MenuConfig[]>([
+export const topMenuItems: MenuConfig[] = [
   {
     id: 1,
-    textKey: "sidebar.archiveList", // i18n键值
-    icon: ["fas", "list"],
+    textKey: "sidebar.archiveList",
+
+    glyph: "archives",
     action: "openArchiveList",
     descriptionKey: "archive.listDescription",
     route: "Home",
+    to: "/",
   },
   {
     id: 2,
     textKey: "sidebar.createArchive",
-    icon: ["fas", "plus-circle"],
+
+    glyph: "create",
     action: "createNewArchive",
     descriptionKey: "archive.createDescription",
     route: "CreateArchive",
+    to: "/select-create-mode",
+    accent: true,
   },
   {
     id: 7,
     textKey: "sidebar.mods",
-    icon: ["fas", "puzzle-piece"],
+
+    glyph: "mods",
     action: "openMods",
     descriptionKey: "mods.description",
     route: "Mods",
+    to: "/mods",
   },
   {
     id: 8,
     textKey: "sidebar.trash",
-    icon: ["fas", "trash-can"],
+
+    glyph: "trash",
     action: "openTrash",
     descriptionKey: "archive.trashDescription",
     route: "Trash",
+    to: "/trash",
   },
-]);
+];
 
-/**
- * 底部菜单项配置
- * 用于侧边栏下半部分的菜单
- */
-export const bottomMenuItems = ref<MenuConfig[]>([
-  {
-    id: 5,
-    textKey: "sidebar.about",
-    icon: ["fas", "info-circle"],
-    action: "showAbout",
-    descriptionKey: "about.description",
-    route: "About",
-  },
+/** Sidebar menu configuration (bottom section). */
+export const bottomMenuItems: MenuConfig[] = [
   {
     id: 6,
     textKey: "sidebar.settings",
-    icon: ["fas", "cog"],
+
+    glyph: "settings",
     action: "openSettings",
     descriptionKey: "settings.description",
     route: "Settings",
+    to: "/settings",
   },
-]);
+  {
+    id: 5,
+    textKey: "sidebar.about",
 
-/**
- * 获取所有菜单项
- * @returns {Object} 包含顶部和底部菜单项的对象
- */
-export const getAllMenuItems = (): { top: typeof topMenuItems; bottom: typeof bottomMenuItems } => {
-  return {
-    top: topMenuItems,
-    bottom: bottomMenuItems,
-  };
-};
+    glyph: "about",
+    action: "showAbout",
+    descriptionKey: "about.description",
+    route: "About",
+    to: "/about",
+  },
+];
+
+export const getAllMenuItems = (): { top: MenuConfig[]; bottom: MenuConfig[] } => ({
+  top: topMenuItems,
+  bottom: bottomMenuItems,
+});

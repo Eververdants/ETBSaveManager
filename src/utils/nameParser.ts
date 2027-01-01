@@ -156,7 +156,9 @@ export function isCommentLine(line: string): boolean {
 export function isHeaderRow(fields: string[]): boolean {
   const allAliases = Object.values(COLUMN_ALIASES).flat();
   const matchCount = fields.filter((f) => allAliases.some((alias) => alias.toLowerCase() === f.toLowerCase())).length;
-  return matchCount >= 1;
+  // A single "name" / "名称" field is a legitimate archive name, not proof of a
+  // header row; require at least two recognized column aliases.
+  return matchCount >= 2;
 }
 
 /**
@@ -190,51 +192,45 @@ export function mapColumns(headers: string[]): Record<string, number> {
  * @returns {string[]}
  */
 export function expandRange(template: string): string[] {
-  const results: string[] = [];
-  const match = template.match(RANGE_PATTERN);
+  const match = /[{[](\d+|[A-Za-z])-(\d+|[A-Za-z])[}\]]/.exec(template);
+  if (!match || match.index === undefined) return [template];
 
-  if (!match) {
-    return [template];
-  }
-
-  const rangeMatch = template.match(/[{[](\d+|[A-Za-z])-(\d+|[A-Za-z])[}\]]/);
-  if (!rangeMatch) return [template];
-
-  const [fullMatch, start, end] = rangeMatch;
-  const prefix = template.slice(0, rangeMatch.index);
-  const suffix = template.slice(rangeMatch.index! + fullMatch.length);
+  const [fullMatch, start, end] = match;
+  const prefix = template.slice(0, match.index);
+  const suffix = template.slice(match.index + fullMatch.length);
+  const values: string[] = [];
 
   if (/^\d+$/.test(start) && /^\d+$/.test(end)) {
     const startNum = parseInt(start, 10);
     const endNum = parseInt(end, 10);
     const padLength = start.length;
-
     const min = Math.min(startNum, endNum);
-    const max = Math.max(startNum, endNum);
+    let max = Math.max(startNum, endNum);
 
     if (max - min > 1000) {
       console.warn("Range too large, limiting to 1000");
-      for (let i = min; i <= min + 999; i++) {
-        results.push(prefix + String(i).padStart(padLength, "0") + suffix);
-      }
-    } else {
-      for (let i = min; i <= max; i++) {
-        results.push(prefix + String(i).padStart(padLength, "0") + suffix);
-      }
+      max = min + 999;
+    }
+    for (let i = min; i <= max; i++) {
+      values.push(String(i).padStart(padLength, "0"));
     }
   } else if (/^[A-Za-z]$/.test(start) && /^[A-Za-z]$/.test(end)) {
-    const startCode = start.charCodeAt(0);
-    const endCode = end.charCodeAt(0);
-
-    const min = Math.min(startCode, endCode);
-    const max = Math.max(startCode, endCode);
-
+    const min = Math.min(start.charCodeAt(0), end.charCodeAt(0));
+    const max = Math.max(start.charCodeAt(0), end.charCodeAt(0));
     for (let i = min; i <= max; i++) {
-      results.push(prefix + String.fromCharCode(i) + suffix);
+      values.push(String.fromCharCode(i));
     }
   }
 
-  return results.length > 0 ? results : [template];
+  if (values.length === 0) return [template];
+
+  // Expand every range marker in the template, not just the first one.
+  const results: string[] = [];
+  for (const value of values) {
+    results.push(...expandRange(prefix + value + suffix));
+    if (results.length > 10000) return results.slice(0, 10000);
+  }
+  return results;
 }
 
 // ============ Core parsing functions ============
@@ -259,6 +255,21 @@ export function expandRange(template: string): string[] {
  * @property {string | null} backpackValue - Backpack value
  * @property {NameHighlight[]} highlights - Highlight region list
  */
+
+/**
+ * Case-insensitive index of `needle` inside the ORIGINAL string. Matching on
+ * a lowercased copy would misplace highlights for the rare characters whose
+ * toLowerCase() changes length (e.g. U+0130), so the compare runs on slices
+ * of the original text at the needle's original length.
+ */
+function indexOfIgnoreCase(haystack: string, needle: string): number {
+  if (!needle) return -1;
+  const target = needle.toLowerCase();
+  for (let i = 0; i + needle.length <= haystack.length; i++) {
+    if (haystack.slice(i, i + needle.length).toLowerCase() === target) return i;
+  }
+  return -1;
+}
 
 /**
  * Parse a single name, recognizing keywords and index
@@ -313,7 +324,7 @@ export function parseName(name: string): ParsedNameInfo {
 
   const sortedDifficultyKeywords = Object.keys(DIFFICULTY_KEYWORDS).sort((a, b) => b.length - a.length);
   for (const keyword of sortedDifficultyKeywords) {
-    const keywordIndex = name.indexOf(keyword);
+    const keywordIndex = indexOfIgnoreCase(name, keyword);
     if (keywordIndex !== -1) {
       result.difficultyKeyword = keyword;
       result.difficultyValue = DIFFICULTY_KEYWORDS[keyword];
@@ -385,7 +396,10 @@ export function parseMultiple(input: string): ParseResult {
     return result;
   }
 
-  const lines = input.split(/\r?\n/);
+  // A UTF-8 BOM (e.g. from Excel-exported CSV) sticks to the first header
+  // field and breaks header detection, so strip it before splitting lines.
+  const normalizedInput = input.charCodeAt(0) === 0xfeff ? input.slice(1) : input;
+  const lines = normalizedInput.split(/\r?\n/);
 
   let columnMapping: Record<string, number> = { name: 0 };
   let delimiter: "tab" | "comma" | "semicolon" | "none" = "none";

@@ -13,7 +13,7 @@
     "undo": "撤销",
     "undoDeleteOf": "撤销删除「{name}」",
     "undoFailed": "撤销失败",
-    "deleteFailed": "删除失败：{error}",
+    "deleteFailed": "删除失败",
     "folderOpened": "已打开存档文件夹",
     "toggleVisibilityFailed": "切换可见性失败：{error}",
     "batchDeleteSuccess": "已删除 {count} 个存档",

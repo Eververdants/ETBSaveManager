@@ -35,6 +35,18 @@ const PINYIN_MAP: Record<string, [full: string, initials?: string]> = {
   Toy: ["taidixiong", "tdx"],
   WalkieTalkie: ["duijiangji", "djj"],
   MothJelly: ["feieguodong", "fegd"],
+  SnowBall: ["xueqiu", "xq"],
+  Crampon: ["bingzhua", "bz"],
+  VestLight: ["beixindeng", "bxd"],
+  BirdSeed: ["xiaoxingniaoleisiliao", "xxnlsl"],
+  AudioFrequencyDevice: ["shengpinyi", "spy"],
+  FirePit_Page_Barn: ["maorongwanjugucang", "mrwjgc"],
+  FirePit_Page_Farm: ["maorongwanjunongchang", "mrwjnc"],
+  FirePit_Page_FirePlace: ["maorongwanjubilu", "mrwjbl"],
+  FirePit_Page_Forest: ["maorongwanjusenlin", "mrwjsl"],
+  FirePit_Page_GasStation: ["maorongwanjijiayouzhan", "mrwjjyz"],
+  FirePit_Page_Lightfield: ["maorongwanjudengchang", "mrwjdc"],
+  FirePit_Page_Maze: ["maorongwanjumigong", "mrwjmg"],
 };
 
 /**

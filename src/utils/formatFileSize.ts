@@ -11,7 +11,7 @@ export function formatFileSize(bytes: number): string {
     return "0 KB";
   }
 
-  const unitIndex = Math.min(UNITS.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
+  const unitIndex = Math.max(0, Math.min(UNITS.length - 1, Math.floor(Math.log(bytes) / Math.log(1024))));
   const value = bytes / 1024 ** unitIndex;
   // Whole numbers (and bytes) stay integer; sub-100 values keep one decimal.
   const digits = unitIndex === 0 || value >= 100 ? 0 : 1;

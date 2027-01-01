@@ -1,0 +1,12 @@
+{
+  "minimize": "最小化",
+  "maximize": "最大化",
+  "restore": "還原",
+  "close": "關閉",
+  "expandSidebar": "展開側邊欄",
+  "collapseSidebar": "收合側邊欄",
+  "searchPlaceholder": "搜尋存檔",
+  "searchMods": "搜尋模組",
+  "searchTrash": "搜尋回收站",
+  "clearSearch": "清除搜尋"
+}

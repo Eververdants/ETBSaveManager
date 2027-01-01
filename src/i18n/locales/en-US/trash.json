@@ -3,13 +3,32 @@
   "refresh": "Refresh",
   "emptyTrash": "Empty Trash",
   "loadFailed": "Failed to load the trash",
+  "searchPlaceholder": "Search name or filename",
+  "sortSize": "Size",
+  "metaLabel": "{count} archives, {size} used",
   "empty": {
     "title": "Trash is empty",
     "description": "Deleted archives are kept here temporarily so you can restore them"
   },
   "card": {
     "restore": "Restore",
-    "delete": "Delete Forever"
+    "delete": "Delete Forever",
+    "multiplayer": "Multiplayer"
+  },
+  "batch": {
+    "restoreSuccess": "Restored {count} archives",
+    "restorePartial": "Restored {success}, {failed} failed",
+    "restoreDescription": "Restore {count} archives",
+    "restoreOneDescription": "Restore \"{name}\"",
+    "deleteTitle": "Delete Selected Archives Forever",
+    "deleteMessage": "{count} selected archives will be permanently deleted.",
+    "deleteSuccess": "Permanently deleted {count} archives",
+    "deletePartial": "Deleted {success}, {failed} failed",
+    "conflictTitle": "Same-name archives need attention",
+    "conflictMessage": "{count} archives have the same name as an existing archive.",
+    "conflictDescription": "Overwrite the existing archives, or keep these in the trash.",
+    "overwriteConfirm": "Overwrite & Restore",
+    "keepInTrash": "Keep in Trash"
   },
   "restore": {
     "success": "Restored archive \"{name}\"",

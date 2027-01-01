@@ -1,6 +1,6 @@
 import { defineConfig } from "vitest/config";
-import vue from "@vitejs/plugin-vue";
-import VueI18nVitePlugin from "@intlify/unplugin-vue-i18n/vite";
+import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
 import path from "path";
 import { fileURLToPath } from "url";
 
@@ -11,7 +11,7 @@ export default defineConfig(async ({ mode }) => {
   const isProd = mode === "production";
 
   return {
-    plugins: [vue(), VueI18nVitePlugin({})],
+    plugins: [react(), tailwindcss()],
     base: "./",
     assetsInclude: ["**/*.md"],
     publicDir: "public",
@@ -21,11 +21,6 @@ export default defineConfig(async ({ mode }) => {
       },
     },
 
-    define: {
-      __VUE_I18N_FULL_INSTALL__: false, // 禁用完整安装，减少包体积
-      __VUE_I18N_LEGACY_API__: false,
-      __VUE_I18N_PROD_DEVTOOLS__: false,
-    },
 
     // 构建优化配置
     build: {
@@ -33,66 +28,22 @@ export default defineConfig(async ({ mode }) => {
       cssCodeSplit: true,
       // 目标现代浏览器
       target: "esnext",
-      // 启用Tree Shaking
+      // 启用Tree Shaking（默认 moduleSideEffects 即可，项目无副作用模块需强制保留）
       rollupOptions: {
-        treeshake: {
-          moduleSideEffects: (id) => {
-            // 明确标记有副作用的模块（如图标注册）
-            if (id.includes("icons-critical") || id.includes("icons-full")) {
-              return true;
-            }
-            return false;
-          },
-        },
         output: {
           // 优化chunk分割策略
           manualChunks(id) {
-            // Vue核心 - 最高优先级
-            if (id.includes("node_modules/vue/") || id.includes("node_modules/@vue/")) {
-              return "vue-core";
+            if (id.includes("node_modules/react") || id.includes("node_modules/scheduler")) {
+              return "react-core";
             }
-            // Vue Router - 启动必需
-            if (id.includes("vue-router")) {
-              return "vue-router";
+            if (id.includes("react-router")) {
+              return "react-router";
             }
-            // Pinia - 与 Vue Router 同优先级
-            if (id.includes("pinia")) {
-              return "vue-core"; // 与 Vue 核心共享 chunk
+            if (id.includes("zustand")) {
+              return "state";
             }
-            // i18n - 按需加载
-            if (id.includes("vue-i18n")) {
-              return "i18n";
-            }
-            // FontAwesome - 按类型分割，优化加载
-            if (id.includes("@fortawesome/free-brands-svg-icons")) {
-              return "icons-brands"; // 品牌图标仅 About 页面使用
-            }
-            if (id.includes("@fortawesome")) {
-              return "icons-solid"; // 实心图标为主
-            }
-            // Tauri API - 延迟加载
             if (id.includes("@tauri-apps")) {
               return "tauri";
-            }
-            // 图表库 - 按需加载
-            if (id.includes("chart.js")) {
-              return "charts";
-            }
-            // 动画库 - 延迟加载
-            if (id.includes("gsap")) {
-              return "animations";
-            }
-            // 虚拟滚动 - 首页需要
-            if (id.includes("@tanstack/vue-virtual")) {
-              return "virtual-scroll";
-            }
-            // HTML 清理库 - 较大 (~1.5MB)，单独 chunk
-            if (id.includes("dompurify")) {
-              return "dompurify";
-            }
-            // Vue Flow 图谱库 - 按需加载
-            if (id.includes("@vue-flow")) {
-              return "vue-flow";
             }
           },
           // 优化chunk文件名
@@ -123,15 +74,7 @@ export default defineConfig(async ({ mode }) => {
     // 依赖预构建优化
     optimizeDeps: {
       // 预构建关键依赖
-      include: ["vue", "vue-router"],
-      // 排除大型依赖，让它们按需加载
-      exclude: [
-        "@fortawesome/fontawesome-svg-core",
-        "@fortawesome/free-solid-svg-icons",
-        "@fortawesome/free-brands-svg-icons",
-        "chart.js",
-        "gsap",
-      ],
+      include: ["react", "react-dom", "react-router-dom"],
       // 强制预构建
       force: false,
     },
@@ -163,8 +106,8 @@ export default defineConfig(async ({ mode }) => {
           }
         : undefined,
       watch: {
-        // 3. tell Vite to ignore watching `src-tauri`
-        ignored: ["**/src-tauri/**"],
+        // 3. tell Vite to ignore watching `src-tauri`, throwaway preview builds and dist output
+        ignored: ["**/src-tauri/**", "**/.preview*/**", "**/dist/**"],
       },
     },
 

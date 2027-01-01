@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { HeartPulse, Plus, Search, User, Users, X } from "lucide-react";
 import { useI18n } from "@/i18n/loader";
 import Icon from "@/components/ui/Icon";
@@ -104,12 +104,12 @@ export function LoadoutBoard({ players, onChange, className }: LoadoutBoardProps
     }
   }, [effectiveActiveId, players]);
 
-  const itemNames = useMemo(() => Object.keys(ITEM_ID_BY_NAME), []);
-  const filteredItems = useMemo(() => {
+  const itemNames = Object.keys(ITEM_ID_BY_NAME);
+  const filteredItems = (() => {
     const q = itemQuery.trim().toLowerCase();
     if (!q) return itemNames;
     return itemNames.filter((name) => name.toLowerCase().includes(q) || itemLabel(name, t).toLowerCase().includes(q));
-  }, [itemNames, itemQuery, t]);
+  })();
 
   const stopAnimLoop = useCallback(() => {
     if (animRafRef.current !== null) {

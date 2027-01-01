@@ -430,31 +430,23 @@ export default function EditArchive() {
     setNameConflict(null);
   };
 
-  const tabOptions = useMemo<ReadonlyArray<SpringSegmentedOption<TabId>>>(
-    () =>
-      TAB_META.map((item) => ({
-        value: item.id,
-        label: t(item.labelKey),
-        icon: item.icon,
-        badge:
-          item.id === "players" && players.length > 0 ? (
-            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-pill bg-fg/[0.08] px-1 text-xs tabular-nums text-fg-secondary">
-              {players.length}
-            </span>
-          ) : undefined,
-      })),
-    [players.length, t],
-  );
+  const tabOptions: ReadonlyArray<SpringSegmentedOption<TabId>> = TAB_META.map((item) => ({
+    value: item.id,
+    label: t(item.labelKey),
+    icon: item.icon,
+    badge:
+      item.id === "players" && players.length > 0 ? (
+        <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-pill bg-fg/[0.08] px-1 text-xs tabular-nums text-fg-secondary">
+          {players.length}
+        </span>
+      ) : undefined,
+  }));
 
-  const difficultyOptions = useMemo<ReadonlyArray<SpringSegmentedOption<DifficultyKey>>>(
-    () =>
-      DIFFICULTY_KEYS.map((key) => ({
-        value: key,
-        label: t(`editArchive.difficultyLevels.${key}`),
-        leading: <span className={cn("h-2 w-2 shrink-0 rounded-full", DIFFICULTY_DOT_CLASS[key])} />,
-      })),
-    [t],
-  );
+  const difficultyOptions: ReadonlyArray<SpringSegmentedOption<DifficultyKey>> = DIFFICULTY_KEYS.map((key) => ({
+    value: key,
+    label: t(`editArchive.difficultyLevels.${key}`),
+    leading: <span className={cn("h-2 w-2 shrink-0 rounded-full", DIFFICULTY_DOT_CLASS[key])} />,
+  }));
 
   const canSave = Boolean(trimmedName) && nameValidation.valid && !activeConflict && isDirty && !playersLoadFailed;
 

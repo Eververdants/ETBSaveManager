@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Check, Search, X } from "lucide-react";
 import { useI18n } from "@/i18n/loader";
 import { ENDING_LEVELS, ENDINGS_CONFIG } from "@/data/endingsData";
@@ -19,12 +19,13 @@ export default function LevelPicker({ selected, onSelect, showEndingTabs = true 
   const [ending, setEnding] = useState(() => resolveInitialEndingId(selected));
   const [query, setQuery] = useState("");
 
-  const endingOptions = useMemo(
-    () => ENDINGS_CONFIG.map((cfg) => ({ value: String(cfg.id), label: t(`createArchive.endings.${cfg.labelKey}`) })),
-    [t],
-  );
+  // Derived directly on render so a locale switch refreshes the translated labels.
+  const endingOptions = ENDINGS_CONFIG.map((cfg) => ({
+    value: String(cfg.id),
+    label: t(`createArchive.endings.${cfg.labelKey}`),
+  }));
 
-  const levels = useMemo(() => {
+  const levels = (() => {
     const q = query.trim().toLowerCase();
     // A text query searches every route so players never have to guess the ending tab first.
     const source = q
@@ -35,7 +36,7 @@ export default function LevelPicker({ selected, onSelect, showEndingTabs = true 
       const label = t(`LevelName_Display.${key}`, key).toLowerCase();
       return key.toLowerCase().includes(q) || label.includes(q);
     });
-  }, [ending, query, showEndingTabs, t]);
+  })();
 
   return (
     <div className="flex flex-col gap-4">

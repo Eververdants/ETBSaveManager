@@ -116,8 +116,8 @@ export default function NexusLibrary({ pathControl }: { pathControl?: ReactNode 
     };
   }, [moreOpen, keyBar]);
 
-  const labelTag = useCallback((name: string) => nexusTagLabel(name, t), [t, locale]);
-  const tagOptions = useMemo(() => collectNexusTagOptions(catalog?.mods ?? [], labelTag), [catalog, labelTag]);
+  const labelTag = (name: string) => nexusTagLabel(name, t);
+  const tagOptions = collectNexusTagOptions(catalog?.mods ?? [], labelTag);
 
   useEffect(() => {
     if (tag && tagOptions.length > 0 && !tagOptions.some((option) => option.name === tag)) {

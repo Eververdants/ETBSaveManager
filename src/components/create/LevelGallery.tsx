@@ -27,26 +27,20 @@ export function LevelGallery({
   const [route, setRoute] = useState<GalleryRouteFilter>("all");
   const [query, setQuery] = useState("");
 
-  const routeOptions = useMemo(
-    () => [
-      { value: "all" as const, label: t("createStudio.route.all") },
-      ...ENDINGS_CONFIG.map((cfg) => ({
-        value: cfg.id,
-        label: t(`createArchive.endings.${cfg.labelKey}`),
-      })),
-    ],
-    [t],
-  );
+  // Derived directly on render so a locale switch refreshes the translated labels.
+  const routeOptions = [
+    { value: "all" as const, label: t("createStudio.route.all") },
+    ...ENDINGS_CONFIG.map((cfg) => ({
+      value: cfg.id,
+      label: t(`createArchive.endings.${cfg.labelKey}`),
+    })),
+  ];
 
-  const visibleLevels = useMemo(
-    () =>
-      filterGalleryLevels({
-        route,
-        query,
-        labelOf: (key) => t(`LevelName_Display.${key}`, key),
-      }),
-    [route, query, t],
-  );
+  const visibleLevels = filterGalleryLevels({
+    route,
+    query,
+    labelOf: (key) => t(`LevelName_Display.${key}`, key),
+  });
   const visibleKey = visibleLevels.join("\u0000");
 
   useEffect(() => {

@@ -202,28 +202,25 @@ export default function Home() {
           throw new Error(result.error || "Toggle verification failed");
         }
 
-        const applyVerified = async (target: boolean): Promise<boolean> => {
+        const applyVerified = async (target: boolean): Promise<void> => {
           const r = await tauriArchiveAdapter.toggleArchiveVisibility(archive.path, archive.name, target);
           const v = r.success ? r.data?.isVisible : undefined;
-          updateVisibility(archive.id, v ?? target, archive.path);
-          if (v !== target) throw new Error(r.error || "Visibility change not applied");
-          return v === true;
+          if (v === target) {
+            updateVisibility(archive.id, target, archive.path);
+            return;
+          }
+          // Reflect the backend's verified state (when known) and propagate the
+          // failure so undo/redo does not treat a failed step as successful.
+          if (v !== undefined) updateVisibility(archive.id, v, archive.path);
+          throw new Error(r.error || "Visibility change not applied");
         };
         useUndoStore.getState().pushAction({
           description: `Toggle visibility of "${archive.name}"`,
           undo: async () => {
-            try {
-              await applyVerified(original);
-            } catch {
-              toast.showError(t("archive.actions.toggleVisibilityFailed"));
-            }
+            await applyVerified(original);
           },
           redo: async () => {
-            try {
-              await applyVerified(desired);
-            } catch {
-              toast.showError(t("archive.actions.toggleVisibilityFailed"));
-            }
+            await applyVerified(desired);
           },
         });
       } catch {

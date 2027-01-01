@@ -229,7 +229,9 @@ class PriorityTaskQueue {
     const task = this.tasks[0];
     const timeBudget = Math.max(4, Math.round(task.timeBudget * budget));
 
+    const taskId = task.id;
     this.rafId = requestAnimationFrame(() => {
+      this.rafId = null;
       const start = performance.now();
 
       try {
@@ -244,12 +246,16 @@ class PriorityTaskQueue {
 
       const elapsed = performance.now() - start;
 
-      // If task ran within budget, remove it; otherwise keep it
-      if (elapsed < timeBudget * 1.5) {
-        this.tasks.shift();
-      } else {
-        // Task exceeded budget — reduce its timeBudget for next cycle
-        this.tasks[0] = { ...task, timeBudget: Math.max(2, task.timeBudget - 4) };
+      // Remove by id, not by index: a higher-priority task added while the
+      // frame was pending can be sorted to the front in the meantime.
+      const index = this.tasks.findIndex((candidate) => candidate.id === taskId);
+      if (index !== -1) {
+        if (elapsed < timeBudget * 1.5) {
+          this.tasks.splice(index, 1);
+        } else {
+          // Task exceeded budget — reduce its timeBudget for next cycle
+          this.tasks[index] = { ...task, timeBudget: Math.max(2, task.timeBudget - 4) };
+        }
       }
 
       this.running = false;
@@ -433,9 +439,10 @@ class ResourceScheduler {
   ): void {
     const { source = "manual", leadTime = 300, confidence = 0.8 } = options ?? {};
 
-    // Don't predict if the operation is already active
+    // Only clear a prediction when the operation it predicted is already
+    // active — clearing another type's prediction would drop its placeholder.
     if (this.operations.has(type)) {
-      this.clearPrediction();
+      if (this._prediction?.type === type) this.clearPrediction();
       return;
     }
 
@@ -768,29 +775,8 @@ class ResourceScheduler {
     root.style.setProperty("--scheduler-cpu-budget", String(profile.cpuBudget));
     root.style.setProperty("--scheduler-gc", profile.gcStrategy);
 
-    // ─── Critical visual quality override ────────────────
-    // When renderPriority is true (user-facing operation like searching,
-    // loading, or editing), we MUST protect visual quality — especially
-    // backdrop-filter blur on the search overlay.  The performance monitor
-    // sets data-performance-mode="low" which globally forces:
-    //   backdrop-filter: none !important;
-    // This makes the search overlay's frosted-glass effect disappear.
-    //
-    // By clearing data-performance-mode during render-critical ops, the
-    // backdrop-filter stays fully visible.  The scheduler still manages
-    // overload via its own feedFps() loop, so we don't lose performance
-    // protection — we just don't hammer the visual experience with a
-    // heavy-handed CSS blanket rule.
-    //
-    // When renderPriority is true (user-facing ops like searching),
-    // remove the performance monitor's blanket backdrop-filter: none
-    // override so frosted-glass effects stay visible.  The scheduler's
-    // own feedFps() loop handles overload protection independently.
-    if (profile.renderPriority) {
-      root.removeAttribute("data-performance-mode");
-    }
-
     // Keep the render-quality guard in sync on every operation transition.
+    // It is the single owner of `data-performance-mode` (see below).
     this.protectRenderQuality();
   }
 
@@ -962,16 +948,20 @@ class ResourceScheduler {
     const dominant = this.getDominantOperation();
     if (!dominant) return;
     const profile = DEFAULT_PROFILES[dominant.type];
+    const root = document.documentElement;
     if (profile?.renderPriority) {
       // Verify against the live attribute instead of trusting the cache —
       // the performance monitor can rewrite `data-performance-mode` to
       // "low" at any moment (its reactive watch / overload callback). A
       // dataset read is cheap at this cadence (op transitions + 1s FPS feed).
-      if (document.documentElement.dataset.performanceMode !== "auto") {
-        document.documentElement.dataset.performanceMode = "auto";
+      if (root.dataset.performanceMode !== "auto") {
+        root.dataset.performanceMode = "auto";
       }
       this._lastPerformanceMode = "auto";
-    } else if (this._lastPerformanceMode !== null) {
+    } else if (this._lastPerformanceMode === "auto") {
+      // Leaving a render-critical operation must clear the override too,
+      // otherwise "auto" lingers forever on the document element.
+      root.removeAttribute("data-performance-mode");
       this._lastPerformanceMode = null;
     }
   }

@@ -15,6 +15,17 @@ mod 138，`Nightmare Save Unlocker` 为 mod 214）。
 `totalCount` 为止。当前 127 个模组 → **2 次请求**。字段覆盖卡片与速览：`modId / name / author /
 version / summary / downloads / endorsements / updatedAt / updated_ts / cover / tags / page_url`。
 
+## 合规标识
+
+按 [API Acceptable Use Policy](https://help.nexusmods.com/article/114-api-acceptable-use-policy)，
+所有发往 Nexus 的请求都由 Rust 客户端的 `default_headers` 统一带上：
+
+- `Application-Name: ETB Save Manager`（跨版本固定）
+- `Application-Version: <CARGO_PKG_VERSION>`（随版本号自动同步，SemVer）
+
+定义见 `nexus.rs` 的 `APPLICATION_NAME` / `APPLICATION_VERSION` / `app_headers()`，
+`nexus.rs` 与 `nexus_download.rs` 两个 HTTP 客户端共用，避免漏掉任何调用点。
+
 ## 额度预算
 
 官方限制：20,000 次 / 24 小时，用完后降为 500 次 / 小时。请求头

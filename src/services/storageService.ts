@@ -103,7 +103,11 @@ export function removeItem(key: string): void {
   delete cache[key];
   removeFromLocalStorage(key);
   if (initialized) {
-    debouncedSave();
+    if (CRITICAL_KEYS.includes(key)) {
+      saveToFile().catch((e) => console.warn("[Storage] critical save failed:", e));
+    } else {
+      debouncedSave();
+    }
   }
 }
 

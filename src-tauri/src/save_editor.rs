@@ -251,9 +251,15 @@ pub fn edit_save_file(json_data: &JsonValue, output_dir: &str) -> AppResult<Stri
         .as_str()
         .ok_or("Invalid difficulty")?;
 
-    // Ensure difficulty starts with uppercase letter
+    // Mirror new_save.rs / check_archive_name: filter to alphanumerics before
+    // capitalizing so the generated filename always matches the game's
+    // `MODE_name_difficulty.sav` convention and the pre-flight conflict check.
+    let sanitized_difficulty: String = difficulty.chars().filter(|c| c.is_alphanumeric()).collect();
+    if sanitized_difficulty.is_empty() {
+        return Err("Difficulty must contain at least one alphanumeric character".into());
+    }
     let capitalized_difficulty = {
-        let mut chars = difficulty.chars();
+        let mut chars = sanitized_difficulty.chars();
         match chars.next() {
             Some(c) => c.to_uppercase().collect::<String>() + chars.as_str(),
             None => String::new(),
@@ -392,6 +398,7 @@ pub fn edit_save_file(json_data: &JsonValue, output_dir: &str) -> AppResult<Stri
     // both the game's and the manager's list even though its data is intact.
     let mut moved_old_entry: Option<&str> = None;
     let mut removed_old_entry = false;
+    let mut removed_old_display: Option<String> = None;
 
     // Rename flow: when the archive name changed (rename / difficulty change),
     // MOVE the registry entry and its display-name mapping old -> new so any
@@ -403,6 +410,14 @@ pub fn edit_save_file(json_data: &JsonValue, output_dir: &str) -> AppResult<Stri
             match crate::common::update_mainsave_archive_name(old_name, archive_name) {
                 Ok(true) => moved_old_entry = Some(old_name.as_str()),
                 Ok(false) => {
+                    // Remember the display-name entry before cleanup deletes it:
+                    // a failed rename must restore that exact entry WITHOUT
+                    // re-registering a hidden archive as visible.
+                    if let Ok(mainsave) = crate::common::read_mainsave_with_retries() {
+                        removed_old_display = crate::display_name::get_display_names(&mainsave)
+                            .get(old_name)
+                            .cloned();
+                    }
                     if remove_save_from_mainsave(old_name).is_ok() {
                         removed_old_entry = true;
                     } else {
@@ -431,8 +446,10 @@ pub fn edit_save_file(json_data: &JsonValue, output_dir: &str) -> AppResult<Stri
             }
         }
         if removed_old_entry {
-            if let Some(ref old_name) = old_archive_name {
-                let _ = add_save_to_mainsave(old_name);
+            if let (Some(ref old_name), Some(value)) = (&old_archive_name, &removed_old_display) {
+                if let Err(re) = crate::common::restore_display_name_entry(old_name, value) {
+                    tracing::warn!("Failed to restore display name for '{}': {}", old_name, re);
+                }
             }
         }
         let _ = fs::remove_file(&temp_path);
@@ -464,12 +481,16 @@ pub fn edit_save_file(json_data: &JsonValue, output_dir: &str) -> AppResult<Stri
             }
         }
         if removed_old_entry {
-            if let Some(ref old_name) = old_archive_name {
-                let _ = add_save_to_mainsave(old_name);
+            if let (Some(ref old_name), Some(value)) = (&old_archive_name, &removed_old_display) {
+                if let Err(re) = crate::common::restore_display_name_entry(old_name, value) {
+                    tracing::warn!("Failed to restore display name for '{}': {}", old_name, re);
+                }
             }
         }
         let _ = fs::remove_file(&temp_path);
-        return Err(format!("Failed to rename temp file: {}", e).into());
+        // Preserve typed errors (notably DuplicateName) so the frontend can
+        // offer a rename suggestion instead of a dead-end error.
+        return Err(e);
     }
 
     // Delete original save file only if it names a DIFFERENT file than the
@@ -1123,14 +1144,19 @@ fn process_player_data(save: &mut Save, json_data: &JsonValue) -> AppResult<()> 
         }
     } else if !steam_ids_from_frontend.is_empty() {
         // Create new PlayerData_0 field
-        create_player_data_field(save, &steam_ids_from_frontend, json_data);
+        create_player_data_field(save, &steam_ids_from_frontend, &resolved_keys, json_data);
     }
 
     Ok(())
 }
 
 /// Create PlayerData field
-fn create_player_data_field(save: &mut Save, steam_ids: &[String], json_data: &JsonValue) {
+fn create_player_data_field(
+    save: &mut Save,
+    steam_ids: &[String],
+    resolved_keys: &HashMap<String, String>,
+    json_data: &JsonValue,
+) {
     if steam_ids.is_empty() {
         tracing::warn!("No player data provided, skipping PlayerData_0 creation");
         return;
@@ -1143,10 +1169,14 @@ fn create_player_data_field(save: &mut Save, steam_ids: &[String], json_data: &J
     let mut map_value = Vec::new();
 
     for steam_id in steam_ids.iter() {
-        tracing::info!("Creating new player data: {}", steam_id);
+        let resolved_key = resolved_keys
+            .get(steam_id)
+            .cloned()
+            .unwrap_or_else(|| steam_id.clone());
+        tracing::info!("Creating new player data: {}", resolved_key);
         let new_player_struct = create_new_player_struct(steam_id, json_data);
         map_value.push(uesave::MapEntry {
-            key: Property::Str(steam_id.clone()),
+            key: Property::Str(resolved_key),
             value: Property::Struct(StructValue::Struct(new_player_struct)),
         });
     }

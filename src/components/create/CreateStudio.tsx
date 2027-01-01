@@ -111,13 +111,18 @@ export default function CreateStudio() {
     const seq = ++nameCheckSeqRef.current;
     setCheckingName(true);
     const timer = window.setTimeout(async () => {
-      const result = await tauriArchiveAdapter.checkArchiveName(trimmed, formatDifficulty(singleDraft.difficulty));
-      if (seq !== nameCheckSeqRef.current) return;
-      setCheckingName(false);
-      if (result.success && result.data && !result.data.available) {
-        setConflict({ suggestion: result.data.suggestion });
-      } else {
-        setConflict(null);
+      try {
+        const result = await tauriArchiveAdapter.checkArchiveName(trimmed, formatDifficulty(singleDraft.difficulty));
+        if (seq !== nameCheckSeqRef.current) return;
+        if (result.success && result.data && !result.data.available) {
+          setConflict({ suggestion: result.data.suggestion });
+        } else {
+          setConflict(null);
+        }
+      } catch {
+        if (seq === nameCheckSeqRef.current) setConflict(null);
+      } finally {
+        if (seq === nameCheckSeqRef.current) setCheckingName(false);
       }
     }, 300);
     return () => window.clearTimeout(timer);

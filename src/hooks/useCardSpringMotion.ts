@@ -209,9 +209,14 @@ export function useCardSpringMotion<TMedia extends HTMLElement = HTMLImageElemen
     let rect = rectRef.current;
     if (!rect) {
       const measured = root.getBoundingClientRect();
+      if (measured.width <= 0 || measured.height <= 0) {
+        rectRef.current = null;
+        return;
+      }
       rect = { left: measured.left, top: measured.top, width: measured.width, height: measured.height };
       rectRef.current = rect;
     }
+    if (rect.width <= 0 || rect.height <= 0) return;
     const px = e.clientX - rect.left;
     const py = e.clientY - rect.top;
     setSpringTarget(getState().nx, Math.max(-1, Math.min(1, (px / rect.width - 0.5) * 2)));

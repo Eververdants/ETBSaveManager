@@ -385,7 +385,10 @@ export function parseMultiple(input: string): ParseResult {
     return result;
   }
 
-  const lines = input.split(/\r?\n/);
+  // A UTF-8 BOM (e.g. from Excel-exported CSV) sticks to the first header
+  // field and breaks header detection, so strip it before splitting lines.
+  const normalizedInput = input.charCodeAt(0) === 0xfeff ? input.slice(1) : input;
+  const lines = normalizedInput.split(/\r?\n/);
 
   let columnMapping: Record<string, number> = { name: 0 };
   let delimiter: "tab" | "comma" | "semicolon" | "none" = "none";

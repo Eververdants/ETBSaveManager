@@ -2072,10 +2072,17 @@ fn apply_with_staging(
     };
 
     let mut installed_files = Vec::with_capacity(files.len());
-    let mut created_dirs = old_manifest
-        .as_ref()
-        .map(|manifest| manifest.created_dirs.clone())
-        .unwrap_or_default();
+    // Only inherit created dirs when reinstalling into the same target root.
+    // Otherwise uninstall would try to remove directories created under the
+    // old target from the new one.
+    let mut created_dirs = if same_target {
+        old_manifest
+            .as_ref()
+            .map(|manifest| manifest.created_dirs.clone())
+            .unwrap_or_default()
+    } else {
+        Vec::new()
+    };
     let mut created_seen: HashSet<String> =
         created_dirs.iter().map(|dir| dir.to_lowercase()).collect();
 

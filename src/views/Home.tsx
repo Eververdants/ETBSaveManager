@@ -167,8 +167,8 @@ export default function Home() {
     if (refreshing) return;
     setRefreshing(true);
     try {
-      await loadArchives({ silent: true });
-      toast.showSuccess(t("archiveSearch.refreshed"));
+      const ok = await loadArchives({ silent: true });
+      if (ok) toast.showSuccess(t("archiveSearch.refreshed"));
     } finally {
       setRefreshing(false);
     }

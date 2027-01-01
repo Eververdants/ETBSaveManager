@@ -73,7 +73,7 @@ interface ArchiveState {
   visibility: string;
   setArchiveDifficulty: (value: string) => void;
   setVisibility: (value: string) => void;
-  load: (opts?: { silent?: boolean }) => Promise<void>;
+  load: (opts?: { silent?: boolean }) => Promise<boolean>;
   refresh: (opts?: { silent?: boolean }) => Promise<void>;
   removeLocal: (archive: ArchiveData) => ArchiveData | null;
   restoreLocal: (archive: ArchiveData) => void;
@@ -90,6 +90,7 @@ function findIndexByArchive(archives: ArchiveData[], archive: Pick<ArchiveData, 
 }
 
 let loadGeneration = 0;
+let activeNonSilentLoads = 0;
 
 function loadStoredFacets(): { archiveDifficulty: string; visibility: string } {
   try {
@@ -120,6 +121,7 @@ export const useArchiveStore = create<ArchiveState>((set, get) => ({
     const { silent = false } = opts;
     const gen = ++loadGeneration;
     if (!silent) {
+      activeNonSilentLoads += 1;
       set({ loading: true, archives: [], dataLoadComplete: false });
       scheduler.beginOperation("loading-archives", { totalItems: 0, completedItems: 0 });
     }
@@ -128,7 +130,7 @@ export const useArchiveStore = create<ArchiveState>((set, get) => ({
         tauriArchiveAdapter.loadAllArchives(),
         invoke<MainsaveStatus>("get_mainsave_status").catch(() => null),
       ]);
-      if (gen !== loadGeneration) return;
+      if (gen !== loadGeneration) return false;
       if (!result.success) {
         throw new Error(result.error || t("archiveCard.loadFailed"));
       }
@@ -145,19 +147,23 @@ export const useArchiveStore = create<ArchiveState>((set, get) => ({
         )
         .sort((a, b) => a.name.localeCompare(b.name));
       set({ archives, dataLoadComplete: true, mainsaveStatus: status ?? null });
-      scheduler.endOperation("loading-archives");
+      return true;
     } catch (error) {
       console.error("Failed to load archives:", error);
-      if (gen !== loadGeneration) return;
+      if (gen !== loadGeneration) return false;
       set({ dataLoadComplete: true, mainsaveStatus: null });
-      scheduler.endOperation("loading-archives");
       const msg = error instanceof Error ? error.message : String(error);
       if (msg.includes("Save directory not found")) {
         notify.error(t("archiveCard.saveDirNotFound", "Please open the game first"));
       } else {
         notify.error(`${t("archiveCard.loadFailed", "Failed to load archives")}: ${msg}`);
       }
+      return false;
     } finally {
+      if (!silent) {
+        activeNonSilentLoads = Math.max(0, activeNonSilentLoads - 1);
+        if (activeNonSilentLoads === 0) scheduler.endOperation("loading-archives");
+      }
       // The latest load always settles `loading`, even when it is a silent
       // refresh that superseded a non-silent one (which set loading=true).
       if (gen === loadGeneration) {

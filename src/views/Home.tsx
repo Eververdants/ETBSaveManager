@@ -375,16 +375,66 @@ export default function Home() {
     const waitMs = Math.max(0, cardExitDurationMs() - (performance.now() - startedAt));
     if (waitMs > 0) await new Promise<void>((resolve) => window.setTimeout(resolve, waitMs));
 
-    for (const archive of succeeded) removeLocal(archive);
+    // Snapshot what removeLocal() returns BEFORE it runs: undo must restore the
+    // exact ArchiveData that was taken out of the list.
+    const removedPairs = succeeded.map((archive) => ({ archive, removed: removeLocal(archive) }));
     setPathsLeaving(targetPaths, false);
     setIsBatchDeleting(false);
     exitMultiSelect();
+
+    const removedCount = removedPairs.filter((pair) => pair.removed !== null).length;
+    const undoId =
+      removedCount > 0
+        ? useUndoStore.getState().pushAction({
+            description: `Delete ${removedCount} archive${removedCount === 1 ? "" : "s"}`,
+            undo: async () => {
+              for (const { removed } of removedPairs) {
+                if (!removed) continue;
+                const result = await tauriArchiveAdapter.restoreArchive(removed.path);
+                if (!result.success) throw new Error(result.error || "restore failed");
+                restoreLocal(removed);
+              }
+            },
+            redo: async () => {
+              for (const { removed } of removedPairs) {
+                if (!removed) continue;
+                const result = await tauriArchiveAdapter.softDeleteArchive(removed.path);
+                if (!result.success) throw new Error(result.error || "delete failed");
+                removeLocal(removed);
+              }
+            },
+          })
+        : null;
+    const undoAction = undoId
+      ? [
+          {
+            text: t("archive.actions.undo"),
+            onClick: () => {
+              void useUndoStore
+                .getState()
+                .undoById(undoId)
+                .catch(() => toast.showError(t("archive.actions.undoFailed")));
+            },
+          },
+        ]
+      : undefined;
+
     if (failed === 0) {
-      toast.showSuccess(t("archive.actions.batchDeleteSuccess", { count: success }));
+      toast.showSuccess(t("archive.actions.batchDeleteSuccess", { count: success }), { actions: undoAction });
     } else {
-      toast.showError(t("archive.actions.batchDeleteComplete", { success, failed }));
+      toast.showError(t("archive.actions.batchDeleteComplete", { success, failed }), { actions: undoAction });
     }
-  }, [archives, selected, isBatchDeleting, setPathsLeaving, removeLocal, toast, t, exitMultiSelect]);
+  }, [
+    archives,
+    selected,
+    isBatchDeleting,
+    setPathsLeaving,
+    removeLocal,
+    restoreLocal,
+    toast,
+    t,
+    exitMultiSelect,
+  ]);
 
   const handleBatchVisibility = useCallback(async () => {
     if (selected.size === 0 || isBatchVisibility) return;

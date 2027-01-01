@@ -608,6 +608,35 @@ pub fn validate_save_games_path(path: &Path) -> AppResult<()> {
     validate_path_under_base(path, &base)
 }
 
+/// Atomically replace `path` with `contents`: write to a unique temp sibling
+/// then rename over the target. A crash mid-write can never leave a truncated
+/// file at `path` (fs::write truncates in place). Used for every small
+/// JSON/config file the app owns (mods.txt, caches, key/theme/gpu config).
+pub fn write_file_atomic(path: &Path, contents: &[u8]) -> std::io::Result<()> {
+    let temp = path.with_extension(format!(
+        "{}.tmp-{}",
+        path.extension().and_then(|ext| ext.to_str()).unwrap_or(""),
+        uuid::Uuid::new_v4()
+    ));
+    let write_result = (|| {
+        let mut file = File::create(&temp)?;
+        file.write_all(contents)?;
+        file.flush()?;
+        Ok(())
+    })();
+    if let Err(e) = write_result {
+        let _ = fs::remove_file(&temp);
+        return Err(e);
+    }
+    match fs::rename(&temp, path) {
+        Ok(()) => Ok(()),
+        Err(e) => {
+            let _ = fs::remove_file(&temp);
+            Err(e)
+        }
+    }
+}
+
 #[allow(dead_code)]
 pub fn validate_app_config_path(path: &Path) -> AppResult<()> {
     let base = get_app_config_dir()?;

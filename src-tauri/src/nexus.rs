@@ -258,7 +258,8 @@ fn write_key(app: &AppHandle, key: &str) -> AppResult<()> {
     };
     let json =
         serde_json::to_string_pretty(&payload).map_err(|e| AppError::Parse(e.to_string()))?;
-    fs::write(data_dir(app)?.join(KEY_FILE), json).map_err(|e| AppError::Io(e.to_string()))
+    crate::common::write_file_atomic(&data_dir(app)?.join(KEY_FILE), json.as_bytes())
+        .map_err(|e| AppError::Io(e.to_string()))
 }
 
 fn read_cache(app: &AppHandle) -> AppResult<CacheFile> {
@@ -279,7 +280,8 @@ fn read_cache(app: &AppHandle) -> AppResult<CacheFile> {
 
 fn write_cache(app: &AppHandle, cache: &CacheFile) -> AppResult<()> {
     let json = serde_json::to_string(cache).map_err(|e| AppError::Parse(e.to_string()))?;
-    fs::write(data_dir(app)?.join(CACHE_FILE), json).map_err(|e| AppError::Io(e.to_string()))
+    crate::common::write_file_atomic(&data_dir(app)?.join(CACHE_FILE), json.as_bytes())
+        .map_err(|e| AppError::Io(e.to_string()))
 }
 
 fn client() -> AppResult<reqwest::blocking::Client> {
@@ -931,7 +933,7 @@ fn write_detail_cache(path: &std::path::Path, detail: &NexusModDetail) -> AppRes
         detail: detail.clone(),
     };
     let json = serde_json::to_string(&payload).map_err(|e| AppError::Parse(e.to_string()))?;
-    fs::write(path, json).map_err(|e| AppError::Io(e.to_string()))
+    crate::common::write_file_atomic(path, json.as_bytes()).map_err(|e| AppError::Io(e.to_string()))
 }
 
 fn detail_query(mod_id: i64, game_id: i64) -> String {

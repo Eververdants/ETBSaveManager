@@ -386,7 +386,7 @@ pub(crate) fn update_mods_txt(
         output.push_str(newline);
     }
     fs::create_dir_all(mods_dir)?;
-    fs::write(&path, output)?;
+    crate::common::write_file_atomic(&path, output.as_bytes())?;
     Ok(())
 }
 

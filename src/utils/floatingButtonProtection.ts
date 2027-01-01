@@ -52,11 +52,12 @@ export function initFloatingButtonProtection(): void {
   const container = document.querySelector(".floating-action-container") as HTMLElement | null;
   if (!container) return;
 
-  const expectedPosition = getExpectedPosition();
-
   mutationObserver = new MutationObserver(() => {
     if (!container.isConnected) return;
 
+    // Recompute on every mutation: the viewport may have crossed a breakpoint
+    // since the observer was installed.
+    const expectedPosition = getExpectedPosition();
     const criticalProps = ["position", "bottom", "right", "top", "left"];
     let needsRestore = false;
 
@@ -107,32 +108,49 @@ export function cleanupFloatingButtonProtection(): void {
  */
 export function safeModifyBodyStyles(styles: Record<string, string> | (() => void)): (() => void) | void {
   if (typeof styles === "function") {
-    requestAnimationFrame(() => {
+    let frame: number | null = requestAnimationFrame(() => {
+      frame = null;
       const body = document.body;
       const originalTransition = body.style.transition;
       body.style.transition = "none";
       styles();
       body.style.transition = originalTransition;
     });
-    return;
+    return () => {
+      if (frame !== null) cancelAnimationFrame(frame);
+    };
   }
 
+  // Snapshot synchronously so an immediate cleanup can restore the exact
+  // pre-call values even before the apply frame has run.
   const original: Record<string, string> = {};
-  requestAnimationFrame(() => {
+  for (const prop in styles) {
+    original[prop] = document.body.style.getPropertyValue(prop);
+  }
+
+  let applyFrame: number | null = requestAnimationFrame(() => {
+    applyFrame = null;
     const body = document.body;
     const originalTransition = body.style.transition;
     body.style.transition = "none";
 
     for (const prop in styles) {
-      original[prop] = body.style.getPropertyValue(prop);
       body.style.setProperty(prop, styles[prop]);
     }
 
     body.style.transition = originalTransition;
   });
+  let cleanupFrame: number | null = null;
 
   return (): void => {
-    requestAnimationFrame(() => {
+    if (applyFrame !== null) {
+      cancelAnimationFrame(applyFrame);
+      applyFrame = null;
+      return;
+    }
+    if (cleanupFrame !== null) cancelAnimationFrame(cleanupFrame);
+    cleanupFrame = requestAnimationFrame(() => {
+      cleanupFrame = null;
       const body = document.body;
       const originalTransition = body.style.transition;
       body.style.transition = "none";

@@ -200,11 +200,18 @@ export function buildSingleCreateOptions(
     difficulty,
     actualDifficulty: difficulty,
     // Backend resolves EOS-suffixed PlayerData keys itself (new_save.rs).
-    players: draft.players.map((p) => ({
-      steamId: p.steamId,
-      inventory: p.inventory.filter((item): item is string => Boolean(item)),
-      sanity: Math.max(0, Math.min(100, p.sanity)),
-    })),
+    // Keep all 12 slots (empty slot = "None") so hand/off-hand positions survive.
+    players: draft.players.map((p) => {
+      const inventory = p.inventory
+        .slice(0, INVENTORY_SLOT_COUNT)
+        .map((item) => (item ? item : "None"));
+      while (inventory.length < INVENTORY_SLOT_COUNT) inventory.push("None");
+      return {
+        steamId: p.steamId,
+        inventory,
+        sanity: Math.max(0, Math.min(100, p.sanity)),
+      };
+    }),
     basicArchive,
     mainEnding: isSide,
     megUnlocked: isMEGUnlocked(level) || isSide,
@@ -253,8 +260,9 @@ export function buildBatchTargets(
     return targets;
   }
   for (const level of selectedLevels) {
+    const baseName = suggestArchiveName(level).slice(0, ARCHIVE_NAME_MAX_LENGTH - 4);
     for (let i = 1; i <= copies; i++) {
-      targets.push({ name: copies > 1 ? `${level}(${i})` : level, level });
+      targets.push({ name: copies > 1 ? `${baseName}(${i})` : baseName, level });
     }
   }
   return targets;

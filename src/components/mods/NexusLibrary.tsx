@@ -116,7 +116,7 @@ export default function NexusLibrary({ pathControl }: { pathControl?: ReactNode 
     };
   }, [moreOpen, keyBar]);
 
-  const labelTag = useCallback((name: string) => nexusTagLabel(name, t), [t]);
+  const labelTag = useCallback((name: string) => nexusTagLabel(name, t), [t, locale]);
   const tagOptions = useMemo(() => collectNexusTagOptions(catalog?.mods ?? [], labelTag), [catalog, labelTag]);
 
   useEffect(() => {
@@ -192,8 +192,8 @@ export default function NexusLibrary({ pathControl }: { pathControl?: ReactNode 
     }
   };
 
-  const showLoading = !catalog && !failed;
   const needsKey = Boolean(catalog?.needs_key) || keyStatus?.configured === false;
+  const showLoading = !catalog && !failed && !needsKey;
   const showControls = !showLoading && !failed && !needsKey;
   const hasActiveFilters = Boolean(query.trim()) || Boolean(tag) || favoritesOnly;
 

@@ -115,7 +115,13 @@ describe("creation domain — payloads", () => {
       difficulty: "Normal",
       mainEnding: false,
       megUnlocked: true,
-      players: [{ steamId: "76561198012345678", inventory: ["Flashlight"], sanity: 80 }],
+      players: [
+        {
+          steamId: "76561198012345678",
+          inventory: ["None", "Flashlight", "None", "None", "None", "None", "None", "None", "None", "None", "None", "None"],
+          sanity: 80,
+        },
+      ],
     });
 
     const hubOpts = buildSingleCreateOptions({ ...mainDraft, levelKey: "TheHub" }, {});
@@ -143,6 +149,7 @@ describe("creation domain — payloads", () => {
     expect(buildBatchTargets(["Hotel"], 1, "唯一")).toEqual([{ name: "唯一", level: "Hotel" }]);
     expect(buildBatchTargets(["Hotel"], 5, "唯一")).toHaveLength(5);
     expect(new Set(buildBatchTargets(["Hotel"], 5, "唯一").map((t) => t.name)).size).toBe(5);
+    expect(buildBatchTargets(["L_AfterParty"], 1, "")).toEqual([{ name: "L AfterParty", level: "L_AfterParty" }]);
     const side = buildBatchCreateOptions({ name: "Level0", level: "Level0" }, "easy", {});
     expect(side).toMatchObject({ difficulty: "Easy", mainEnding: false, megUnlocked: false });
   });

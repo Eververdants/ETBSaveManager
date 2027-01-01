@@ -613,14 +613,20 @@ fn update_player_data(save: &mut Save, players: &[PlayerData]) -> AppResult<()> 
     let map_entries: Vec<_> = players
         .iter()
         .map(|player| {
-            // Create inventory items list — names are written verbatim
-            // (empty slots stay/ become "None", the game's empty marker)
+            // Create inventory items list — names are written verbatim.
+            // Empty entries become "None" in place (never filtered) so slot
+            // positions (main hand / off-hand / backpack) are preserved.
             let mut inventory_items: Vec<String> = player
                 .inventory
                 .iter()
                 .take(save_shared::INVENTORY_SLOTS)
-                .filter(|name| !name.is_empty())
-                .cloned()
+                .map(|name| {
+                    if name.is_empty() {
+                        "None".to_string()
+                    } else {
+                        name.clone()
+                    }
+                })
                 .collect();
 
             inventory_items.resize(save_shared::INVENTORY_SLOTS, "None".to_string());

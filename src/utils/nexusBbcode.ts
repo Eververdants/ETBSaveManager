@@ -99,9 +99,12 @@ export function renderNexusBbcode(raw: string): string {
 
   // A literal NUL in the source text would collide with the stash placeholder
   // and corrupt the restoration pass below, so it is stripped up front.
+  // (split/join rather than a regex: NUL is a control character and a /\u0000/
+  // literal trips the no-control-regex lint rule.)
   let text = decodeEntities(
     raw
-      .replace(/\u0000/g, "")
+      .split("\u0000")
+      .join("")
       .replace(/\r\n/g, "\n")
       // Nexus authors put `<br />` at the start of every line, so a line end and a
       // `<br />` stack up; collapse them first or every line becomes a paragraph.

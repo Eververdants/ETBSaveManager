@@ -71,7 +71,7 @@ export const useUndoStore = create<UndoState>((set, get) => ({
     try {
       if (typeof action.undo === "function") await action.undo();
       set((s) => ({
-        future: typeof action.redo === "function" ? [...s.future, action] : [],
+        future: typeof action.redo === "function" ? [...s.future, action] : s.future,
       }));
       return action.description;
     } catch (error) {

@@ -5,37 +5,11 @@
 
 export function disableInteractions(): void {
   // 键盘快捷键：应用内快捷键已开放（如 Ctrl+Z 撤销、Tab 导航等）。
-  // 仅仍拦截两件事：WebView2 原生的查找转发到应用内搜索，以及打开开发者工具的快捷键。
+  // Ctrl+F / F3 由 App.tsx 的全局捕获监听统一转发到应用内搜索；
+  // 这里只拦截打开开发者工具的快捷键，避免派发无人监听的死事件。
   document.addEventListener(
     "keydown",
     (e: KeyboardEvent) => {
-      const normalizedKey = String(e.key || "").toLowerCase();
-      const isFindShortcut = (e.ctrlKey || e.metaKey) && normalizedKey === "f";
-
-      // 拦截 WebView2 原生查找，转发到应用内搜索逻辑
-      if (isFindShortcut) {
-        e.preventDefault();
-        e.stopPropagation();
-        window.dispatchEvent(
-          new CustomEvent("app-global-find", {
-            detail: { from: "disableInteractions", shiftKey: !!e.shiftKey },
-          }),
-        );
-        return false;
-      }
-
-      // 模拟原生查找下一项/上一项（F3 / Shift+F3）
-      if (e.key === "F3") {
-        e.preventDefault();
-        e.stopPropagation();
-        window.dispatchEvent(
-          new CustomEvent("app-global-find-next", {
-            detail: { from: "disableInteractions", backward: !!e.shiftKey },
-          }),
-        );
-        return false;
-      }
-
       // 始终禁止打开开发者工具的快捷键
       const isDevtoolsShortcut =
         e.key === "F12" ||

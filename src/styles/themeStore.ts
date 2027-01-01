@@ -89,7 +89,12 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
       }
       const themeToApply = activeThemeId || domTheme || DEFAULT_THEME_ID;
       transitionEnabled = false;
-      await get().setTheme(themeToApply);
+      const applied = await get().setTheme(themeToApply);
+      if (!applied && themeToApply !== DEFAULT_THEME_ID) {
+        // Persisted theme is unknown/removed (old version or corrupt storage):
+        // fall back to the default so the DOM always carries data-theme.
+        await get().setTheme(DEFAULT_THEME_ID);
+      }
       transitionEnabled = true;
       setupTransitionStyles();
       set({ initialized: true });

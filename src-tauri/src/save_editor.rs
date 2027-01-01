@@ -1029,16 +1029,42 @@ fn process_player_data(save: &mut Save, json_data: &JsonValue) -> AppResult<()> 
         }
     }
 
+    // Resolve EOS-suffixed PlayerData keys for ids that don't carry one yet
+    // (e.g. a player added from the edit page): the game ignores bare steam-id
+    // keys, so created entries must use the same full key the create flow uses.
+    let resolved_keys = if steam_ids_from_frontend.is_empty() {
+        HashMap::new()
+    } else {
+        crate::save_batch::resolve_player_full_keys(&steam_ids_from_frontend)
+    };
+    let resolved_key_for = |id: &str| -> String {
+        resolved_keys
+            .get(id)
+            .cloned()
+            .unwrap_or_else(|| id.to_string())
+    };
+    let target_keys: std::collections::HashSet<String> = steam_ids_from_frontend
+        .iter()
+        .map(|id| resolved_key_for(id).trim().to_lowercase())
+        .collect();
+    let target_pure: std::collections::HashSet<String> = steam_ids_from_frontend
+        .iter()
+        .map(|id| pure_player_id(id).to_lowercase())
+        .collect();
+
     // Record schemas for PlayerData (idempotent — harmless to do up front)
     record_player_data_schemas(save);
 
     if let Some(player_data_prop) = save.root.properties.0.get_mut(&player_data_key) {
         if let Property::Map(ref mut map_value) = player_data_prop {
-            // Remove players that are no longer in the frontend data
+            // Remove players that are no longer in the frontend data.
+            // Match both the resolved full key and the pure player id so a
+            // frontend-supplied bare id doesn't drop its existing EOS entry.
             if inventory_present {
                 map_value.retain(|entry| match &entry.key {
                     Property::Str(s) => {
-                        let keep = steam_ids_from_frontend.iter().any(|id| id == s.trim());
+                        let keep = target_keys.contains(&s.trim().to_lowercase())
+                            || target_pure.contains(&pure_player_id(s).to_lowercase());
                         if !keep {
                             tracing::info!("Removed deleted player: {}", s);
                         }
@@ -1050,9 +1076,17 @@ fn process_player_data(save: &mut Save, json_data: &JsonValue) -> AppResult<()> 
 
             // Update or create players from frontend data
             for steam_id in &steam_ids_from_frontend {
-                let player_entry = map_value.iter_mut().find(
-                    |entry| matches!(&entry.key, Property::Str(s) if s.trim() == steam_id.trim()),
-                );
+                let wanted_key = resolved_key_for(steam_id);
+                let player_entry = map_value.iter_mut().find(|entry| match &entry.key {
+                    Property::Str(s) => {
+                        let trimmed = s.trim();
+                        trimmed.eq_ignore_ascii_case(&wanted_key)
+                            || trimmed.eq_ignore_ascii_case(steam_id)
+                            || pure_player_id(trimmed)
+                                .eq_ignore_ascii_case(&pure_player_id(steam_id))
+                    }
+                    _ => false,
+                });
 
                 match player_entry {
                     Some(entry) => {
@@ -1063,10 +1097,10 @@ fn process_player_data(save: &mut Save, json_data: &JsonValue) -> AppResult<()> 
                         }
                     }
                     None => {
-                        tracing::info!("Creating new player data: {}", steam_id);
+                        tracing::info!("Creating new player data: {}", wanted_key);
                         let new_player_struct = create_new_player_struct(steam_id, json_data);
                         map_value.push(uesave::MapEntry {
-                            key: Property::Str(steam_id.clone()),
+                            key: Property::Str(wanted_key),
                             value: Property::Struct(StructValue::Struct(new_player_struct)),
                         });
                     }

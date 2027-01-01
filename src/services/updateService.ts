@@ -313,7 +313,10 @@ class UpdateService {
       // Default missing components to 0: an abbreviated tag like "1.2" would
       // otherwise produce undefined fields, and every comparison against
       // undefined is false — silently disabling update detection.
-      const [major = 0, minor = 0, patch = 0] = mainVersion.split(".").map(Number);
+      const [major = 0, minor = 0, patch = 0] = mainVersion.split(".").map((part) => {
+        const num = Number(part);
+        return Number.isFinite(num) && num >= 0 ? num : 0;
+      });
 
       // Parse pre-release version
       let preRelease: ParsedVersion["preRelease"] = null;

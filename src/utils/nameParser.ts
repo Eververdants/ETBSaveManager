@@ -257,6 +257,21 @@ export function expandRange(template: string): string[] {
  */
 
 /**
+ * Case-insensitive index of `needle` inside the ORIGINAL string. Matching on
+ * a lowercased copy would misplace highlights for the rare characters whose
+ * toLowerCase() changes length (e.g. U+0130), so the compare runs on slices
+ * of the original text at the needle's original length.
+ */
+function indexOfIgnoreCase(haystack: string, needle: string): number {
+  if (!needle) return -1;
+  const target = needle.toLowerCase();
+  for (let i = 0; i + needle.length <= haystack.length; i++) {
+    if (haystack.slice(i, i + needle.length).toLowerCase() === target) return i;
+  }
+  return -1;
+}
+
+/**
  * Parse a single name, recognizing keywords and index
  * @param {string} name - Archive name
  * @returns {ParsedNameInfo}
@@ -308,9 +323,8 @@ export function parseName(name: string): ParsedNameInfo {
   }
 
   const sortedDifficultyKeywords = Object.keys(DIFFICULTY_KEYWORDS).sort((a, b) => b.length - a.length);
-  const lowerName = name.toLowerCase();
   for (const keyword of sortedDifficultyKeywords) {
-    const keywordIndex = lowerName.indexOf(keyword.toLowerCase());
+    const keywordIndex = indexOfIgnoreCase(name, keyword);
     if (keywordIndex !== -1) {
       result.difficultyKeyword = keyword;
       result.difficultyValue = DIFFICULTY_KEYWORDS[keyword];

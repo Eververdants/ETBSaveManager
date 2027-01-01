@@ -97,8 +97,11 @@ export function renderNexusBbcode(raw: string): string {
   const stash: string[] = [];
   const keep = (html: string) => `${PLACEHOLDER}${stash.push(html) - 1}${PLACEHOLDER}`;
 
+  // A literal NUL in the source text would collide with the stash placeholder
+  // and corrupt the restoration pass below, so it is stripped up front.
   let text = decodeEntities(
     raw
+      .replace(/\u0000/g, "")
       .replace(/\r\n/g, "\n")
       // Nexus authors put `<br />` at the start of every line, so a line end and a
       // `<br />` stack up; collapse them first or every line becomes a paragraph.

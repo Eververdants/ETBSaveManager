@@ -116,10 +116,14 @@ class UpdateService {
       }
 
       // Extract version info from all releases
-      const allVersions: ProcessedVersion[] = releases.map((r) => {
-        const version = r.tag_name.replace("v", "");
+      const parsedReleases: ProcessedVersion[] = releases.map((r) => {
+        // Strip only a leading "v" (a `replace("v", "")` would eat a "v"
+        // anywhere in the tag); payloads without a string tag (e.g. API error
+        // objects) are filtered out below instead of throwing.
+        const rawTag = typeof r?.tag_name === "string" ? r.tag_name : "";
+        const version = rawTag.replace(/^v/i, "");
         // Determine if this is a pre-release: prefer API's prerelease field, but also check version format
-        const isPreReleaseByApi = sourceConfig.name.includes("Gitee") ? r.prerelease || false : r.prerelease || false;
+        const isPreReleaseByApi = r?.prerelease || false;
         const isPreReleaseByVersion = version.includes("-"); // Version containing '-' indicates a pre-release
 
         // If version format indicates pre-release, force mark as pre-release
@@ -127,15 +131,25 @@ class UpdateService {
 
         return {
           version,
-          published_at: sourceConfig.name.includes("Gitee") ? r.created_at! : r.published_at!,
+          published_at: sourceConfig.name.includes("Gitee")
+            ? (r?.created_at ?? r?.published_at ?? "")
+            : (r?.published_at ?? r?.created_at ?? ""),
           body: sourceConfig.name.includes("Gitee")
-            ? r.body || r.description || "暂无更新说明"
-            : r.body || "No update notes available",
+            ? r?.body || r?.description || "暂无更新说明"
+            : r?.body || "No update notes available",
           prerelease: isPreRelease,
-          html_url: r.html_url || r.url || "",
-          assets: r.assets || [],
+          html_url: r?.html_url || r?.url || "",
+          assets: r?.assets || [],
         };
       });
+      const allVersions = parsedReleases.filter((item) => item.version.length > 0);
+      if (allVersions.length === 0) {
+        const apiMessage =
+          data && typeof data === "object" && typeof (data as { message?: unknown }).message === "string"
+            ? (data as { message: string }).message
+            : "";
+        throw new Error(apiMessage.toLowerCase().includes("rate limit") ? `rate limit: ${apiMessage}` : "No versions found");
+      }
 
       // Determine if the current version is a pre-release
       const currentIsPreRelease = CURRENT_VERSION.includes("-");
@@ -442,7 +456,8 @@ class UpdateService {
     if (!lastCheck) return true;
 
     const now = Date.now();
-    const lastCheckTime = parseInt(lastCheck, 10);
+    const lastCheckTime = Number(lastCheck);
+    if (!Number.isFinite(lastCheckTime) || lastCheckTime <= 0) return true;
     const hoursSinceLastCheck = (now - lastCheckTime) / (1000 * 60 * 60);
 
     return hoursSinceLastCheck >= 24;

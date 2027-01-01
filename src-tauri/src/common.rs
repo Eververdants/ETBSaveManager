@@ -179,20 +179,29 @@ pub fn write_mainsave(save: &Save) -> AppResult<()> {
     let mainsave_path = save_dir.join("MAINSAVE.sav");
     let temp_path = save_dir.join("MAINSAVE_temp.sav");
 
-    // Write to temp file
-    let file = File::create(&temp_path)
-        .map_err(|e| format!("Failed to create temp MAINSAVE file: {}", e))?;
-    let mut writer = BufWriter::with_capacity(IO_BUFFER_SIZE, file);
+    let write_result: AppResult<()> = (|| {
+        let file = File::create(&temp_path)
+            .map_err(|e| format!("Failed to create temp MAINSAVE file: {}", e))?;
+        let mut writer = BufWriter::with_capacity(IO_BUFFER_SIZE, file);
 
-    save.write(&mut writer)
-        .map_err(|e| format!("Failed to write MAINSAVE.sav: {:?}", e))?;
-    writer
-        .flush()
-        .map_err(|e| format!("Failed to flush buffer: {}", e))?;
+        save.write(&mut writer)
+            .map_err(|e| format!("Failed to write MAINSAVE.sav: {:?}", e))?;
+        writer
+            .flush()
+            .map_err(|e| format!("Failed to flush buffer: {}", e))?;
 
-    // Atomic replace
-    Ok(fs::rename(&temp_path, &mainsave_path)
-        .map_err(|e| format!("Failed to replace MAINSAVE.sav: {}", e))?)
+        // Atomic replace
+        fs::rename(&temp_path, &mainsave_path)
+            .map_err(|e| format!("Failed to replace MAINSAVE.sav: {}", e))?;
+        Ok(())
+    })();
+    if let Err(e) = write_result {
+        // delete_file refuses to remove MAINSAVE_temp.sav, so a failed write
+        // would otherwise strand the partial temp file indefinitely.
+        let _ = fs::remove_file(&temp_path);
+        return Err(e);
+    }
+    Ok(())
 }
 
 /// Acquire the process-wide MAINSAVE operation lock.
@@ -412,6 +421,21 @@ pub fn remove_save_from_mainsave(archive_name: &str) -> AppResult<bool> {
     }
 
     Ok(removed)
+}
+
+/// Restore a display-name entry that was cleaned up by `remove_save_from_mainsave`
+/// during a failed rename rollback. Never touches `SingleplayerSaves`, so a hidden
+/// archive stays hidden.
+pub fn restore_display_name_entry(archive_name: &str, value: &str) -> AppResult<()> {
+    let _lock = lock_mainsave()?;
+    if !get_mainsave_path()?.exists() {
+        return Ok(());
+    }
+    let mut mainsave = read_mainsave_with_retries()?;
+    if display_name::insert_display_entry_if_missing(&mut mainsave, archive_name, value) {
+        write_mainsave(&mainsave)?;
+    }
+    Ok(())
 }
 
 /// Set the visibility of an archive atomically: the MAINSAVE lock is held

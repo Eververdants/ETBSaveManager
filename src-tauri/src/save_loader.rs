@@ -93,11 +93,10 @@ pub struct ConversionResult {
 /// // Returns: Some("MULTIPLAYER_ArchiveName_Normal.sav")
 /// ```
 fn convert_filename(original: &str) -> Option<String> {
-    if original.starts_with("SINGLEPLAYER_") {
-        Some(original.replace("SINGLEPLAYER_", "MULTIPLAYER_"))
-    } else {
-        None
-    }
+    // Only replace the leading mode prefix — archive names may themselves
+    // contain "SINGLEPLAYER_" and must survive the conversion untouched.
+    let rest = original.strip_prefix("SINGLEPLAYER_")?;
+    Some(format!("MULTIPLAYER_{rest}"))
 }
 
 /// Scan SaveGames directory and convert any SINGLEPLAYER_ prefixed files

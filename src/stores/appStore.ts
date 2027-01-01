@@ -16,7 +16,7 @@ interface AppState {
   sidebarExpanded: boolean;
   /** When pinned, the sidebar stays expanded and pushes page content aside. */
   sidebarPinned: boolean;
-  setLanguage: (lang: string) => Promise<void>;
+  setLanguage: (lang: string) => Promise<boolean>;
   setPerformanceMonitor: (enabled: boolean) => void;
   setDeveloperMode: (enabled: boolean) => void;
   toggleSidebar: () => void;
@@ -38,9 +38,10 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   setLanguage: async (lang) => {
     const ok = await switchLanguage(lang);
-    if (!ok) return;
+    if (!ok) return false;
     storage.setItem("language", lang);
     set({ language: lang });
+    return true;
   },
 
   setPerformanceMonitor: (enabled) => {

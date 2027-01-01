@@ -6,6 +6,7 @@ import { useAppStore } from "@/stores/appStore";
 import notify from "@/services/notificationService";
 import storage from "@/services/storageService";
 import { APP_VERSION } from "@/config/version";
+import { normalizeInvokeError } from "@/adapters/tauri/archiveAdapter";
 import Icon from "@/components/ui/Icon";
 import Switch from "@/components/ui/Switch";
 import SegmentedControl from "@/components/ui/SegmentedControl";
@@ -64,7 +65,7 @@ export default function Settings() {
     } catch (error) {
       setGpuDisabled(!disabled);
       storage.setItem("gpuAccelerationDisabled", !disabled);
-      notify.error(`${t("settings.gpuAccelerationChangeFailed")}: ${String(error)}`);
+      notify.error(`${t("settings.gpuAccelerationChangeFailed")}: ${normalizeInvokeError(error)}`);
     } finally {
       setGpuChanging(false);
     }
@@ -83,7 +84,11 @@ export default function Settings() {
 
   const handleLanguage = async (nextLanguage: string) => {
     try {
-      await setLanguage(nextLanguage);
+      const ok = await setLanguage(nextLanguage);
+      if (!ok) {
+        notify.error(t("settings.languageSwitchFailed"));
+        return;
+      }
       try {
         await invoke("set_window_title", { title: t("app.name") });
       } catch {

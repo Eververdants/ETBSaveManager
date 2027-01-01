@@ -148,7 +148,9 @@ class UpdateService {
           data && typeof data === "object" && typeof (data as { message?: unknown }).message === "string"
             ? (data as { message: string }).message
             : "";
-        throw new Error(apiMessage.toLowerCase().includes("rate limit") ? `rate limit: ${apiMessage}` : "No versions found");
+        throw new Error(
+          apiMessage.toLowerCase().includes("rate limit") ? `rate limit: ${apiMessage}` : "No versions found",
+        );
       }
 
       // Determine if the current version is a pre-release

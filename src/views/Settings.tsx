@@ -89,11 +89,9 @@ export default function Settings() {
         notify.error(t("settings.languageSwitchFailed"));
         return;
       }
-      try {
-        await invoke("set_window_title", { title: t("app.name") });
-      } catch {
-        /* browser preview */
-      }
+      // Window title is updated by the useI18nStore subscription in main.tsx
+      // with the new locale; calling set_window_title here would briefly set
+      // the old language's title from this closure.
     } catch {
       notify.error(t("settings.languageSwitchFailed"));
     }

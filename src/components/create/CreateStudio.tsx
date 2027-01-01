@@ -15,6 +15,7 @@ import {
 import { useI18n } from "@/i18n/loader";
 import { useToast } from "@/hooks/useToast";
 import { normalizeInvokeError, tauriArchiveAdapter } from "@/adapters/tauri/archiveAdapter";
+import { detectDuplicateNameError } from "@/domain/archive/nameConflict";
 import { formatDifficulty, loadBasicArchive } from "@/utils/archiveCreationUtils";
 import { getLevelImage } from "@/utils/levelUtils";
 import { useArchiveStore } from "@/stores/archiveStore";
@@ -96,6 +97,19 @@ export default function CreateStudio() {
 
   const levelLabel = useCallback((key: string) => t(`LevelName_Display.${key}`, key), [t]);
   const difficultyLabel = useCallback((value: DifficultyValue) => t(`createArchive.difficultyLevels.${value}`), [t]);
+
+  /** Backend errors reach the batch list raw; the typed duplicate-name
+   *  rejection gets localized copy instead of the English backend message. */
+  const localizeBatchError = useCallback(
+    (raw: string, fallbackName: string): string => {
+      const duplicate = detectDuplicateNameError(raw);
+      if (duplicate) {
+        return t("editArchive.nameTakenConflict", { name: duplicate.archiveName || fallbackName });
+      }
+      return raw;
+    },
+    [t],
+  );
 
   // Single-mode debounced availability check — stale responses ignored by seq token.
   useEffect(() => {
@@ -256,12 +270,17 @@ export default function CreateStudio() {
             buildBatchCreateOptions({ ...target, name: resolvedName }, batchDraft.difficulty, basicArchive),
           );
           if (created.success) success += 1;
-          else errors.push({ name: target.name, level: target.level, error: created.error || "Unknown error" });
+          else
+            errors.push({
+              name: target.name,
+              level: target.level,
+              error: localizeBatchError(created.error || "Unknown error", target.name),
+            });
         } catch (error) {
           errors.push({
             name: target.name,
             level: target.level,
-            error: normalizeInvokeError(error),
+            error: localizeBatchError(normalizeInvokeError(error), target.name),
           });
         }
         setBatchProgress({ done: i + 1, total: targets.length });

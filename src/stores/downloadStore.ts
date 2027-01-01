@@ -8,7 +8,12 @@ import { create } from "zustand";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { t } from "@/i18n/loader";
 import notify from "@/services/notificationService";
-import { nexusDownloads, resolveNexusError, type NexusDownloadRequest, type NexusDownloadUpdate } from "@/services/nexusService";
+import {
+  nexusDownloads,
+  resolveNexusError,
+  type NexusDownloadRequest,
+  type NexusDownloadUpdate,
+} from "@/services/nexusService";
 
 export interface DownloadItem extends NexusDownloadUpdate {
   /** True until the backend sends its first progress event. */
@@ -42,10 +47,13 @@ export const useDownloadStore = create<DownloadStore>((set) => ({
 }));
 
 let listening: Promise<UnlistenFn> | null = null;
+let activeUnlisten: UnlistenFn | null = null;
+let pendingDispose = false;
 
 /** Subscribe once; the download page reads this store and toasts carry the result. */
 export function initDownloadEvents(): Promise<UnlistenFn> {
   if (!listening) {
+    pendingDispose = false;
     listening = listen<NexusDownloadUpdate>("nexus-download-progress", (event) => {
       const update = event.payload;
       useDownloadStore.getState().upsert(update);
@@ -54,14 +62,27 @@ export function initDownloadEvents(): Promise<UnlistenFn> {
       } else if (update.state === "failed") {
         void notify.error(resolveNexusError(new Error(update.error ?? "nexus-download-interrupted"), t));
       }
+    }).then((unlisten) => {
+      activeUnlisten = unlisten;
+      if (pendingDispose) {
+        activeUnlisten = null;
+        listening = null;
+        unlisten();
+      }
+      return unlisten;
     });
   }
   return listening;
 }
 
 export function disposeDownloadEvents(unlisten?: UnlistenFn): void {
-  unlisten?.();
+  const hadPending = listening !== null && activeUnlisten === null;
+  (unlisten ?? activeUnlisten)?.();
+  activeUnlisten = null;
   listening = null;
+  // If listen() had not resolved yet, its .then handler unregisters as soon
+  // as it does instead of leaking an orphan listener across remounts.
+  pendingDispose = hadPending;
 }
 
 export async function startNexusDownload(

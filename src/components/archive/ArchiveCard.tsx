@@ -292,6 +292,9 @@ function ArchiveCardImpl({
                 "absolute inset-0 h-full w-full object-cover transition-[filter] duration-500 ease-out",
                 archive.isVisible ? "saturate-105 brightness-100" : "saturate-[0.2] brightness-[0.72]",
               )}
+              onLoad={(e) => {
+                e.currentTarget.style.opacity = "";
+              }}
               onError={(e) => {
                 e.currentTarget.style.opacity = "0";
               }}

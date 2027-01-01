@@ -208,6 +208,9 @@ const SearchResultRow = memo(function SearchResultRow({
           loading="eager"
           decoding="async"
           draggable={false}
+          onLoad={(e) => {
+            e.currentTarget.style.opacity = "";
+          }}
           onError={(e) => {
             e.currentTarget.style.opacity = "0";
           }}
@@ -335,6 +338,9 @@ const ModResultRow = memo(function ModResultRow({
             loading="lazy"
             decoding="async"
             draggable={false}
+            onLoad={(e) => {
+              e.currentTarget.style.opacity = "";
+            }}
             onError={(e) => {
               e.currentTarget.style.opacity = "0";
             }}

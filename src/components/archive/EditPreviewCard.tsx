@@ -60,6 +60,9 @@ export default function EditPreviewCard({ name, levelKey, difficulty, onOpenLeve
             draggable={false}
             style={{ transform: "scale(1.04)" }}
             className="h-full w-full object-cover saturate-105"
+            onLoad={(e) => {
+              e.currentTarget.style.opacity = "";
+            }}
             onError={(e) => {
               e.currentTarget.style.opacity = "0";
             }}

@@ -88,7 +88,7 @@ export function BaseModal({
         {(title || showClose) && (
           <div className="flex shrink-0 items-center justify-between gap-4 px-6 pt-6 pb-3">
             <h3 className="truncate text-base font-semibold text-fg">{title}</h3>
-            {showClose && (
+            {showClose && dismissable && (
               <button
                 type="button"
                 onClick={() => onClose?.()}

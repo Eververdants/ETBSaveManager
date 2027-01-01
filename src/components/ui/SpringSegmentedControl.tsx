@@ -116,15 +116,19 @@ export default function SpringSegmentedControl<T extends string | number>({
 
   const syncThumb = useCallback(
     (forceSnap: boolean) => {
-      const index = Math.max(
-        0,
-        options.findIndex((option) => option.value === value),
-      );
+      const state = getState();
+      const index = options.findIndex((option) => option.value === value);
+      if (index < 0) {
+        stopLoop();
+        snapSpring(state.x, 0);
+        snapSpring(state.width, 0);
+        applyThumb();
+        return;
+      }
       const button = buttonRefs.current[index];
       if (!button) return;
       const targetX = button.offsetLeft;
       const targetWidth = button.offsetWidth;
-      const state = getState();
       const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
       if (forceSnap || reducedMotion || !state.initialized) {

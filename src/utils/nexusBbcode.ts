@@ -198,8 +198,18 @@ export function renderNexusBbcode(raw: string): string {
 
   // Bare URLs → links (the placeholders above keep real anchors out of reach).
   text = text.replace(/(^|[\s(])(https?:\/\/[^\s<>"']+)/gi, (_, lead: string, url: string) => {
-    const trailing = /[.,;:)]$/.test(url) ? url.slice(-1) : "";
-    const clean = trailing ? url.slice(0, -1) : url;
+    let trailing = /[.,;:]$/.test(url) ? url.slice(-1) : "";
+    let clean = trailing ? url.slice(0, -1) : url;
+    // A trailing ')' is only sentence punctuation when the URL has more
+    // closing than opening parens (e.g. Wikipedia's "/Foo_(bar)").
+    if (clean.endsWith(")")) {
+      const opens = (clean.match(/\(/g) ?? []).length;
+      const closes = (clean.match(/\)/g) ?? []).length;
+      if (closes > opens) {
+        trailing = `)${trailing}`;
+        clean = clean.slice(0, -1);
+      }
+    }
     return `${lead}${keep(`<a href="${clean}" target="_blank" rel="noreferrer noopener">${clean}</a>`)}${trailing}`;
   });
 

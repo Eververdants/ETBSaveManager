@@ -29,7 +29,7 @@ Managing save files for _Escape The Backrooms_ on Windows can be frustrating —
 
 - **Browse and manage** all your _Escape The Backrooms_ save files in one place
 - **Edit player data** — inventory items, sanity, and other UE4 save fields
-- **Create new saves** from scratch or from templates, with full control over game state
+- **Create new saves** from scratch, with full control over game state
 - **Organize** saves with custom names, filtering, and batch operations
 - **Recover deleted saves** with soft-delete and a built-in recycle bin
 
@@ -41,45 +41,52 @@ Whether you are a casual player wanting to keep your progress safe or a power us
 
 ### 📂 Save File Management
 
-- **Full CRUD Operations** — Create, view, edit, rename, copy, delete, hide, and reveal saves
+- **Save Operations** — Create, view, edit, hide/show, and delete saves
 - **Soft Delete & Recycle Bin** — Accidentally deleted a save? Restore it from the recycle bin before permanent deletion
-- **Batch Operations** — Select multiple saves at once to copy, delete, or export in bulk
-- **Multi-Dimension Sorting** — Sort saves by name, creation date, last modified date, or game level
-- **Smart Filtering** — Filter saves by game level, difficulty mode, game mode, or search keywords
+- **Batch Operations** — Select multiple saves at once to delete or toggle visibility in bulk
+- **Sorting** — Sort saves by name, last modified date, or game level
+- **Smart Filtering** — Filter saves by game level, difficulty, game mode, visibility, or search keywords
 - **Fuzzy Search** — Type-ahead fuzzy matching to locate any save file instantly
-- **Undo / Redo** — Full undo and redo support for all archive operations, so mistakes are never permanent
+- **Undo / Redo** — Undo and redo for delete, visibility, and batch delete operations
 - **Smooth Archive Grid** — Responsive card grid that stays fluid even with hundreds of save files
 
 ### ✏️ Save Editor & Player Data Tools
 
-- **Inventory Editor** — Visual editor for the player's inventory items: add, remove, and modify items with an intuitive interface
+- **Inventory & Loadout Editor** — Visual editor for the player's 4x3 inventory slots: add, remove, and modify items
 - **Player Data Editor** — Edit sanity and other player stats stored in the UE4 save format
-- **Quick Create** — Streamlined workflow for generating a new save file in seconds
-- **Standard Create Wizard** — Full step-by-step wizard with every customization option available
+- **Unified Create Studio** — Single and batch archive creation with a level gallery, player/loadout configuration, and live preview
+
+### 🧩 Mods (Nexus Integration)
+
+- **Nexus Mod Library** — Browse the _Escape The Backrooms_ mod catalog with a personal Nexus API key, including tags, bookmarks, and local search
+- **Mod Details & Files** — Per-mod pages with descriptions, prerequisites, and the full file list
+- **In-App Download & Install** — Download eligible mods in-app or via the embedded files page, then install downloaded archives with prerequisite checks and backups
 
 ### 🎨 User Interface & Experience
 
-- **Clean, Modern Design** — Intuitive layout with smooth CSS/Tailwind transitions
+- **Clean, Modern Design** — Intuitive layout with Tailwind CSS tokens and spring motion
 - **10 Built-in Themes** — Light, Dark, and 8 colorful themes (Ocean, Forest, Sunset, Lavender, Rose, Mint, Peach, Sky)
 - **Responsive Layout** — Collapsible sidebar and adaptive components that work at any window size
 - **Hardware Accelerated Rendering** — GPU-optimized rendering pipeline for consistently smooth performance
-- **Global Search** — Press `Ctrl+F` from anywhere in the app to search across pages
-- **Notification Center** — Persistent notification system tracking all app events and operations
-- **Uniform Config Panel** — Centralized configuration interface for all app settings
+- **Global Search** — Press `Ctrl+F`, `Ctrl+K`, or `F3` from anywhere in the app to open the search palette
+- **Toast Notifications** — Non-intrusive banners with quick undo actions
+- **Unified Settings** — Centralized configuration for themes, language, GPU acceleration, update checks, and developer options
 
 ### 🌐 Internationalization (i18n)
 
-| Language                       | File              |
-| ------------------------------ | ----------------- |
-| English                        | `en-US` (default) |
-| Simplified Chinese (简体中文)  | `zh-CN`           |
-| Traditional Chinese (繁體中文) | `zh-TW`           |
+| Language                       | File    |
+| ------------------------------ | ------- |
+| Simplified Chinese (简体中文)  | `zh-CN` |
+| Traditional Chinese (繁體中文) | `zh-TW` |
+| English                        | `en-US` |
 
-> The i18n system is modular — community contributions for additional languages are welcome. Add new locale files to extend support.
+> The default locale is `zh-CN`, auto-detected from the system language. The i18n system is modular — to add another language, register its locale pack in `src/i18n/loader.ts`.
 
 ---
 
 ## 🖼️ Screenshots
+
+> Screenshots below are from an earlier release; the current build uses a redesigned interface.
 
 <p align="center">
   <img src="./docs/存档列表-en.jpg" alt="ETB Save Manager — main save list view showing archive cards with level names, difficulty tags, and player info" width="49%">
@@ -110,18 +117,19 @@ git clone https://github.com/Eververdants/ETBSaveManager.git
 cd ETBSaveManager
 
 # Install dependencies
-npm install
+pnpm install
 
 # Run in development mode (hot-reload)
-npm run tauri dev
+pnpm tauri dev
 
 # Build for production (creates installer)
-npm run tauri build
+pnpm tauri build
 ```
 
 **Prerequisites:**
 
-- **Node.js 18+** — Runtime
+- **Node.js `^20.19.0` or `>=22.12.0`** (CI uses Node.js 22) — Runtime
+- **pnpm 10** — Package manager
 - **Rust toolchain** — Required to compile the Tauri backend (`rustc`, `cargo`)
 - **Platform-specific dependencies** — See the [Tauri v2 prerequisites guide](https://v2.tauri.app/start/prerequisites/) for your OS
 
@@ -139,7 +147,7 @@ A: The editor validates data where possible, but modifying save files always car
 
 **Q: Does this support the latest _Escape The Backrooms_ update?**
 
-A: Yes. When new maps or game updates change the save data format, the tool is updated accordingly. Check the [releases page](https://github.com/Eververdants/ETBSaveManager/releases) for the latest update.
+A: The tool supports the game content included in the current release. Check the [releases page](https://github.com/Eververdants/ETBSaveManager/releases) for the latest supported update.
 
 **Q: How do I report a bug or request a feature?**
 
@@ -156,12 +164,11 @@ A: Open an issue on the [GitHub issue tracker](https://github.com/Eververdants/E
 | [React](https://react.dev/)                                           | 19.x    | UI framework                    |
 | [TypeScript](https://www.typescriptlang.org/)                         | 6.x     | Type-safe development           |
 | [Vite](https://vite.dev/)                                             | 8.x     | Build tool and dev server       |
-| CSS Custom Properties                                                 | —       | Dynamic theme system            |
+| [Tailwind CSS](https://tailwindcss.com/)                              | 4.x     | Theme system and utility styles |
 | Built-in i18n store                                                   | —       | Internationalization (zustand)  |
 | [React Router](https://reactrouter.com/)                              | 7       | SPA routing                     |
 | [Zustand](https://zustand.docs.pmnd.rs/)                              | 5       | Global state management         |
 | [Lucide](https://lucide.dev/)                                         | 1.x     | React icon library              |
-| [Chart.js](https://www.chartjs.org/)                                  | —       | Data visualization charts       |
 | [vitest](https://vitest.dev/) + [fast-check](https://fast-check.dev/) | —       | Unit and property-based testing |
 
 ### Backend (Rust / Tauri)
@@ -210,109 +217,64 @@ ETB Save Manager ships with **10 built-in themes**:
 ```
 ETBSaveManager/
 ├── src/                              # React frontend (TypeScript)
+│   ├── adapters/tauri/               # Tauri IPC adapters
 │   ├── components/
-│   │   ├── archive/                  # Save file UI components
-│   │   │   ├── ArchiveCard.vue
-│   │   │   ├── ArchiveSearchFilter.vue
-│   │   │   └── QuickCreateArchiveCard.vue
-│   │   ├── feature/                  # Feature-specific components
-│   │   │   ├── FloatingActionButton.vue
-│   │   │   ├── GlobalSearchPanel.vue
-│   │   │   ├── InventoryItemSelector.vue
-│   │   │   └── PreviewExecuteArea.vue
-│   │   ├── layout/                   # Layout components
-│   │   │   ├── Sidebar.vue
-│   │   │   └── TitleBar.vue
-│   │   ├── modal/                    # Modal dialogs
-│   │   │   ├── ArchiveEditModal.vue
-│   │   │   ├── ConfirmModal.vue
-│   │   │   └── PromptPopup.vue
-│   │   ├── system/                   # System utilities
-│   │   │   ├── PerformanceMonitor.vue
-│   │   │   ├── PerformanceSettings.vue
-│   │   │   └── PlayerManager.vue
-│   │   ├── theme/                    # Theme system
-│   │   │   └── ThemeSelector.vue
+│   │   ├── archive/                  # Archive cards, level picker, warnings
+│   │   ├── create/                   # Create studio, level gallery, preview
+│   │   ├── feature/                  # Floating action button, titlebar search
+│   │   ├── layout/                   # Unified sidebar, titlebar, chrome tokens
+│   │   ├── loadout/                  # Inventory / loadout board and item library
+│   │   ├── modal/                    # Global popup host
+│   │   ├── mods/                     # Nexus library, download & install sheets
+│   │   ├── settings/                 # Theme preview studio
+│   │   ├── system/                   # Performance monitor
+│   │   ├── theme/                    # Theme selector
+│   │   ├── trash/                    # Trash cards, dock, titlebar meta
 │   │   └── ui/                       # Reusable UI primitives
-│   │       ├── CustomDropdown.vue
-│   │       ├── CustomSlider.vue
-│   │       ├── ErrorBoundary.vue
-│   │       ├── LazyImage.vue
-│   │       └── NotificationPopup.vue
-│   ├── composables/                  # Vue composition functions
-│   │   ├── useArchiveActions.ts      # Save CRUD operations
-│   │   ├── useArchiveData.ts         # Save data management
-│   │   ├── useArchiveCard.ts         # Card interactions
-│   │   ├── useArchiveCardFlow.ts     # Flow mode logic
-│   │   ├── useArchiveSearchFilter.ts # Filter and search
-│   │   ├── useUndoRedo.ts            # Undo / redo support
-│   │   ├── useGlobalSearchPanel.ts   # Global search
-│   │   └── ... (additional composables)
-│   ├── config/                       # Application configuration
-│   │   ├── sidebarMenu.ts
-│   │   ├── updateConfig.ts
-│   │   └── version.ts
-│   ├── i18n/                         # Internationalization
+│   ├── config/                       # Feature flags, sidebar menu, update config, version
+│   ├── data/                         # Endings / level route data
+│   ├── domain/                       # Pure archive and player business logic
+│   ├── hooks/                        # Grid flow, spring motion, toast, update hooks
+│   ├── i18n/                         # Locale store and bundled locales
 │   │   ├── index.ts
 │   │   ├── loader.ts
 │   │   └── locales/
-│   │       ├── en-US/                # English locale files
-│   │       ├── zh-CN/                # Simplified Chinese
-│   │       └── zh-TW/                # Traditional Chinese
-│   ├── router/                       # Vue Router config
-│   ├── services/                     # Business logic services
-│   │   ├── storageService.ts         # Persistent storage via SQLite
-│   │   ├── logService.ts             # Logging service
-│   │   ├── notificationService.ts    # Notification center
-│   │   ├── popupService.ts           # Popup management
-│   │   ├── themeStorage.ts           # Theme persistence
-│   │   ├── pluginStorage.ts          # Plugin data storage
-│   │   └── updateService.ts          # Auto-update checker
-│   ├── styles/
-│   │   ├── animations.css
-│   │   └── themes/                   # Theme CSS files
-│   │       ├── _colors.css / _components.css / _semantic.css
-│   │       ├── light.css / dark.css
-│   │       ├── ocean.css / forest.css / sunset.css
-│   │       ├── lavender.css / rose.css / mint.css
-│   │       ├── peach.css / sky.css
-│   │       └── index.css
-│   ├── utils/                        # Utility functions
+│   │       ├── en-US/
+│   │       ├── zh-CN/
+│   │       └── zh-TW/
+│   ├── lib/                          # Small shared helpers
+│   ├── services/                     # Storage, Nexus/mods, updates, scheduler, notifications
+│   ├── stores/                       # Zustand: app, archive, trash, nexus, download, undo
+│   ├── styles/                       # Tailwind entry, theme variables and presets
+│   │   ├── tailwind.css
+│   │   ├── themeStore.ts
+│   │   ├── variables.css
+│   │   └── themes/
+│   ├── types/                        # Shared TypeScript types
+│   ├── utils/                        # Pure utilities (levelUtils, itemRegistry, fuzzyMatch, ...)
 │   ├── views/                        # Page views
-│   │   ├── Home.vue                  # Save list (main view)
-│   │   ├── CreateArchive/            # Save creation wizard
-│   │   ├── EditArchive.vue           # Save editor
-│   │   ├── QuickCreateArchive.vue    # Quick save creation
-│   │   ├── SelectCreateMode.vue      # Mode picker
-│   │   ├── Settings.vue              # App settings page
-│   │   └── About.vue                 # About page
-│   ├── types.ts                      # Global type definitions
-│   ├── appContext.ts                 # DI context
-│   ├── App.vue                       # Root component
-│   └── main.ts                       # Application entry point
+│   │   ├── Home.tsx                  # Archive list (main view)
+│   │   ├── EditArchive.tsx           # Archive editor
+│   │   ├── SelectCreateMode.tsx      # Create mode picker
+│   │   ├── Mods.tsx                  # Nexus mod library
+│   │   ├── ModDetail.tsx             # Mod detail and files
+│   │   ├── ModDownload.tsx           # In-app download page
+│   │   ├── Trash.tsx                 # Recycle bin
+│   │   ├── Settings.tsx              # App settings
+│   │   └── About.tsx                 # About and release notes
+│   ├── App.tsx                       # App shell, routes, shortcuts, overlays
+│   └── main.tsx                      # Application entry point
 ├── src-tauri/                        # Rust backend (Tauri)
 │   └── src/
-│       ├── lib.rs                    # Library entry / Tauri setup
-│       ├── main.rs                   # Main entry point
-│       ├── save_commands.rs          # Save CRUD Tauri commands
-│       ├── save_editor.rs            # Save file editing logic
-│       ├── save_shared.rs            # Shared save types
-│       ├── save_utils.rs             # Save file utilities
-│       ├── new_save.rs               # Save creation logic
-│       ├── player_data.rs            # Player data handling
-│       ├── cli_handlers.rs           # CLI command handlers
-│       ├── system_commands.rs        # System-level Tauri commands
-│       ├── theme_commands.rs         # Theme management
-│       ├── gpu_settings.rs           # GPU / rendering config
-│       ├── get_file_path.rs          # File path resolution
-│       ├── common.rs                 # Common helpers
-│       └── error.rs                  # Error types
-├── public/                           # Static assets
-│   ├── icons/                        # Game item icons
-│   └── images/                       # Level images
+│       ├── lib.rs / main.rs          # Library and main entry points
+│       ├── save_*.rs                 # Save loading, editing, creation, batch, deletion
+│       ├── player_data.rs / display_name.rs
+│       ├── nexus.rs / nexus_download.rs / mods.rs / mod_install.rs
+│       ├── system_commands.rs / theme_commands.rs / gpu_settings.rs
+│       └── cli_handlers.rs / common.rs / error.rs
+├── public/                           # Static assets (icons, level images)
 ├── docs/                             # Screenshots and documentation
-├── scripts/                          # Build scripts
-│   └── sync-version.js               # Version sync
+├── scripts/                          # Build, version sync and image optimization scripts
 ├── dist/                             # Production build output
 ├── index.html                        # HTML entry point
 ├── vite.config.ts                    # Vite configuration
@@ -363,5 +325,5 @@ All rights to _Escape The Backrooms_ and its assets belong to their respective o
 ---
 
 <p align="center">
-  <sub>Built with ❤️ using <a href="https://vuejs.org/">Vue.js</a> and <a href="https://v2.tauri.app/">Tauri</a></sub>
+  <sub>Built with ❤️ using <a href="https://react.dev/">React</a>, <a href="https://tailwindcss.com/">Tailwind CSS</a> and <a href="https://v2.tauri.app/">Tauri</a></sub>
 </p>

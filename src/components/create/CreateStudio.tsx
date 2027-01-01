@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { useI18n } from "@/i18n/loader";
 import { useToast } from "@/hooks/useToast";
-import { tauriArchiveAdapter } from "@/adapters/tauri/archiveAdapter";
+import { normalizeInvokeError, tauriArchiveAdapter } from "@/adapters/tauri/archiveAdapter";
 import { formatDifficulty, loadBasicArchive } from "@/utils/archiveCreationUtils";
 import { getLevelImage } from "@/utils/levelUtils";
 import { useArchiveStore } from "@/stores/archiveStore";
@@ -211,7 +211,7 @@ export default function CreateStudio() {
       setSingleCreated({ name: options.archiveName, path: savedPath, id: found?.id ?? null });
       setConflict(null);
     } catch (error) {
-      const msg = error instanceof Error ? error.message : String(error);
+      const msg = normalizeInvokeError(error);
       toast.showError(t("createArchive.createFailed", { error: msg }));
     } finally {
       setIsCreating(false);
@@ -256,7 +256,7 @@ export default function CreateStudio() {
           errors.push({
             name: target.name,
             level: target.level,
-            error: error instanceof Error ? error.message : String(error),
+            error: normalizeInvokeError(error),
           });
         }
         setBatchProgress({ done: i + 1, total: targets.length });

@@ -35,7 +35,11 @@ fn get_save_games_base_dir() -> Option<&'static PathBuf> {
     SAVE_GAMES_BASE_DIR
         .get_or_init(|| {
             std::env::var("LOCALAPPDATA").ok().map(|local_appdata| {
-                PathBuf::from(local_appdata).join("EscapeTheBackrooms\\Saved\\SaveGames")
+                let mut path = PathBuf::from(local_appdata);
+                path.push("EscapeTheBackrooms");
+                path.push("Saved");
+                path.push("SaveGames");
+                path
             })
         })
         .as_ref()

@@ -285,6 +285,14 @@ pub async fn load_all_saves() -> AppResult<Vec<SaveFileInfo>> {
 fn load_all_saves_sync() -> AppResult<Vec<SaveFileInfo>> {
     let start_time = Instant::now();
 
+    // Phase 0: Convert any SINGLEPLAYER_ archives to MULTIPLAYER_ (keeps the
+    // registry and the filename in sync before listing/detail parsing).
+    let save_dir = crate::common::get_save_games_dir()?;
+    let conversions = convert_singleplayer_archives(&save_dir);
+    if !conversions.is_empty() {
+        tracing::info!("Converted {} singleplayer archives", conversions.len());
+    }
+
     // Parallel fetch file list and visible saves set (+ display names;
     // this also backfills missing SaveDisplayNamesLookup entries).
 

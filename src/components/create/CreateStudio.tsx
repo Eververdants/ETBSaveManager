@@ -294,7 +294,7 @@ export default function CreateStudio() {
       setBatchSummary({ success, failed: errors.length, cancelled, errors });
       setIsCreating(false);
     }
-  }, [batchDraft.difficulty, batchTargets, canCreateBatch, t]);
+  }, [batchDraft.difficulty, batchTargets, canCreateBatch, localizeBatchError, t]);
 
   const dismissBatchSummary = () => {
     if (batchSummary && batchSummary.failed > 0) {

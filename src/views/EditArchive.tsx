@@ -18,9 +18,9 @@ import {
 import { useI18n } from "@/i18n/loader";
 import { useToast } from "@/hooks/useToast";
 import { useArchiveStore } from "@/stores/archiveStore";
-import { tauriArchiveAdapter } from "@/adapters/tauri/archiveAdapter";
+import { normalizeInvokeError, tauriArchiveAdapter } from "@/adapters/tauri/archiveAdapter";
 import { detectDuplicateNameError } from "@/domain/archive/nameConflict";
-import type { PlayerDraft } from "@/domain/archive/creation";
+import { validateArchiveNameInput, type PlayerDraft } from "@/domain/archive/creation";
 import { formatDifficulty } from "@/utils/archiveCreationUtils";
 import { stripSteamIdSuffix } from "@/utils/steamIdUtils";
 import {
@@ -148,6 +148,7 @@ export default function EditArchive() {
             processedId = stripSteamIdSuffix(fullId);
           }
           list.push({
+            id: fullId,
             steamId: processedId,
             originalSteamId: fullId,
             inventory: normalizeInventory(rawInv),
@@ -220,7 +221,7 @@ export default function EditArchive() {
       } catch (err) {
         if (disposed) return;
         console.error("Failed to initialize archive:", err);
-        setError(t("editArchive.parseFailed") + " " + (err instanceof Error ? err.message : String(err)));
+        setError(t("editArchive.parseFailed") + " " + normalizeInvokeError(err));
         setLoading(false);
       }
     };
@@ -231,19 +232,27 @@ export default function EditArchive() {
   }, [params.archiveData, loadPlayers, t]);
 
   const trimmedName = name.trim();
-  const hasUnderscore = name.includes("_");
+  const nameValidation = validateArchiveNameInput(name);
   const currentSnapshot = useMemo(
     () => createDraftSnapshot({ name, currentLevel, difficulty, players }),
     [currentLevel, difficulty, name, players],
   );
   const isDirty = Boolean(archive) && Boolean(baselineSnapshot) && currentSnapshot !== baselineSnapshot;
-  const nameFormatError = hasUnderscore ? t("createArchive.archiveNameError") : null;
+  const nameFormatError = !trimmedName
+    ? null
+    : nameValidation.valid
+      ? null
+      : nameValidation.error === "underscore"
+        ? t("createStudio.name.invalidUnderscore")
+        : nameValidation.error === "tooLong"
+          ? t("createStudio.name.tooLong", { max: 64 })
+          : t("createStudio.name.invalidChars");
   const activeConflict =
     nameConflict && nameConflict.value === trimmedName && nameConflict.difficulty === difficulty ? nameConflict : null;
 
   useEffect(() => {
     setNameConflict(null);
-    if (!archive || !trimmedName || hasUnderscore) {
+    if (!archive || !trimmedName || !nameValidation.valid) {
       setCheckingName(false);
       return;
     }
@@ -267,7 +276,7 @@ export default function EditArchive() {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [archive, difficulty, hasUnderscore, trimmedName]);
+  }, [archive, difficulty, nameValidation.valid, trimmedName]);
 
   useEffect(() => {
     if (!isDirty) return;
@@ -281,7 +290,7 @@ export default function EditArchive() {
   const boardPlayers = useMemo<PlayerDraft[]>(
     () =>
       players.map((player) => ({
-        id: player.steamId,
+        id: player.id ?? player.steamId,
         steamId: player.steamId,
         isOfflinePlayer: player.isOfflinePlayer,
         username: player.username,
@@ -295,6 +304,7 @@ export default function EditArchive() {
   const handleBoardChange = useCallback((next: PlayerDraft[]) => {
     setPlayers(
       next.map((player) => ({
+        id: player.id,
         steamId: player.steamId,
         originalSteamId: player.originalSteamId,
         inventory: normalizeInventory(player.inventory),
@@ -312,7 +322,7 @@ export default function EditArchive() {
       await invoke("unlock_all_hub_doors", { filePath: archive.path });
       toast.showSuccess(t("editArchive.hubDoorsUnlocked"));
     } catch (err) {
-      toast.showError(String(err));
+      toast.showError(normalizeInvokeError(err));
     } finally {
       setSavingHub(false);
     }
@@ -324,8 +334,8 @@ export default function EditArchive() {
       toast.showError(t("editArchive.playersLoadFailed"));
       return;
     }
-    if (!trimmedName || hasUnderscore) {
-      toast.showError(t("createArchive.archiveNameError"));
+    if (!nameValidation.valid) {
+      toast.showError(nameFormatError ?? t("createArchive.archiveNameError"));
       return;
     }
     setIsSaving(true);
@@ -358,7 +368,7 @@ export default function EditArchive() {
       if (duplicate) {
         toast.showError(t("editArchive.nameTakenConflict", { name: duplicate.archiveName || name }));
       } else {
-        const msg = err instanceof Error ? err.message : String(err);
+        const msg = normalizeInvokeError(err);
         if (/Access is denied|os error 5/i.test(msg)) toast.showError(t("editArchive.saveErrorAccessDenied"));
         else if (/being used|占用/i.test(msg)) toast.showError(t("editArchive.saveErrorFileInUse"));
         else toast.showError(t("editArchive.saveError", { error: msg }));
@@ -370,10 +380,11 @@ export default function EditArchive() {
     archive,
     currentLevel,
     difficulty,
-    hasUnderscore,
     isDirty,
     isSaving,
     name,
+    nameFormatError,
+    nameValidation.valid,
     navigate,
     players,
     playersLoadFailed,
@@ -387,10 +398,13 @@ export default function EditArchive() {
       const mod = event.ctrlKey || event.metaKey;
       if (!mod) return;
       const key = event.key.toLowerCase();
+      const target = event.target as HTMLElement | null;
+      const isEditing =
+        target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
       if (key === "s") {
         event.preventDefault();
         void save();
-      } else if (["1", "2", "3"].includes(key)) {
+      } else if (!isEditing && ["1", "2", "3"].includes(key)) {
         event.preventDefault();
         setTab(TAB_IDS[Number(key) - 1]);
       }
@@ -442,7 +456,7 @@ export default function EditArchive() {
     [t],
   );
 
-  const canSave = Boolean(trimmedName) && !hasUnderscore && !activeConflict && isDirty && !playersLoadFailed;
+  const canSave = Boolean(trimmedName) && nameValidation.valid && !activeConflict && isDirty && !playersLoadFailed;
 
   if (loading) {
     return (

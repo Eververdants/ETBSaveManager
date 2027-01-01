@@ -5,6 +5,8 @@ export const DIFFICULTY_KEYS = ["easy", "normal", "hard", "nightmare"] as const;
 export type DifficultyKey = (typeof DIFFICULTY_KEYS)[number];
 
 export interface EditablePlayer {
+  /** Stable local draft id (kept across the board -> edit page round trip). */
+  id?: string;
   steamId: string;
   originalSteamId?: string;
   inventory: Array<string | null>;

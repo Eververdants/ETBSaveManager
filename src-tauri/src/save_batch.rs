@@ -9,7 +9,7 @@ use crate::save_editor;
 use serde::Serialize;
 use serde_json::json;
 use serde_json::Value;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, OnceLock};
@@ -140,17 +140,16 @@ fn is_real_eos_key(key: &str) -> bool {
 /// Keys are matched in the same walk order as before: the first save
 /// containing a real EOS key for a pending player wins.
 pub(crate) fn resolve_player_full_keys(player_ids: &[String]) -> HashMap<String, String> {
-    // Serialize the cache read-modify-write span (see PLAYER_ID_MAP_LOCK).
-    let _guard = player_id_map_lock();
-
+    // Phase 1 (locked): read the cache, classify hits vs. pending lookups.
     let mut resolved: HashMap<String, String> = HashMap::new();
-    // Players that still need a lookup: real keys need none, and a cached key
-    // only counts when it carries a REAL suffix (older app versions persisted
-    // all-zeros placeholders that the game ignores).
-    let mut pending: Vec<&str> = Vec::new();
-    {
+    let pending: Vec<String> = {
+        let _guard = player_id_map_lock();
         let cached = load_player_id_map();
+        let mut pending: Vec<String> = Vec::new();
         for player_id in player_ids {
+            // Real keys need no lookup; a cached key only counts when it carries
+            // a REAL suffix (older app versions persisted all-zeros placeholders
+            // that the game ignores).
             if is_real_eos_key(player_id) {
                 resolved.insert(player_id.clone(), player_id.clone());
                 continue;
@@ -159,18 +158,23 @@ pub(crate) fn resolve_player_full_keys(player_ids: &[String]) -> HashMap<String,
                 Some(full) if is_real_eos_key(full) => {
                     resolved.insert(player_id.clone(), full.clone());
                 }
-                _ => pending.push(player_id.as_str()),
+                _ => pending.push(player_id.clone()),
             }
         }
-    }
+        pending
+    };
 
     if pending.is_empty() {
         return resolved;
     }
 
+    // Phase 2 (unlocked): scan existing saves — a pure read with no shared
+    // state, so it must not hold PLAYER_ID_MAP_LOCK (a full folder of .sav
+    // parses inside the lock would stall concurrent lookups for seconds).
     let mut discovered: HashMap<String, String> = HashMap::new();
     if let Ok(save_games_dir) = get_save_games_dir() {
         if save_games_dir.exists() {
+            let pending_set: HashSet<&String> = pending.iter().collect();
             let iter = walkdir::WalkDir::new(&save_games_dir)
                 .max_depth(1)
                 .into_iter()
@@ -186,7 +190,7 @@ pub(crate) fn resolve_player_full_keys(player_ids: &[String]) -> HashMap<String,
                             continue;
                         }
                         let pure = pure_player_key(&id);
-                        if pending.contains(&pure.as_str()) && !discovered.contains_key(&pure) {
+                        if pending_set.contains(&pure) && !discovered.contains_key(&pure) {
                             discovered.insert(pure, id);
                             // Every pending player resolved — stop parsing.
                             if discovered.len() == pending.len() {
@@ -199,8 +203,9 @@ pub(crate) fn resolve_player_full_keys(player_ids: &[String]) -> HashMap<String,
         }
     }
 
+    // Phase 3 (locked): merge discoveries into the cache.
     if !discovered.is_empty() {
-        // One read-modify-write for the whole batch instead of one per player.
+        let _guard = player_id_map_lock();
         let mut cached = load_player_id_map();
         for (pure, full) in discovered {
             cached.insert(pure.clone(), full.clone());
@@ -220,22 +225,23 @@ pub(crate) fn resolve_player_full_keys(player_ids: &[String]) -> HashMap<String,
 #[tauri::command]
 pub async fn get_player_unique_ids(steam_ids: Vec<String>) -> AppResult<Value> {
     run_blocking(move || {
-        // Serialize the cache read-modify-write span (see PLAYER_ID_MAP_LOCK).
-        let _guard = player_id_map_lock();
+        // Phase 1 (locked): read the cache, classify hits vs. missing lookups.
+        // A cached entry only counts as present when it carries a REAL EOS
+        // suffix: older versions persisted all-zeros placeholders, and treating
+        // those as hits would block the rediscovery scan forever.
+        let (mut map, missing) = {
+            let _guard = player_id_map_lock();
+            let map = load_player_id_map();
+            let missing: Vec<String> = steam_ids
+                .iter()
+                .filter(|id| !map.get(*id).is_some_and(|full| is_real_eos_key(full)))
+                .cloned()
+                .collect();
+            (map, missing)
+        };
 
-        let mut map = load_player_id_map();
-
-        // Only scan saves for ids missing from the cache. A cached entry only
-        // counts as present when it carries a REAL EOS suffix: older versions
-        // persisted all-zeros placeholders, and treating those as hits would
-        // block the rediscovery scan forever (the result filter below would
-        // keep dropping the placeholder, so the player could never resolve).
-        let missing: Vec<String> = steam_ids
-            .iter()
-            .filter(|id| !map.get(*id).is_some_and(|full| is_real_eos_key(full)))
-            .cloned()
-            .collect();
-
+        // Phase 2 (unlocked): scan saves for the missing ids — a pure read with
+        // no shared state, so it must not hold PLAYER_ID_MAP_LOCK.
         let mut discovered: HashMap<String, String> = HashMap::new();
 
         if !missing.is_empty() {
@@ -263,11 +269,14 @@ pub async fn get_player_unique_ids(steam_ids: Vec<String>) -> AppResult<Value> {
             }
         }
 
-        // Merge discoveries into cache and persist
-        for (pure, full) in discovered {
-            map.insert(pure, full);
+        // Phase 3 (locked): merge discoveries into the cache and persist.
+        if !discovered.is_empty() {
+            let _guard = player_id_map_lock();
+            for (pure, full) in discovered {
+                map.insert(pure, full);
+            }
+            save_player_id_map(&map);
         }
-        save_player_id_map(&map);
 
         // Build result map, filtering out keys without a real EOS suffix. The local cache
         // may still hold all-zeros placeholders written by an older version, so re-validate

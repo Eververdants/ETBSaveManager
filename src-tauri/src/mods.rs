@@ -653,7 +653,11 @@ fn find_marker(root: &Path, markers: &[&str]) -> Option<PathBuf> {
 /// directory that directly contains the loader DLL (`dwmapi.dll`) or the
 /// core DLL (`UE4SS.dll`), whichever is found shallower.
 fn find_ue4ss_base(staging: &Path) -> Option<PathBuf> {
-    find_marker(staging, KNOWN_LOADER_DLLS).map(|p| {
+    // Match both known proxy loader DLLs and the core UE4SS.dll in one pass so
+    // the shallowest marker wins regardless of which kind the release ships.
+    let mut markers: Vec<&str> = KNOWN_LOADER_DLLS.to_vec();
+    markers.push("UE4SS.dll");
+    find_marker(staging, &markers).map(|p| {
         // dwmapi.dll at base root → parent is the base dir itself
         p.parent().unwrap_or(staging).to_path_buf()
     })

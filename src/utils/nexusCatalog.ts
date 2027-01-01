@@ -56,11 +56,18 @@ export function formatNexusRelativeTime(tsSeconds: number, locale: string, nowMs
   const relative = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
   const diffMs = tsSeconds * 1000 - nowMs;
   const abs = Math.abs(diffMs);
-  if (abs < 60 * 60 * 1000) return relative.format(Math.round(diffMs / 60000), "minute");
-  if (abs < 24 * 60 * 60 * 1000) return relative.format(Math.round(diffMs / 3600000), "hour");
-  if (abs < 30 * 24 * 60 * 60 * 1000) return relative.format(Math.round(diffMs / 86400000), "day");
-  if (abs < 365 * 24 * 60 * 60 * 1000) return relative.format(Math.round(diffMs / (30 * 86400000)), "month");
-  return relative.format(Math.round(diffMs / (365 * 86400000)), "year");
+  const MINUTE = 60 * 1000;
+  const HOUR = 60 * MINUTE;
+  const DAY = 24 * HOUR;
+  const MONTH = 30 * DAY;
+  const YEAR = 365 * DAY;
+  // Truncate toward zero so 59.6 minutes stays "59 minutes ago" instead of
+  // rounding up to a nonsensical "60 minutes ago".
+  if (abs < HOUR) return relative.format(Math.trunc(diffMs / MINUTE), "minute");
+  if (abs < DAY) return relative.format(Math.trunc(diffMs / HOUR), "hour");
+  if (abs < MONTH) return relative.format(Math.trunc(diffMs / DAY), "day");
+  if (abs < YEAR) return relative.format(Math.trunc(diffMs / MONTH), "month");
+  return relative.format(Math.trunc(diffMs / YEAR), "year");
 }
 
 export function collectNexusTagOptions(mods: readonly NexusMod[], labelOf: (tag: string) => string): NexusTagOption[] {

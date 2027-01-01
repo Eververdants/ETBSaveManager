@@ -165,14 +165,26 @@ export function safeModifyBodyStyles(styles: Record<string, string> | (() => voi
 }
 
 /**
- * Global initialization via requestIdleCallback
+ * Global initialization via requestIdleCallback.
+ *
+ * The FAB only exists on the Home route; a probe that runs before it mounts
+ * would otherwise give up forever, so retry a bounded number of times until
+ * the container appears (or ~10s elapses).
  */
 export function initGlobalFloatingButtonProtection(): void {
-  if (typeof requestIdleCallback !== "undefined") {
-    requestIdleCallback(() => initFloatingButtonProtection(), { timeout: 3000 });
-  } else {
-    setTimeout(initFloatingButtonProtection, 2000);
-  }
+  const MAX_ATTEMPTS = 20;
+  const attempt = (triesLeft: number): void => {
+    if (isInitialized) return;
+    initFloatingButtonProtection();
+    if (!isInitialized && triesLeft > 0) {
+      if (typeof requestIdleCallback !== "undefined") {
+        requestIdleCallback(() => attempt(triesLeft - 1), { timeout: 1000 });
+      } else {
+        setTimeout(() => attempt(triesLeft - 1), 500);
+      }
+    }
+  };
+  attempt(MAX_ATTEMPTS);
 }
 
 if (typeof window !== "undefined") {

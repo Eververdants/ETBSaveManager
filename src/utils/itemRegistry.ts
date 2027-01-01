@@ -72,7 +72,7 @@ export const ITEM_ENGLISH_NAMES: Record<string, string> = {
   Thermometer: "Thermometer",
   Ticket: "Ticket",
   Toy: "Teddy Bear",
-  WalkieTalkie: "Walk Talkie",
+  WalkieTalkie: "Walkie Talkie",
   MothJelly: "Moth Jelly",
   SnowBall: "Snow Ball",
   Crampon: "Crampon",

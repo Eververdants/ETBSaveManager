@@ -88,7 +88,6 @@ export function useGridFlow(
 
   useLayoutEffect(() => {
     let dispose: (() => void) | null = null;
-    let bootFrame = 0;
     let cancelled = false;
 
     function start(container: HTMLDivElement): () => void {
@@ -451,24 +450,23 @@ export function useGridFlow(
      * The container is rendered by the page, not by this hook, and it is not always
      * there on the first commit: the route may still be mounting, or the page may be
      * showing a skeleton or an empty state. Waiting for it is what makes the grid
-     * work on first paint instead of only after navigating away and back.
+     * work on first paint instead of only after navigating away and back. A cheap
+     * 250ms interval replaces the per-frame rAF loop this used to be.
      */
     function boot(): void {
-      bootFrame = 0;
       if (cancelled) return;
       const container = containerRef.current;
-      if (!container) {
-        bootFrame = window.requestAnimationFrame(boot);
-        return;
-      }
+      if (!container) return;
       dispose = start(container);
+      window.clearInterval(bootTimer);
     }
 
+    const bootTimer = window.setInterval(boot, 250);
     boot();
 
     return () => {
       cancelled = true;
-      if (bootFrame) cancelAnimationFrame(bootFrame);
+      window.clearInterval(bootTimer);
       dispose?.();
     };
     // The observers own DOM change detection; animation-relevant React state is

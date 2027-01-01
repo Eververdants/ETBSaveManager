@@ -522,10 +522,7 @@ fn embed_open_inner(
             overlay.is_visible()
         ),
     );
-    if !inner
-        .sync_listener_registered
-        .swap(true, Ordering::AcqRel)
-    {
+    if !inner.sync_listener_registered.swap(true, Ordering::AcqRel) {
         let sync_app = app.clone();
         window.on_window_event(move |event| {
             if matches!(event, WindowEvent::Moved(_) | WindowEvent::Resized(_)) {

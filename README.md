@@ -217,53 +217,42 @@ ETB Save Manager ships with **10 built-in themes**:
 ```
 ETBSaveManager/
 ├── src/                              # React frontend (TypeScript)
-│   ├── adapters/tauri/               # Tauri IPC adapters
+│   ├── adapters/tauri/               # Archive Tauri IPC adapter
 │   ├── components/
-│   │   ├── archive/                  # Archive cards, level picker, warnings
-│   │   ├── create/                   # Create studio, level gallery, preview
-│   │   ├── feature/                  # Floating action button, titlebar search
-│   │   ├── layout/                   # Unified sidebar, titlebar, chrome tokens
+│   │   ├── archive/                  # Archive cards, preview, level picker, warnings
+│   │   ├── create/                   # Create studio, level gallery, live preview
+│   │   ├── layout/                   # Sidebar, titlebar, titlebar search, floating dock, chrome tokens
 │   │   ├── loadout/                  # Inventory / loadout board and item library
-│   │   ├── modal/                    # Global popup host
-│   │   ├── mods/                     # Nexus library, download & install sheets
-│   │   ├── settings/                 # Theme preview studio
-│   │   ├── system/                   # Performance monitor
-│   │   ├── theme/                    # Theme selector
+│   │   ├── mods/                     # Nexus library, download & install sheets, guide rail
+│   │   ├── settings/                 # Theme studio and developer performance overlay
 │   │   ├── trash/                    # Trash cards, dock, titlebar meta
-│   │   └── ui/                       # Reusable UI primitives
-│   ├── config/                       # Feature flags, sidebar menu, update config, version
-│   ├── data/                         # Endings / level route data
-│   ├── domain/                       # Pure archive and player business logic
-│   ├── hooks/                        # Grid flow, spring motion, toast, update hooks
-│   ├── i18n/                         # Locale store and bundled locales
-│   │   ├── index.ts
-│   │   ├── loader.ts
-│   │   └── locales/
-│   │       ├── en-US/
-│   │       ├── zh-CN/
-│   │       └── zh-TW/
-│   ├── lib/                          # Small shared helpers
-│   ├── services/                     # Storage, Nexus/mods, updates, scheduler, notifications
-│   ├── stores/                       # Zustand: app, archive, trash, nexus, download, undo
-│   ├── styles/                       # Tailwind entry, theme variables and presets
-│   │   ├── tailwind.css
-│   │   ├── themeStore.ts
-│   │   ├── variables.css
-│   │   └── themes/
+│   │   └── ui/                       # Reusable UI primitives and overlay hosts
+│   ├── config/                       # Sidebar menu, update source, version
+│   ├── data/                         # Endings / level routes, item catalog
+│   ├── domain/archive/               # Pure archive creation logic, models, duplicate-name guard
+│   ├── hooks/                        # Grid flow, spring motion, modal presence, toast, update hooks
+│   ├── i18n/                         # Locale store, release-notes parser, 6 domain packs per locale
+│   ├── services/                     # Storage, scheduler, updates, notifications, popups
+│   │   └── mods/                     # Nexus bridge, game path, mod install service
+│   ├── stores/                       # Zustand: app, archive, trash, nexus, download, theme, undo
+│   ├── styles/                       # Tailwind entry, theme variables, radius mirror and presets
 │   ├── types/                        # Shared TypeScript types
-│   ├── utils/                        # Pure utilities (levelUtils, itemRegistry, fuzzyMatch, ...)
+│   ├── utils/
+│   │   ├── archive/                  # Creation, search, edit state, level names, Steam ID, trash
+│   │   ├── nexus/                    # BBCode, catalog, detail, tags, download guide helpers
+│   │   ├── ui/                       # Formatting, motion, spring, toast layout, grid layout
+│   │   └── runtime/                  # Polyfills and global DOM guards
 │   ├── views/                        # Page views
 │   │   ├── Home.tsx                  # Archive list (main view)
 │   │   ├── EditArchive.tsx           # Archive editor
-│   │   ├── SelectCreateMode.tsx      # Create mode picker
 │   │   ├── Mods.tsx                  # Nexus mod library
 │   │   ├── ModDetail.tsx             # Mod detail and files
-│   │   ├── ModDownload.tsx           # In-app download page
+│   │   ├── ModDownload.tsx           # In-app Nexus download page
 │   │   ├── Trash.tsx                 # Recycle bin
 │   │   ├── Settings.tsx              # App settings
 │   │   └── About.tsx                 # About and release notes
-│   ├── App.tsx                       # App shell, routes, shortcuts, overlays
-│   └── main.tsx                      # Application entry point
+│   ├── App.tsx                       # Routes, shortcuts, overlays
+│   └── main.tsx                      # App entry point
 ├── src-tauri/                        # Rust backend (Tauri)
 │   └── src/
 │       ├── lib.rs / main.rs          # Library and main entry points
@@ -273,9 +262,11 @@ ETBSaveManager/
 │       ├── system_commands.rs / theme_commands.rs / gpu_settings.rs
 │       └── cli_handlers.rs / common.rs / error.rs
 ├── public/                           # Static assets (icons, level images)
-├── docs/                             # Screenshots and documentation
-├── scripts/                          # Build, version sync and image optimization scripts
-├── dist/                             # Production build output
+├── docs/
+│   ├── agents/                       # Task-focused guides for coding agents
+│   ├── design/                       # Design specs (radius system)
+│   └── features/                     # Feature docs (Nexus API/UI, updater)
+├── scripts/                          # Build, version sync, radius guard, image optimization
 ├── index.html                        # HTML entry point
 ├── vite.config.ts                    # Vite configuration
 ├── tsconfig.json                     # TypeScript config

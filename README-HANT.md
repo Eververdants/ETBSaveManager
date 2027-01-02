@@ -215,53 +215,42 @@ ETB Save Manager 內建 **10 套主題**：
 ```
 ETBSaveManager/
 ├── src/                              # React 前端（TypeScript）
-│   ├── adapters/tauri/               # Tauri IPC 配接器
+│   ├── adapters/tauri/               # 存檔 Tauri IPC 配接器
 │   ├── components/
-│   │   ├── archive/                  # 存檔卡片、關卡選擇與警告條
-│   │   ├── create/                   # 建立工作台、關卡畫廊與預覽
-│   │   ├── feature/                  # 浮動按鈕、標題欄搜尋
-│   │   ├── layout/                   # 統一側邊欄、標題欄與佈局常數
+│   │   ├── archive/                  # 存檔卡片、預覽、關卡選擇與警告條
+│   │   ├── create/                   # 建立工作台、關卡畫廊與即時預覽
+│   │   ├── layout/                   # 側邊欄、標題欄、標題欄搜尋、懸浮塢與佈局常數
 │   │   ├── loadout/                  # 背包/裝備面板與物品庫
-│   │   ├── modal/                    # 全域彈窗宿主
-│   │   ├── mods/                     # Nexus 模組庫、下載與安裝面板
-│   │   ├── settings/                 # 即時主題預覽
-│   │   ├── system/                   # 效能監視器
-│   │   ├── theme/                    # 主題選擇器
+│   │   ├── mods/                     # Nexus 模組庫、下載與安裝面板、下載指引
+│   │   ├── settings/                 # 主題預覽工作室與開發者效能監視器
 │   │   ├── trash/                    # 資源回收筒卡片、工具塢與標題欄資訊
-│   │   └── ui/                       # 可複用 UI 元件
-│   ├── config/                       # 功能開關、側邊欄選單、更新設定與版本號
-│   ├── data/                         # 結局與關卡路線資料
-│   ├── domain/                       # 純業務邏輯（存檔與玩家模型）
-│   ├── hooks/                        # React Hooks（網格流、彈簧動效、通知、更新）
-│   ├── i18n/                         # 國際化狀態與語言包
-│   │   ├── index.ts
-│   │   ├── loader.ts
-│   │   └── locales/
-│   │       ├── en-US/
-│   │       ├── zh-CN/
-│   │       └── zh-TW/
-│   ├── lib/                          # 通用小工具
-│   ├── services/                     # 儲存、Nexus/模組、更新、排程與通知服務
-│   ├── stores/                       # Zustand：應用、存檔、資源回收筒、Nexus、下載、復原
-│   ├── styles/                       # Tailwind 入口、主題變數與預設
-│   │   ├── tailwind.css
-│   │   ├── themeStore.ts
-│   │   ├── variables.css
-│   │   └── themes/
-│   ├── types/                        # 共享型別定義
-│   ├── utils/                        # 工具函式（levelUtils、itemRegistry、fuzzyMatch 等）
+│   │   └── ui/                       # 可複用 UI 原語與彈層宿主
+│   ├── config/                       # 側邊欄選單、更新來源與版本號
+│   ├── data/                         # 結局與關卡路線、物品目錄
+│   ├── domain/archive/               # 純邏輯：建立草稿、領域模型、重名識別
+│   ├── hooks/                        # 網格流、彈簧動效、彈層存在感、通知、更新
+│   ├── i18n/                         # 國際化狀態、更新公告解析、每語言 6 個領域語言包
+│   ├── services/                     # 儲存、資源排程、更新、通知、彈窗服務
+│   │   └── mods/                     # Nexus 橋接、遊戲目錄、模組安裝服務
+│   ├── stores/                       # Zustand：應用、存檔、資源回收筒、Nexus、下載、主題、復原
+│   ├── styles/                       # Tailwind 入口、主題變數、圓角鏡像與主題預設
+│   ├── types/                        # 跨層共享型別
+│   ├── utils/
+│   │   ├── archive/                  # 建立輔助、搜尋、編輯狀態、關卡名、Steam ID、資源回收筒
+│   │   ├── nexus/                    # BBCode、目錄篩選、詳情格式化、標籤、下載指引
+│   │   ├── ui/                       # 格式化、動效、彈簧、Toast 佈局、網格佈局
+│   │   └── runtime/                  # Polyfill 與全域 DOM 保護
 │   ├── views/                        # 頁面檢視
 │   │   ├── Home.tsx                  # 存檔列表（主檢視）
 │   │   ├── EditArchive.tsx           # 存檔編輯器
-│   │   ├── SelectCreateMode.tsx      # 建立模式選擇
 │   │   ├── Mods.tsx                  # Nexus 模組庫
 │   │   ├── ModDetail.tsx             # 模組詳情與檔案
-│   │   ├── ModDownload.tsx           # 應用內下載頁面
+│   │   ├── ModDownload.tsx           # 應用內 Nexus 下載頁
 │   │   ├── Trash.tsx                 # 資源回收筒
 │   │   ├── Settings.tsx              # 應用設定
 │   │   └── About.tsx                 # 關於頁面與更新公告
-│   ├── App.tsx                       # 根元件、路由、快捷鍵與浮層
-│   └── main.ts                       # 應用入口
+│   ├── App.tsx                       # 路由、快捷鍵與全域浮層
+│   └── main.tsx                      # 應用入口
 ├── src-tauri/                        # Rust 後端（Tauri）
 │   └── src/
 │       ├── lib.rs / main.rs          # 庫入口與主入口
@@ -271,9 +260,11 @@ ETBSaveManager/
 │       ├── system_commands.rs / theme_commands.rs / gpu_settings.rs
 │       └── cli_handlers.rs / common.rs / error.rs
 ├── public/                           # 靜態資源（圖示、關卡圖片）
-├── docs/                             # 截圖與文件
-├── scripts/                          # 建置、版本同步與圖片最佳化腳本
-├── dist/                             # 建置輸出
+├── docs/
+│   ├── agents/                       # 面向編碼 Agent 的任務導向指南
+│   ├── design/                       # 設計規範（圓角系統）
+│   └── features/                     # 功能文件（Nexus API/介面、應用更新）
+├── scripts/                          # 建置、版本同步、圓角守衛與圖片最佳化腳本
 ├── index.html                        # HTML 入口
 ├── vite.config.ts                    # Vite 設定
 ├── tsconfig.json                     # TypeScript 設定

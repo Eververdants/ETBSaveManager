@@ -19,7 +19,7 @@ src/
 │   ├── archive/       # ArchiveCard、MainsaveWarningBanner
 │   ├── create/        # CreateStudio、CreationPreviewCard、LevelGallery(Card)
 │   ├── layout/        # 外壳：Sidebar、TitleBar、TitleBarSearch、FloatingActionButton、
-│   │                  #       chromeLayout、dockGeometry、SidebarGlyph
+│   │                  #       chromeLayout、SidebarGlyph
 │   ├── loadout/       # LoadoutBoard、PlayerLoadoutPage、ItemLibraryTile、useSpringScalePress
 │   ├── mods/          # NexusLibrary、ModCard、DownloadSheet、ModInstallSheet、DownloadGuideRail、SpringPressButton
 │   ├── settings/      # ThemeStudio、PerformanceMonitor

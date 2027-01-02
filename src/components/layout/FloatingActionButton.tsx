@@ -27,7 +27,6 @@ import {
 import { Icon } from "@/components/ui/Icon";
 import { useAppStore } from "@/stores/appStore";
 import { CHROME_DURATION_MS, CHROME_TRANSITION, DOCK_LAYOUT, SIDEBAR_LAYOUT } from "@/components/layout/chromeLayout";
-import { publishDockWidth } from "@/components/layout/dockGeometry";
 import { easeChrome } from "@/utils/ui/motion";
 import { cn } from "@/utils/ui/format";
 
@@ -183,24 +182,6 @@ export default function FloatingActionButton({
   const sidebarVisible = useAppStore((s) => s.sidebarVisible);
   const sidebarPinned = useAppStore((s) => s.sidebarPinned);
   const sidebarOffset = sidebarVisible ? (sidebarPinned ? SIDEBAR_LAYOUT.expanded : SIDEBAR_LAYOUT.collapsed) : 0;
-
-  // Publish the dock's measured width so the titlebar capsule can match it exactly.
-  // Placement is not published: the search derives the centre from the sidebar offset
-  // and animates it on the same curve, which keeps both welded mid-glide.
-  useLayoutEffect(() => {
-    const el = dockRef.current;
-    if (!el) return;
-    // Layout width only: the entrance keyframes scale the dock, so a rect read taken
-    // while they run reports the scaled box — and ResizeObserver never reports it again.
-    // The resting row owns the published width: in multi-select the dock widens to fit the
-    // batch bar, but the search capsule must keep matching the everyday footprint.
-    const resting = () => restingRowRef.current?.offsetWidth ?? el.offsetWidth;
-    const publish = () => publishDockWidth(resting());
-    publish();
-    const observer = new ResizeObserver(() => publishDockWidth(resting()));
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
 
   const sortFullLabel =
     sortBy === "name"

@@ -19,7 +19,6 @@ import { useI18n } from "@/i18n/loader";
 import { useAppStore } from "@/stores/appStore";
 import Icon from "@/components/ui/Icon";
 import { CHROME_DURATION_MS, CHROME_TRANSITION, DOCK_LAYOUT, SIDEBAR_LAYOUT } from "@/components/layout/chromeLayout";
-import { publishDockWidth } from "@/components/layout/dockGeometry";
 import { easeChrome } from "@/utils/ui/motion";
 import type { TrashGridDensity, TrashSortMode } from "@/utils/archive/trash";
 import { cn } from "@/utils/ui/format";
@@ -119,17 +118,6 @@ export default function TrashDock({
   const sidebarOffset = sidebarVisible ? (sidebarPinned ? SIDEBAR_LAYOUT.expanded : SIDEBAR_LAYOUT.collapsed) : 0;
   const mode = busy ? "busy" : multiSelect ? "multi" : "rest";
   const modeRef = useRef(mode);
-
-  useLayoutEffect(() => {
-    const publish = () => {
-      const width = restingRowRef.current?.offsetWidth;
-      if (width) publishDockWidth(width);
-    };
-    publish();
-    const observer = new ResizeObserver(publish);
-    if (restingRowRef.current) observer.observe(restingRowRef.current);
-    return () => observer.disconnect();
-  }, []);
 
   useLayoutEffect(() => {
     modeRef.current = mode;

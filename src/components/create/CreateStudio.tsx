@@ -389,9 +389,11 @@ export default function CreateStudio() {
 
         <aside
           aria-label={t("createStudio.title")}
-          className="flex min-h-0 flex-col rounded-surface bg-surface p-4 shadow-[0_2px_16px_-4px_rgba(0,0,0,0.07)]"
+          className="flex min-h-0 flex-col overflow-hidden rounded-surface bg-surface p-4 shadow-[0_2px_16px_-4px_rgba(0,0,0,0.07)]"
         >
-          <div className="search-scrollbar flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
+          {/* Scrollport bleeds over the panel padding with compensating padding, so the
+              preview card's hover lift, tilt and shadow are not clipped by the surface. */}
+          <div className="search-scrollbar -mt-4 -mr-4 -ml-4 flex min-h-0 flex-1 flex-col gap-4 overflow-x-hidden overflow-y-auto pt-4 pr-4 pl-4">
             {/* Top preview block — fixed aspect ratio keeps everything below rock steady */}
             <div key={mode} className="mod-detail-panel">
               {mode === "single" ? (

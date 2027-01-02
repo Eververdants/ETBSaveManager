@@ -198,7 +198,7 @@ export default function TitleBar() {
       </header>
 
       {/* Fixed to viewport centre so sidebar width animation never moves it. */}
-      {isTitleBarSearchRoute(location.pathname) && <TitleBarSearch />}
+      <TitleBarSearch visible={isTitleBarSearchRoute(location.pathname)} />
     </>
   );
 }

@@ -619,7 +619,7 @@ const SearchFilterPanel = memo(function SearchFilterPanel({
   );
 });
 
-export default function TitleBarSearch() {
+export default function TitleBarSearch({ visible }: { visible: boolean }) {
   const { t, locale } = useI18n();
   const navigate = useNavigate();
   const location = useLocation();
@@ -1073,6 +1073,7 @@ export default function TitleBarSearch() {
   }, [open]);
 
   useEffect(() => {
+    if (!visible) return;
     const onOpenRequest = (event: Event) => {
       const mode = (event as CustomEvent<{ mode?: string }>).detail?.mode;
       if (mode === "toggle" && openRef.current) closeSearch();
@@ -1080,7 +1081,11 @@ export default function TitleBarSearch() {
     };
     window.addEventListener("open-global-search", onOpenRequest);
     return () => window.removeEventListener("open-global-search", onOpenRequest);
-  }, [closeSearch, openSearch]);
+  }, [closeSearch, openSearch, visible]);
+
+  useEffect(() => {
+    if (!visible && openRef.current) closeSearch();
+  }, [closeSearch, visible]);
 
   useEffect(() => {
     if (openRef.current) closeSearch();
@@ -1101,7 +1106,7 @@ export default function TitleBarSearch() {
     void loadArchives({ silent: true }).finally(() => setLoadingData(false));
   }, [open, dataLoadComplete, isModsPage, isTrashPage, loadArchives]);
 
-  // Leaving Trash releases its filters so another route never inherits them.
+  // Route-scoped filters must not leak to another route.
   useEffect(() => {
     if (!isTrashPage) {
       const trashState = useTrashStore.getState();
@@ -1316,16 +1321,6 @@ export default function TitleBarSearch() {
     }
   };
 
-  // Route-scoped filters must not leak when the titlebar search unmounts on a hidden page.
-  useEffect(
-    () => () => {
-      useNexusStore.getState().setQuery("");
-      const trashState = useTrashStore.getState();
-      if (trashState.query || trashState.difficulty || trashState.spotlightPath) trashState.resetSearch();
-    },
-    [],
-  );
-
   // Read once: the value is only the pre-morph placeholder — applyFrame() owns the
   // surface geometry from the first frame on.
   const [closedInitialWidth] = useState(() => {
@@ -1349,14 +1344,22 @@ export default function TitleBarSearch() {
         onMouseDown={(e) => e.preventDefault()}
         className={cn(
           "fixed inset-0 z-[270] bg-overlay transition-[opacity,visibility] duration-150 ease-out motion-reduce:transition-none",
-          open ? "visible opacity-100" : "invisible opacity-0",
+          open && visible ? "visible opacity-100" : "invisible opacity-0",
         )}
       />
 
       <div
         ref={rootRef}
         data-tauri-drag-region="false"
-        className="pointer-events-none fixed inset-x-0 top-0 z-[280] select-none"
+        aria-hidden={!visible}
+        inert={!visible}
+        className={cn(
+          "pointer-events-none fixed inset-x-0 top-0 z-[280] select-none",
+          // Route-driven show/hide: CSS transition retargets from the current frame, so
+          // fast navigation mid-animation reverses smoothly instead of snapping.
+          "transition-[opacity,translate,visibility] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+          visible ? "visible translate-y-0 opacity-100" : "invisible -translate-y-1 opacity-0",
+        )}
       >
         {/* Elevation lives on its own layer: a 40px blur re-rastered on every resize frame is
             the single most expensive thing in the morph. It stays invisible (and unpainted)

@@ -251,7 +251,12 @@
     "sourceCode": "源代码",
     "releasesDownload": "版本下载",
     "developerBadge": "开发者",
-    "openLinkFailed": "无法打开链接"
+    "openLinkFailed": "无法打开链接",
+    "supportTitle": "赞赏支持",
+    "supportDescription": "如果这个工具帮到了你，欢迎扫码请作者喝杯咖啡。",
+    "rewardQrAlt": "微信赞赏码",
+    "enlargeQr": "点击放大赞赏码",
+    "scanQrHint": "使用微信扫一扫，感谢你的支持"
   },
   "logs": {
     "title": "系统日志",

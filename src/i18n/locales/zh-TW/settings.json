@@ -251,7 +251,12 @@
     "sourceCode": "原始碼",
     "releasesDownload": "版本下載",
     "developerBadge": "開發者",
-    "openLinkFailed": "無法開啟連結"
+    "openLinkFailed": "無法開啟連結",
+    "supportTitle": "讚賞支持",
+    "supportDescription": "如果這個工具幫到了你，歡迎掃碼請作者喝杯咖啡。",
+    "rewardQrAlt": "微信讚賞碼",
+    "enlargeQr": "點擊放大讚賞碼",
+    "scanQrHint": "使用微信掃一掃，感謝你的支持"
   },
   "logs": {
     "title": "系統日誌",

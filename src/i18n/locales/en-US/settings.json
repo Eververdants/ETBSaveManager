@@ -251,7 +251,12 @@
     "sourceCode": "Source Code",
     "releasesDownload": "Downloads",
     "developerBadge": "Developer",
-    "openLinkFailed": "Unable to open link"
+    "openLinkFailed": "Unable to open link",
+    "supportTitle": "Support the Author",
+    "supportDescription": "If this tool has helped you, scan the code to buy the author a coffee.",
+    "rewardQrAlt": "WeChat reward QR code",
+    "enlargeQr": "Click to enlarge the reward QR code",
+    "scanQrHint": "Scan with WeChat to support the author. Thank you!"
   },
   "logs": {
     "title": "System Logs",

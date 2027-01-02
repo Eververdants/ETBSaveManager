@@ -95,6 +95,8 @@ jobs:
         run: pnpm tauri build --target ${{ matrix.arch }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
 
       - name: Upload bundle artifacts
         uses: actions/upload-artifact@v7
@@ -102,6 +104,7 @@ jobs:
           name: bundles-${{ matrix.label }}
           path: |
             src-tauri/target/${{ matrix.arch }}/release/bundle/nsis/*-setup.exe
+            src-tauri/target/${{ matrix.arch }}/release/bundle/nsis/*-setup.exe.sig
           if-no-files-found: error
           # Keep artifacts long enough to publish manually later
           retention-days: 30
@@ -122,6 +125,14 @@ jobs:
             exit 1
           fi
 
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+
       - name: Download artifacts from build run
         uses: actions/download-artifact@v5
         with:
@@ -134,6 +145,12 @@ jobs:
       - name: List downloaded files
         run: ls -lR artifacts
 
+      - name: Generate updater manifest
+        env:
+          TAG_NAME: ${{ inputs.tag_name }}
+          REPOSITORY: ${{ github.repository }}
+        run: node scripts/generate-updater-manifest.mjs artifacts latest.json "$TAG_NAME" "$REPOSITORY"
+
       - name: Create release and upload assets
         uses: softprops/action-gh-release@v2
         with:
@@ -145,5 +162,7 @@ jobs:
           make_latest: true
           files: |
             artifacts/**/*-setup.exe
+            artifacts/**/*-setup.exe.sig
+            latest.json
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -102,6 +102,9 @@ src/
 - **Nexus**: `src-tauri/src/nexus.rs` reads the ETB catalog through GraphQL v2 (2 requests for
   the whole library, 24h disk cache, 60s refresh cooldown, daily-quota safety floor). The API key
   lives in the app data dir, never in the repo. UI: `src/components/mods/NexusLibrary.tsx`.
+- **App updates**: Tauri updater plugin (`tauri-plugin-updater` + `@tauri-apps/plugin-updater`).
+  Endpoint and public key live in `src-tauri/tauri.conf.json`; releases publish a signed
+  `latest.json` built by `scripts/generate-updater-manifest.mjs`. See `docs/updater.md`.
 
 ## Conventions
 

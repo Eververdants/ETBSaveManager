@@ -1,8 +1,8 @@
+import { check as checkUpdater, type DownloadEvent, type Update } from "@tauri-apps/plugin-updater";
 import { getCurrentUpdateSource } from "@/config/updateConfig";
 import { APP_VERSION } from "@/config/version";
 import storage from "./storageService";
-import type { UpdateInfo, UpdateSourceConfig } from "@/types/update";
-import { openUrl } from "@tauri-apps/plugin-opener";
+import type { UpdateDownloadProgress, UpdateInfo } from "@/types/update";
 
 // Version information — sourced from package.json via @/config/version so it
 // can never drift out of sync with the app build.
@@ -14,59 +14,18 @@ export const UpdateStatus = {
   CHECKING: "checking",
   AVAILABLE: "available",
   NOT_AVAILABLE: "not_available",
+  DOWNLOADING: "downloading",
+  INSTALLING: "installing",
   ERROR: "error",
 } as const;
 
 export type UpdateStatusValue = (typeof UpdateStatus)[keyof typeof UpdateStatus];
 
-interface ParsedVersion {
-  major: number;
-  minor: number;
-  patch: number;
-  preRelease: {
-    type: string;
-    typePriority: number;
-    numbers: number[];
-  } | null;
-  isPreRelease: boolean;
-}
-
-interface ReleaseAsset {
-  browser_download_url?: string;
-  download_url?: string;
-  url?: string;
-  name?: string;
-  filename?: string;
-  [key: string]: unknown;
-}
-
-interface ReleaseInfo {
-  tag_name: string;
-  created_at?: string;
-  published_at?: string;
-  body?: string;
-  description?: string;
-  prerelease?: boolean;
-  html_url?: string;
-  url?: string;
-  assets?: ReleaseAsset[];
-  [key: string]: unknown;
-}
-
-interface ProcessedVersion {
-  version: string;
-  published_at: string;
-  body: string;
-  prerelease: boolean;
-  html_url: string;
-  assets: ReleaseAsset[];
-}
-
 /**
- * Typed failure thrown by checkForUpdates. Extends Error (instead of the
- * previous bare `{type, message}` object) so callers can treat it with the
- * normal error contract — instanceof, .stack, logging — while keeping the
- * stable machine-readable `type` the UI maps to localized copy.
+ * Typed failure thrown by checkForUpdates. Extends Error (instead of a bare
+ * `{type, message}` object) so callers can treat it with the normal error
+ * contract — instanceof, .stack, logging — while keeping the stable
+ * machine-readable `type` the UI maps to localized copy.
  */
 export class UpdateCheckError extends Error {
   type: string;
@@ -80,19 +39,60 @@ export class UpdateCheckError extends Error {
   }
 }
 
+function describeError(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  return String(error ?? "");
+}
+
+function classifyCheckError(error: unknown): UpdateCheckError {
+  const message = describeError(error);
+  const lower = message.toLowerCase();
+
+  let type = "Unknown";
+  if (lower.includes("404") || lower.includes("not found") || lower.includes("could not fetch a valid release json")) {
+    type = "Resource Not Found";
+  } else if (
+    lower.includes("network") ||
+    lower.includes("timeout") ||
+    lower.includes("timed out") ||
+    lower.includes("request") ||
+    lower.includes("connect") ||
+    lower.includes("dns") ||
+    lower.includes("resolve")
+  ) {
+    type = "Network Connection";
+  }
+
+  return new UpdateCheckError(type, message, message);
+}
+
 class UpdateService {
   status: UpdateStatusValue;
   updateInfo: UpdateInfo | null;
-  error: UpdateCheckError | string | null;
+  error: UpdateCheckError | null;
+  private pendingUpdate: Update | null;
 
   constructor() {
     this.status = UpdateStatus.IDLE;
     this.updateInfo = null;
     this.error = null;
+    this.pendingUpdate = null;
+  }
+
+  /** Release the Rust-side update resource for a check result we no longer use. */
+  private async discardPendingUpdate(): Promise<void> {
+    const pending = this.pendingUpdate;
+    this.pendingUpdate = null;
+    if (!pending) return;
+    try {
+      await pending.close();
+    } catch {
+      // The resource may already be released by the backend.
+    }
   }
 
   /**
-   * Check for updates - supports GitHub and Gitee
+   * Check for updates through the Tauri updater plugin.
    * @returns Update information
    */
   async checkForUpdates(): Promise<UpdateInfo | { shouldUpdate: false; message: string }> {
@@ -100,324 +100,83 @@ class UpdateService {
       this.status = UpdateStatus.CHECKING;
       this.error = null;
 
-      const sourceConfig: UpdateSourceConfig = getCurrentUpdateSource();
-      const apiUrl = sourceConfig.apiUrl;
-      const releasesUrl = sourceConfig.releasesUrl;
+      console.info("使用 Tauri updater 检查更新...");
 
-      console.info(`使用 ${sourceConfig.name} 检查更新...`);
+      const update = await checkUpdater();
 
-      const response = await fetch(apiUrl);
-      if (!response.ok) {
-        throw new Error(`无法获取版本信息 (HTTP ${response.status})`);
-      }
+      // A previous check may have left a pending update resource behind.
+      await this.discardPendingUpdate();
 
-      const data = await response.json();
-
-      // Only GitHub is supported as an update source today (see updateConfig).
-      // The API returns an array of releases.
-      const releases: ReleaseInfo[] = Array.isArray(data) ? data : [data];
-
-      if (!releases || releases.length === 0) {
-        throw new Error("No versions found");
-      }
-
-      // Extract version info from all releases
-      const parsedReleases: ProcessedVersion[] = releases.map((r) => {
-        // Strip only a leading "v" (a `replace("v", "")` would eat a "v"
-        // anywhere in the tag); payloads without a string tag (e.g. API error
-        // objects) are filtered out below instead of throwing.
-        const rawTag = typeof r?.tag_name === "string" ? r.tag_name : "";
-        const version = rawTag.replace(/^v/i, "");
-        // Determine if this is a pre-release: prefer API's prerelease field, but also check version format
-        const isPreReleaseByApi = r?.prerelease || false;
-        const isPreReleaseByVersion = version.includes("-"); // Version containing '-' indicates a pre-release
-
-        // If version format indicates pre-release, force mark as pre-release
-        const isPreRelease = isPreReleaseByVersion || isPreReleaseByApi;
-
-        return {
-          version,
-          published_at: r?.published_at ?? r?.created_at ?? "",
-          body: r?.body || "No update notes available",
-          prerelease: isPreRelease,
-          html_url: r?.html_url || r?.url || "",
-          assets: r?.assets || [],
-        };
-      });
-      const allVersions = parsedReleases.filter((item) => item.version.length > 0);
-      if (allVersions.length === 0) {
-        const apiMessage =
-          data && typeof data === "object" && typeof (data as { message?: unknown }).message === "string"
-            ? (data as { message: string }).message
-            : "";
-        throw new Error(
-          apiMessage.toLowerCase().includes("rate limit") ? `rate limit: ${apiMessage}` : "No versions found",
-        );
-      }
-
-      // Determine if the current version is a pre-release
-      const currentIsPreRelease = CURRENT_VERSION.includes("-");
-
-      console.info(`当前版本: ${CURRENT_VERSION} (${currentIsPreRelease ? "预发布" : "正式版"})`);
-      console.info(
-        `找到 ${allVersions.length} 个版本:`,
-        allVersions.map((v) => `${v.version}${v.prerelease ? " (预发布)" : ""}`),
-      );
-
-      // Separate stable versions and pre-release versions
-      const stableVersions = allVersions.filter((v) => !v.prerelease);
-      const preReleaseVersions = allVersions.filter((v) => v.prerelease);
-
-      console.info(
-        `正式版本: ${stableVersions.length} 个`,
-        stableVersions.map((v) => v.version),
-      );
-      console.info(
-        `预发布版本: ${preReleaseVersions.length} 个`,
-        preReleaseVersions.map((v) => v.version),
-      );
-
-      // Prefer stable versions; only consider pre-release if no stable version exists or all stable versions are older
-      let latestVersion: ProcessedVersion | null = null;
-
-      // Find latest stable version first
-      if (stableVersions.length > 0) {
-        latestVersion = stableVersions.reduce((latest, current) => {
-          return this.isNewVersion(current.version, latest.version) ? current : latest;
-        });
-
-        console.info(`Latest stable version: ${latestVersion.version}`);
-
-        // If latest stable is newer than current, use it
-        if (this.isNewVersion(latestVersion.version, CURRENT_VERSION)) {
-          console.info(`✓ Found newer stable version: ${latestVersion.version}`);
-        } else {
-          console.info(`✗ Latest stable ${latestVersion.version} is not newer than current ${CURRENT_VERSION}`);
-
-          // Stable not new enough, check pre-release
-          if (preReleaseVersions.length > 0) {
-            const latestPreRelease = preReleaseVersions.reduce((latest, current) => {
-              return this.isNewVersion(current.version, latest.version) ? current : latest;
-            });
-
-            console.info(`Latest pre-release version: ${latestPreRelease.version}`);
-
-            // If pre-release is newer than current, use it
-            if (this.isNewVersion(latestPreRelease.version, CURRENT_VERSION)) {
-              latestVersion = latestPreRelease;
-              console.info(`✓ Using pre-release version: ${latestVersion.version}`);
-            } else {
-              console.info(`✗ No newer version found`);
-            }
-          }
-        }
-      } else if (preReleaseVersions.length > 0) {
-        // No stable versions, use pre-release
-        latestVersion = preReleaseVersions.reduce((latest, current) => {
-          return this.isNewVersion(current.version, latest.version) ? current : latest;
-        });
-        console.info(`Only pre-release versions available, using: ${latestVersion.version}`);
-      }
-
-      if (!latestVersion) {
-        throw new Error("No available version found");
-      }
-
-      console.info(
-        `Final selected version: ${latestVersion.version}${latestVersion.prerelease ? " (Pre-release)" : " (Stable)"}`,
-      );
-      console.info("Assets:", latestVersion.assets);
-
-      if (this.isNewVersion(latestVersion.version, CURRENT_VERSION)) {
-        this.status = UpdateStatus.AVAILABLE;
-        // Get download link
-        let directDownloadUrl: string | null = null;
-
-        // Try to get direct download link
-        if (latestVersion.assets && latestVersion.assets.length > 0) {
-          // This is a Windows-only app: never hand back a macOS disk image.
-          // Prefer zip/exe installers, fall back to the first remaining asset.
-          const zipAsset = latestVersion.assets.find((asset) => {
-            const downloadUrl = asset.browser_download_url || asset.download_url || asset.url;
-            const fileName = (asset.name || asset.filename || "").toLowerCase();
-            return downloadUrl && (fileName.endsWith(".zip") || fileName.endsWith(".exe"));
-          });
-
-          if (zipAsset) {
-            directDownloadUrl = zipAsset.browser_download_url || zipAsset.download_url || zipAsset.url || null;
-          } else {
-            // Use the first available asset
-            const firstAsset = latestVersion.assets[0];
-            directDownloadUrl = firstAsset.browser_download_url || firstAsset.download_url || firstAsset.url || null;
-          }
-        }
-
-        this.updateInfo = {
-          version: latestVersion.version,
-          date: latestVersion.published_at,
-          body: latestVersion.body,
-          downloadUrl: latestVersion.html_url || releasesUrl,
-          directDownloadUrl: directDownloadUrl || latestVersion.html_url || releasesUrl,
-          prerelease: latestVersion.prerelease,
-          shouldUpdate: true,
-          source: sourceConfig.name,
-        };
-        return this.updateInfo;
-      } else {
+      if (!update) {
+        this.updateInfo = null;
         this.status = UpdateStatus.NOT_AVAILABLE;
+        console.info(`当前版本 ${CURRENT_VERSION} 已是最新版本`);
         return { shouldUpdate: false, message: "Already up to date" };
       }
+
+      this.pendingUpdate = update;
+
+      const sourceConfig = getCurrentUpdateSource();
+      this.updateInfo = {
+        version: update.version,
+        date: update.date ?? "",
+        body: update.body ?? "",
+        prerelease: update.version.includes("-"),
+        shouldUpdate: true,
+        source: sourceConfig.name,
+      };
+      this.status = UpdateStatus.AVAILABLE;
+      console.info(`发现新版本: ${update.version}`);
+      return this.updateInfo;
     } catch (error: unknown) {
       console.error("检查更新失败:", error);
       this.status = UpdateStatus.ERROR;
-
-      const err = error instanceof Error ? error : new Error(String(error));
-
-      // Check if this is a rate limit error
-      let errorMessage = err.message;
-      let errorType = "Network error";
-
-      if (err.message?.includes("rate limit") || err.message?.includes("429")) {
-        errorMessage = "Request too frequent, please try again later";
-        errorType = "Rate Limit";
-      } else if (err.message?.includes("network") || err.message?.includes("timeout")) {
-        errorMessage = "Network connection timeout, please check network and retry";
-        errorType = "Network Connection";
-      } else if (err.message?.includes("404")) {
-        errorMessage = "Failed to get update info, please try again later";
-        errorType = "Resource Not Found";
-      } else if (err.message?.includes("403")) {
-        errorMessage = "Access restricted, please try again later";
-        errorType = "Access Restricted";
-      }
-
-      const checkError = new UpdateCheckError(errorType, errorMessage, err.message);
+      const checkError = classifyCheckError(error);
       this.error = checkError;
       throw checkError;
     }
   }
 
   /**
-   * Version comparison supporting pre-release versions
-   * @param newVersion - New version number
-   * @param currentVersion - Current version number
-   * @returns Whether it's a new version
+   * Download the pending update, verify its signature, and hand it to the
+   * installer. On Windows the updater plugin exits the app and the installer
+   * restarts it as the new version, so this call usually never resolves in
+   * the old process.
    */
-  isNewVersion(newVersion: string, currentVersion: string): boolean {
-    const parseVersion = (version: string): ParsedVersion => {
-      // Split main version and pre-release identifier
-      const [mainVersion, ...preReleaseParts] = version.split("-");
-      // Default missing components to 0: an abbreviated tag like "1.2" would
-      // otherwise produce undefined fields, and every comparison against
-      // undefined is false — silently disabling update detection.
-      const [major = 0, minor = 0, patch = 0] = mainVersion.split(".").map((part) => {
-        const num = Number(part);
-        return Number.isFinite(num) && num >= 0 ? num : 0;
-      });
-
-      // Parse pre-release version
-      let preRelease: ParsedVersion["preRelease"] = null;
-      if (preReleaseParts.length > 0) {
-        const preReleaseStr = preReleaseParts.join("-");
-        const match = preReleaseStr.match(/^(Alpha|Beta|RC|alpha|beta|rc)(?:[-.](\d+(?:\.\d+)*))?$/i);
-        if (match) {
-          const [, type, numStr] = match;
-          const numParts = numStr ? numStr.split(".").map(Number) : [0];
-
-          // Pre-release type priority: Alpha < Beta < RC < Stable
-          const typePriority: Record<string, number> = {
-            alpha: 0,
-            beta: 1,
-            rc: 2,
-          };
-
-          const typeKey = type.toLowerCase();
-          preRelease = {
-            type: typeKey,
-            typePriority: typePriority[typeKey] ?? 3,
-            numbers: numParts,
-          };
-        } else {
-          // Unrecognized pre-release identifier, treat as low priority
-          preRelease = { type: "unknown", typePriority: -1, numbers: [0] };
-        }
-      }
-
-      return {
-        major,
-        minor,
-        patch,
-        preRelease,
-        isPreRelease: preRelease !== null,
-      };
-    };
-
-    const newVer = parseVersion(newVersion);
-    const currentVer = parseVersion(currentVersion);
-
-    // Compare major version
-    if (newVer.major !== currentVer.major) {
-      return newVer.major > currentVer.major;
-    }
-    if (newVer.minor !== currentVer.minor) {
-      return newVer.minor > currentVer.minor;
-    }
-    if (newVer.patch !== currentVer.patch) {
-      return newVer.patch > currentVer.patch;
-    }
-
-    // Same major version, compare pre-release versions
-    if (newVer.isPreRelease && currentVer.isPreRelease) {
-      // Both are pre-release versions
-      if (newVer.preRelease!.typePriority !== currentVer.preRelease!.typePriority) {
-        return newVer.preRelease!.typePriority > currentVer.preRelease!.typePriority;
-      }
-
-      // Same pre-release type, compare version numbers
-      const newNums = newVer.preRelease!.numbers;
-      const currentNums = currentVer.preRelease!.numbers;
-      const maxLen = Math.max(newNums.length, currentNums.length);
-
-      for (let i = 0; i < maxLen; i++) {
-        const newNum = newNums[i] || 0;
-        const currentNum = currentNums[i] || 0;
-
-        if (newNum !== currentNum) {
-          return newNum > currentNum;
-        }
-      }
-
-      return false; // Exactly the same
-    } else if (!newVer.isPreRelease && currentVer.isPreRelease) {
-      // New version is stable, current version is pre-release
-      return true;
-    } else if (newVer.isPreRelease && !currentVer.isPreRelease) {
-      // New version is pre-release, current version is stable
-      return false;
-    }
-
-    return false; // Exactly the same
-  }
-
-  /**
-   * Open download URL in system browser via Tauri opener plugin
-   */
-  async downloadAndInstall(): Promise<void> {
-    if (!this.updateInfo) {
+  async downloadAndInstall(onProgress?: (progress: UpdateDownloadProgress) => void): Promise<void> {
+    if (!this.pendingUpdate) {
       throw new Error("没有可用的更新");
     }
 
+    this.status = UpdateStatus.DOWNLOADING;
+    this.error = null;
+
+    let downloadedBytes = 0;
+    let contentLength: number | null = null;
+
     try {
-      const url = this.updateInfo.directDownloadUrl;
-
-      // Use Tauri opener plugin to open URL in default browser
-      await openUrl(url);
-
-      console.info("已打开下载链接:", url);
+      await this.pendingUpdate.downloadAndInstall((event: DownloadEvent) => {
+        switch (event.event) {
+          case "Started":
+            downloadedBytes = 0;
+            contentLength = event.data.contentLength ?? null;
+            onProgress?.({ stage: "downloading", downloadedBytes, contentLength });
+            break;
+          case "Progress":
+            downloadedBytes += event.data.chunkLength;
+            onProgress?.({ stage: "downloading", downloadedBytes, contentLength });
+            break;
+          case "Finished":
+            onProgress?.({ stage: "installing", downloadedBytes, contentLength });
+            break;
+        }
+      });
+      this.status = UpdateStatus.INSTALLING;
     } catch (error: unknown) {
-      console.error("打开下载链接失败:", error);
-      this.status = UpdateStatus.ERROR;
-      this.error = error instanceof Error ? error.message : String(error);
+      // Keep the pending update so the user can retry the download.
+      this.status = UpdateStatus.AVAILABLE;
+      const message = describeError(error);
+      this.error = new UpdateCheckError("Download Failed", message, message);
       throw error;
     }
   }
@@ -442,6 +201,7 @@ class UpdateService {
    * Reset state
    */
   reset(): void {
+    void this.discardPendingUpdate();
     this.status = UpdateStatus.IDLE;
     this.updateInfo = null;
     this.error = null;
@@ -482,7 +242,7 @@ class UpdateService {
    * Get current update source information
    * @returns Current update source configuration
    */
-  getCurrentUpdateSource(): UpdateSourceConfig {
+  getCurrentUpdateSource() {
     return getCurrentUpdateSource();
   }
 }

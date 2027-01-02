@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import type { LucideIcon } from "lucide-react";
-import { ArrowUpRight, Check, Copy, Download, LoaderCircle, MessageSquare } from "lucide-react";
+import { ArrowUpRight, Check, Copy, Download, LoaderCircle, Maximize2, MessageSquare } from "lucide-react";
 import { useI18n } from "@/i18n/loader";
 import { releaseNotesData } from "@/i18n";
 import { APP_VERSION } from "@/config/version";
 import { useAppStore } from "@/stores/appStore";
 import notify from "@/services/notificationService";
+import BaseModal from "@/components/ui/BaseModal";
 import Icon from "@/components/ui/Icon";
 import { useAppUpdate } from "@/hooks/useAppUpdate";
 import { parseReleaseNotes } from "@/i18n/releaseNotes";
@@ -36,6 +37,7 @@ export default function About() {
   const clickTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [copied, setCopied] = useState(false);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [qrOpen, setQrOpen] = useState(false);
 
   const update = useAppUpdate(false);
   const notes = useMemo(() => parseReleaseNotes(releaseNotesData[locale] ?? releaseNotesData["en-US"]), [locale]);
@@ -354,8 +356,47 @@ export default function About() {
               </button>
             ))}
           </section>
+
+          <section className="rounded-surface bg-surface p-5 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
+            <h2 className="text-xs leading-4 font-semibold text-fg-tertiary">{t("about.supportTitle")}</h2>
+            <p className="mt-2 text-[13px] leading-5 text-fg-secondary">{t("about.supportDescription")}</p>
+            <button
+              type="button"
+              onClick={() => setQrOpen(true)}
+              aria-label={t("about.enlargeQr")}
+              title={t("about.enlargeQr")}
+              className="group mt-4 flex w-full flex-col items-center gap-3"
+            >
+              <span className="block w-full max-w-56 overflow-hidden rounded-group bg-white shadow-[0_2px_12px_rgba(0,0,0,0.06)] transition-shadow duration-150 group-hover:shadow-[0_8px_24px_rgba(0,0,0,0.16)]">
+                <img
+                  src="/reward-qr.png"
+                  alt={t("about.rewardQrAlt")}
+                  className="block aspect-square w-full object-cover"
+                  draggable={false}
+                />
+              </span>
+              <span className="flex items-center gap-1.5 text-xs leading-4 text-fg-tertiary transition-colors duration-150 group-hover:text-fg-secondary">
+                <Icon icon={Maximize2} className="h-3.5 w-3.5" />
+                {t("about.enlargeQr")}
+              </span>
+            </button>
+          </section>
         </div>
       </div>
+
+      <BaseModal visible={qrOpen} onClose={() => setQrOpen(false)} title={t("about.supportTitle")} maxWidth="480px">
+        <div className="flex flex-col items-center gap-4 pb-2">
+          <div className="w-full overflow-hidden rounded-group bg-white shadow-[0_4px_20px_rgba(0,0,0,0.1)]">
+            <img
+              src="/reward-qr.png"
+              alt={t("about.rewardQrAlt")}
+              className="block aspect-square w-full object-cover"
+              draggable={false}
+            />
+          </div>
+          <p className="text-center text-xs leading-4 text-fg-tertiary">{t("about.scanQrHint")}</p>
+        </div>
+      </BaseModal>
 
       <p className="mt-6 text-center text-xs leading-4 text-fg-tertiary">{t("archive.disclaimer")}</p>
     </div>

@@ -30,6 +30,7 @@
     "targets": [
       "nsis"
     ],
+    "createUpdaterArtifacts": true,
     "windows": {
       "webviewInstallMode": {
         "silent": true,
@@ -51,5 +52,16 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ]
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDNEMjdFNDQ0QUFBMEEyM0MKUldROG9xQ3FST1FuUFNRamo3bFM4SUdFbmkvVHFFeklCRURENlBjdWY1VkZIVisvdWd4d0NKRkgK",
+      "endpoints": [
+        "https://github.com/Eververdants/ETBSaveManager/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
   }
 }

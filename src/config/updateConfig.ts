@@ -4,7 +4,7 @@
  * and public key are configured in src-tauri/tauri.conf.json.
  */
 
-import type { UpdateSourceConfig } from "@/types/update";
+import type { UpdateSourceConfig } from "@/types";
 
 export const UPDATE_SOURCE: UpdateSourceConfig = {
   name: "GitHub",

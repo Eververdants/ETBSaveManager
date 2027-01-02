@@ -3,7 +3,7 @@
  */
 import { create } from "zustand";
 import { CircleCheck, CircleX, Info, TriangleAlert } from "lucide-react";
-import type { PopupOptions } from "@/types/ui";
+import type { PopupOptions } from "@/types";
 
 interface PopupState {
   current: (PopupOptions & { id: number }) | null;

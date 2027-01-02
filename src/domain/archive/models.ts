@@ -60,29 +60,14 @@ export interface TrashedArchive {
 export type RestoreTrashOutcome =
   { status: "success" } | { status: "conflict"; archiveName: string } | { status: "error"; message: string };
 
-/**
- * Raw archive config as parsed from user input (before enrichment).
- * Differs from the app-level ArchiveConfig in @/types/archive:
- * here parsedInfo is a simple key/value map and difficulty is a raw string.
- */
-export interface ParsedArchiveConfig {
-  id: string;
-  name: string;
-  parsedInfo: {
-    level?: string;
-    difficulty?: string;
-    mode?: string;
-  };
-  level: string | null;
-  difficulty: string | null;
-  actualDifficulty: string | null;
-  inventoryTemplate: unknown[] | null;
-  finalLevel: string | null;
-  finalDifficulty: string | null;
-  finalActualDifficulty: string | null;
-  finalInventory: unknown[];
-  hasIndividualSettings: boolean;
-  validationErrors: string[];
+/** Typed failure reason a caller can branch on (backend overwrite guard). */
+export type ArchiveErrorType = "duplicate_name";
+
+export interface ArchiveServiceResult<T> {
+  success: boolean;
+  data?: T;
+  error?: string;
+  errorType?: ArchiveErrorType;
 }
 
 export interface CreateArchivePlayer {

@@ -2,7 +2,7 @@ import { check as checkUpdater, type DownloadEvent, type Update } from "@tauri-a
 import { getCurrentUpdateSource } from "@/config/updateConfig";
 import { APP_VERSION } from "@/config/version";
 import storage from "./storageService";
-import type { UpdateDownloadProgress, UpdateInfo } from "@/types/update";
+import type { UpdateDownloadProgress, UpdateInfo } from "@/types";
 
 // Version information — sourced from package.json via @/config/version so it
 // can never drift out of sync with the app build.

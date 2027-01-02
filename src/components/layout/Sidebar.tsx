@@ -9,7 +9,7 @@ import { useI18n } from "@/i18n/loader";
 import { cn } from "@/lib/utils";
 import SidebarGlyph from "./SidebarGlyph";
 import { CHROME_MATERIAL, CHROME_TRANSITION, SIDEBAR_LAYOUT, TITLEBAR_HEIGHT } from "./chromeLayout";
-import type { MenuConfig } from "@/types/ui";
+import type { MenuConfig } from "@/types";
 
 export { SIDEBAR_LAYOUT } from "./chromeLayout";
 

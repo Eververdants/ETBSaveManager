@@ -13,7 +13,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { Icon } from "@/components/ui/Icon";
-import type { SidebarGlyphName } from "@/types/ui";
+import type { SidebarGlyphName } from "@/types";
 
 /**
  * Sidebar glyphs, backed by the shared Lucide icon set.

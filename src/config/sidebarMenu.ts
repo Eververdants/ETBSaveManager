@@ -1,4 +1,4 @@
-import type { MenuConfig } from "@/types/ui";
+import type { MenuConfig } from "@/types";
 
 /**
  * Sidebar menu configuration.

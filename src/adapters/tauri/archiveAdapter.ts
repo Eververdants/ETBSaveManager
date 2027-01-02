@@ -9,10 +9,10 @@ import type {
   ArchiveMetadata,
   ArchiveDetail,
   ArchiveNameAvailability,
+  ArchiveServiceResult,
   CreateArchiveOptions,
   TrashedArchive,
 } from "@/domain/archive/models";
-import type { ArchiveServiceResult } from "@/domain/archive/service";
 import { detectDuplicateNameError } from "@/domain/archive/nameConflict";
 
 /**

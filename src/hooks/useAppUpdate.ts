@@ -2,7 +2,7 @@ import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { useI18n } from "@/i18n/loader";
 import notify from "@/services/notificationService";
 import { updateService, UpdateStatus } from "@/services/updateService";
-import type { UpdateDownloadProgress } from "@/types/update";
+import type { UpdateDownloadProgress } from "@/types";
 
 export type AppUpdatePhase = "idle" | "checking" | "latest" | "available" | "downloading" | "installing" | "error";
 

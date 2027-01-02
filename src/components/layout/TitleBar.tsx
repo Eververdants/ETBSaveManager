@@ -5,7 +5,7 @@ import { useI18n } from "@/i18n/loader";
 import { useAppStore } from "@/stores/appStore";
 import { cn } from "@/lib/utils";
 import SidebarGlyph from "./SidebarGlyph";
-import TitleBarSearch from "@/components/feature/TitleBarSearch";
+import TitleBarSearch from "./TitleBarSearch";
 import TrashTitleBarMeta from "@/components/trash/TrashTitleBarMeta";
 import { CHROME_MATERIAL, CHROME_TRANSITION, SIDEBAR_LAYOUT, TITLEBAR_HEIGHT } from "./chromeLayout";
 

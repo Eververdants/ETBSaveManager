@@ -11,7 +11,7 @@ import MainsaveWarningBanner from "@/components/archive/MainsaveWarningBanner";
 import FloatingActionButton, {
   type ArchiveGridDensity,
   type ArchiveSortMode,
-} from "@/components/feature/FloatingActionButton";
+} from "@/components/layout/FloatingActionButton";
 import SidebarGlyph from "@/components/layout/SidebarGlyph";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { Plus } from "lucide-react";
@@ -424,17 +424,7 @@ export default function Home() {
     } else {
       toast.showError(t("archive.actions.batchDeleteComplete", { success, failed }), { actions: undoAction });
     }
-  }, [
-    archives,
-    selected,
-    isBatchDeleting,
-    setPathsLeaving,
-    removeLocal,
-    restoreLocal,
-    toast,
-    t,
-    exitMultiSelect,
-  ]);
+  }, [archives, selected, isBatchDeleting, setPathsLeaving, removeLocal, restoreLocal, toast, t, exitMultiSelect]);
 
   const handleBatchVisibility = useCallback(async () => {
     if (selected.size === 0 || isBatchVisibility) return;

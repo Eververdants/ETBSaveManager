@@ -8,10 +8,10 @@ import scheduler from "@/services/resourceScheduler";
 import TitleBar from "@/components/layout/TitleBar";
 import Sidebar from "@/components/layout/Sidebar";
 import { CONTENT_WELL, SIDEBAR_LAYOUT, TITLEBAR_HEIGHT } from "@/components/layout/chromeLayout";
-import PerformanceMonitor from "@/components/system/PerformanceMonitor";
+import PerformanceMonitor from "@/components/settings/PerformanceMonitor";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import NotificationPopup from "@/components/ui/NotificationPopup";
-import PromptPopup from "@/components/modal/PromptPopup";
+import PromptPopup from "@/components/ui/PromptPopup";
 import { disposeDownloadEvents, initDownloadEvents } from "@/stores/downloadStore";
 import Home from "@/views/Home";
 

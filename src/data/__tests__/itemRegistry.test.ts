@@ -3,9 +3,13 @@ import { AVAILABLE_ITEMS, ITEM_ENGLISH_NAMES } from "@/utils/itemRegistry";
 import { ITEM_ID_BY_NAME } from "@/utils/itemIdMap";
 import { getItemImageFile } from "@/utils/itemImage";
 import { getPinyinTexts } from "@/utils/pinyinMap";
-import zhCN from "@/i18n/locales/zh-CN/inventory.json";
-import zhTW from "@/i18n/locales/zh-TW/inventory.json";
-import enUS from "@/i18n/locales/en-US/inventory.json";
+import zhCNPack from "@/i18n/locales/zh-CN/edit.json";
+import zhTWPack from "@/i18n/locales/zh-TW/edit.json";
+import enUSPack from "@/i18n/locales/en-US/edit.json";
+
+const zhCN = zhCNPack.inventory;
+const zhTW = zhTWPack.inventory;
+const enUS = enUSPack.inventory;
 
 const itemIcons = import.meta.glob("../../../public/icons/ETB_UI/*.png", { eager: true });
 const rustSources = import.meta.glob("../../../src-tauri/src/*.rs", {

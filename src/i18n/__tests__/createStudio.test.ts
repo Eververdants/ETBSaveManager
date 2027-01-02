@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
-import zhCN from "@/i18n/locales/zh-CN/createStudio.json";
-import zhTW from "@/i18n/locales/zh-TW/createStudio.json";
-import enUS from "@/i18n/locales/en-US/createStudio.json";
+import zhCNPack from "@/i18n/locales/zh-CN/create.json";
+import zhTWPack from "@/i18n/locales/zh-TW/create.json";
+import enUSPack from "@/i18n/locales/en-US/create.json";
+
+const zhCN = zhCNPack.createStudio;
+const zhTW = zhTWPack.createStudio;
+const enUS = enUSPack.createStudio;
 
 function flattenKeys(value: unknown, prefix = ""): string[] {
   if (!value || typeof value !== "object") return [prefix];

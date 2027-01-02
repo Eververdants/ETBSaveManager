@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import NotificationPopup from "@/components/ui/NotificationPopup";
 import { useNotificationStore } from "@/services/notificationService";
 import { useI18nStore } from "@/i18n/loader";
-import common from "@/i18n/locales/zh-CN/common.json";
+import commonPack from "@/i18n/locales/zh-CN/common.json";
 
 (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -59,7 +59,7 @@ function pointer(target: Element, type: string, init: Record<string, unknown> = 
 
 beforeEach(() => {
   vi.useFakeTimers();
-  useI18nStore.setState({ locale: "zh-CN", messages: { "zh-CN": { common } } });
+  useI18nStore.setState({ locale: "zh-CN", messages: { "zh-CN": commonPack } });
   useNotificationStore.setState({ items: [] });
   container = document.createElement("div");
   document.body.appendChild(container);

@@ -1,0 +1,222 @@
+{
+  "createMode": {
+    "title": "New Archive",
+    "subtitle": "Choose the archive creation method that suits your needs",
+    "singleArchive": "Single Archive",
+    "multiArchive": "Multiple Archives",
+    "confirm": "Confirm",
+    "classic": {
+      "title": "Classic Mode",
+      "desc": "Step-by-step configuration for a single archive with full customization options"
+    },
+    "quick": {
+      "title": "Quick Mode",
+      "desc": "Quickly create multiple archives with simplified configuration"
+    }
+  },
+  "createStudio": {
+    "title": "New Archive",
+    "mode": {
+      "single": "Single",
+      "batch": "Batch"
+    },
+    "route": {
+      "all": "All"
+    },
+    "searchLevel": "Search levels…",
+    "selectAll": "Select all",
+    "clearSelection": "Clear",
+    "selectedCount": "{count} selected",
+    "emptyLevels": "No matching levels",
+    "preview": {
+      "unnamed": "Untitled Archive",
+      "emptyLevel": "Pick a level",
+      "archives": "{count} archives"
+    },
+    "name": {
+      "label": "Name",
+      "placeholder": "Archive name",
+      "reset": "Reset to default name",
+      "invalidUnderscore": "Underscores are not allowed",
+      "invalidChars": "Letters, numbers, spaces, hyphens and parentheses only",
+      "tooLong": "Too long (max {max} characters)",
+      "unavailable": "Name already exists",
+      "useSuggestion": "Use “{suggestion}”"
+    },
+    "difficulty": "Difficulty",
+    "nightmareHint": "Nightmare requires the NSU mod to take effect in-game.",
+    "players": {
+      "label": "Players & Loadout",
+      "empty": "Optional",
+      "count": "{count}",
+      "title": "Players & Loadout",
+      "steamPlaceholder": "Steam ID / Offline ID",
+      "add": "Add player",
+      "remove": "Remove player",
+      "offlineTag": "Offline",
+      "errorRequired": "Enter a Steam ID",
+      "errorFormat": "17 digits, or offline xxxxx-xxxxxxxxxxxxxxx",
+      "errorDuplicate": "Player already added",
+      "sanity": "Sanity",
+      "emptyPlayers": "Add a player to edit their loadout",
+      "clearSlot": "Clear slot",
+      "clearAll": "Clear all",
+      "catalog": "Items",
+      "columnTitle": "Players"
+    },
+    "loadout": {
+      "title": "Inventory"
+    },
+    "batch": {
+      "copies": "Copies per level",
+      "decrease": "Fewer copies",
+      "increase": "More copies",
+      "prefix": "Name prefix",
+      "prefixPlaceholder": "Named after each level"
+    },
+    "action": {
+      "create": "Create Archive",
+      "createBatch": "Create {count} Archives",
+      "creating": "Creating…",
+      "cancel": "Cancel",
+      "reset": "Reset"
+    },
+    "done": {
+      "title": "Archive Created",
+      "batchTitle": "Batch Complete",
+      "successCount": "{count} created",
+      "failedCount": "{count} failed",
+      "edit": "Edit Archive",
+      "viewHome": "View Archives",
+      "another": "Create Another",
+      "dismiss": "Done"
+    }
+  },
+  "createArchive": {
+    "title": "Create New Archive",
+    "steps": {
+      "selectLevel": "Select Level",
+      "configureArchive": "Configure Archive",
+      "editInventory": "Edit Inventory"
+    },
+    "step": "Step",
+    "next": "Next",
+    "previous": "Previous",
+    "createArchive": "Create Archive",
+    "finish": "Finish",
+    "backToQuickMode": "Back to Quick Mode",
+    "selectLevelTitle": "Select Game Level",
+    "archiveName": "Archive Name",
+    "archiveNamePlaceholder": "Enter archive name",
+    "archiveNameError": "Archive name cannot contain underscores",
+    "gameMode": "Game Mode",
+    "gameModes": {
+      "singleplayer": "Single Player",
+      "multiplayer": "Multiplayer",
+      "cooperative": "Cooperative"
+    },
+    "singleplayerNotice": "In single player mode, only normal difficulty is available",
+    "difficulty": "Difficulty",
+    "difficultyMergeHint": "To play Nightmare difficulty, install the Nightmare Save Unlocker (NSU) mod from the Mods page first, otherwise the game will not recognize the selected difficulty.",
+    "actualDifficulty": "Actual Difficulty",
+    "difficultyLevels": {
+      "easy": "Easy",
+      "normal": "Normal",
+      "hard": "Hard",
+      "nightmare": "Nightmare"
+    },
+    "playerManagement": "Player Management",
+    "steamIdInfo": "This step is optional. You can create an archive without adding Steam IDs.",
+    "steamIdPlaceholder": "Enter Steam ID",
+    "steamIdInvalid": "Steam ID can only contain numbers or use offline format(xxxxx-xxxxxxxxxxxxxxx)!",
+    "steamIdDuplicate": "Steam ID {steamId} already exists, please do not add it repeatedly!",
+    "steamIdRequired": "Please enter a valid Steam ID",
+    "steamIdValidationError": "Steam ID validation failed: {error}",
+    "steamIdLengthError": "Steam ID must be 17 digits",
+    "steamApiKeyInvalid": "Steam API key is invalid or expired. Please update your Steam API key in settings.",
+    "playerMissingEosKey": "Steam ID {steamId} has no save with an EOS account id, so the game won't recognize this player and assigned data won't apply in-game. Add a player who has played before.",
+    "steamApiRateLimit": "Steam API rate limit exceeded. Please try again later.",
+    "steamApiKeyNotConfigured": "Steam API key not configured. Please add your Steam API key in settings.",
+    "offlinePlayer": "Offline Player",
+    "add": "Add",
+    "editInventoryFor": "Edit Inventory - {playerName}",
+    "editInventory": "Edit Inventory",
+    "selectPlayerMessage": "Please select a Steam ID player to edit inventory",
+    "mainHand": "Main Hand",
+    "offHand1": "Off-hand 1",
+    "offHand2": "Off-hand 2",
+    "slot": "Slot {number}",
+    "archiveCreated": "Archive Created Successfully!",
+    "archiveCreatedMessage": "Your new archive has been created and is ready to use.",
+    "nameTakenTitle": "Archive name already taken",
+    "nameTakenConflict": "An archive named \"{name}\" already exists",
+    "nameTakenSuggestion": "You could use \"{suggestion}\" instead — click the button below to apply it.",
+    "useSuggestedAndCreate": "Create as \"{suggestion}\"",
+    "archiveCreatedError": "Archive creation failed, please try again.",
+    "canProceed": "Ready to proceed",
+    "cannotProceed": "Please complete required fields",
+    "noPlayersHint": "Please add a player Steam ID to manage inventory",
+    "loadingUsername": "Loading username...",
+    "playerAddedSuccess": "Player added successfully",
+    "creating": "Creating...",
+    "batchCreate": "Batch Create",
+    "selectLevelRequired": "Please select a level",
+    "loadTemplateFailed": "Failed to load archive template",
+    "enterArchiveName": "Please enter archive name",
+    "createFailed": "Failed to create archive: {error}",
+    "endings": {
+      "main": "Wrong Door",
+      "branch1": "Empty City",
+      "branch2": "The Suburbs",
+      "branch3": "The Pink House"
+    },
+    "editArchive": "Edit Archive",
+    "createAnother": "Create Another",
+    "goHome": "Return Home",
+    "draftFoundTitle": "Draft Found",
+    "draftFoundMessage": "An incomplete archive creation was found (step {step}). Would you like to restore it?",
+    "restoreDraft": "Restore Draft",
+    "discardDraft": "Start Over",
+    "levelSearchPlaceholder": "Search level name",
+    "levelSearchEmpty": "No matching levels found",
+    "levelSearch": {
+      "placeholder": "Search levels…",
+      "noResults": "No matching levels"
+    }
+  },
+  "quickCreate": {
+    "title": "Quick Create",
+    "endingSelector": {
+      "label": "Select Ending Route"
+    },
+    "levelGrid": {
+      "selectAll": "Select All",
+      "clearAll": "Clear",
+      "selected": "{count}/{total} selected",
+      "noSelection": "Select at least 1 level"
+    },
+    "options": {
+      "difficulty": "Difficulty",
+      "copies": "Copies per level"
+    },
+    "preview": {
+      "title": "Creating {count} archives",
+      "empty": "Select levels to create"
+    },
+    "create": "Create {count} Archives",
+    "creating": "Creating...",
+    "result": {
+      "success": "Successfully created {count} archives",
+      "partialSuccess": "{success} created, {failed} failed",
+      "failed": "Creation failed",
+      "error": "An error occurred",
+      "successTitle": "Complete",
+      "partialTitle": "Partially Complete",
+      "successCount": "Succeeded",
+      "failedCount": "Failed",
+      "errorDetails": "Error Details",
+      "continueEditing": "Continue Editing",
+      "viewArchives": "View Archives"
+    }
+  }
+}

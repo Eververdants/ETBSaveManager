@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { ENDING_LEVELS } from "@/data/endingsData";
 import { MAIN_STORYLINE_LEVELS } from "@/utils/archiveCreationUtils";
-import zhCN from "@/i18n/locales/zh-CN/LevelName_Display.json";
-import zhTW from "@/i18n/locales/zh-TW/LevelName_Display.json";
-import enUS from "@/i18n/locales/en-US/LevelName_Display.json";
+import zhCNPack from "@/i18n/locales/zh-CN/archive.json";
+import zhTWPack from "@/i18n/locales/zh-TW/archive.json";
+import enUSPack from "@/i18n/locales/en-US/archive.json";
+
+const zhCN = zhCNPack.LevelName_Display;
+const zhTW = zhTWPack.LevelName_Display;
+const enUS = enUSPack.LevelName_Display;
 
 const levelImages = import.meta.glob("../../../public/images/ETB/*.webp", { eager: true });
 const rustSources = import.meta.glob("../../../src-tauri/src/*.rs", {

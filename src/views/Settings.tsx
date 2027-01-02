@@ -13,7 +13,7 @@ import SegmentedControl from "@/components/ui/SegmentedControl";
 import ConfirmModal from "@/components/ui/ConfirmModal";
 import ThemeStudio from "@/components/settings/ThemeStudio";
 import { useAppUpdate } from "@/hooks/useAppUpdate";
-import { cn } from "@/lib/utils";
+import { cn } from "@/utils/ui/format";
 
 const secondaryButtonClass =
   "inline-flex h-9 items-center justify-center gap-1 rounded-control bg-fg/[0.07] px-3 text-xs font-medium text-fg transition-colors duration-150 hover:bg-fg/[0.12] disabled:opacity-40";

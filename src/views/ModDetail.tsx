@@ -21,11 +21,11 @@ import { startNexusDownload, useDownloadStore } from "@/stores/downloadStore";
 import DownloadSheet from "@/components/mods/DownloadSheet";
 import ModInstallSheet, { type InstallTarget } from "@/components/mods/ModInstallSheet";
 import { useNexusStore } from "@/stores/nexusStore";
-import { formatNexusRelativeTime, primaryNexusTag } from "@/utils/nexusCatalog";
-import { formatNexusFileSize, mainNexusFile, nexusFilesUrl, sortNexusFiles } from "@/utils/nexusDetail";
-import { renderNexusBbcode } from "@/utils/nexusBbcode";
-import { nexusTagLabel } from "@/utils/nexusTags";
-import { cn } from "@/lib/utils";
+import { formatNexusRelativeTime, primaryNexusTag } from "@/utils/nexus/catalog";
+import { formatNexusFileSize, mainNexusFile, nexusFilesUrl, sortNexusFiles } from "@/utils/nexus/detail";
+import { renderNexusBbcode } from "@/utils/nexus/bbcode";
+import { nexusTagLabel } from "@/utils/nexus/tags";
+import { cn } from "@/utils/ui/format";
 import Icon from "@/components/ui/Icon";
 import { CoverPlaceholder } from "@/components/mods/ModCard";
 

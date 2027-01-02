@@ -12,8 +12,8 @@ import {
   type PlayerDraft,
   type PlayerDraftError,
 } from "@/domain/archive/creation";
-import { cn } from "@/lib/utils";
-import { advanceSpring, createSpring, isSpringSettled, setSpringTarget, type SpringValue } from "@/utils/springMotion";
+import { cn } from "@/utils/ui/format";
+import { advanceSpring, createSpring, isSpringSettled, setSpringTarget, type SpringValue } from "@/utils/ui/spring";
 import { ItemLibraryTile } from "./ItemLibraryTile";
 
 export interface LoadoutBoardProps {

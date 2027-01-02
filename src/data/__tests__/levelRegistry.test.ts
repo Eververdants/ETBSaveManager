@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ENDING_LEVELS } from "@/data/endingsData";
-import { MAIN_STORYLINE_LEVELS } from "@/utils/archiveCreationUtils";
+import { MAIN_STORYLINE_LEVELS } from "@/utils/archive/creation";
 import zhCNPack from "@/i18n/locales/zh-CN/archive.json";
 import zhTWPack from "@/i18n/locales/zh-TW/archive.json";
 import enUSPack from "@/i18n/locales/en-US/archive.json";

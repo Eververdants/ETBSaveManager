@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 import type { RefObject } from "react";
 import { CHROME_DURATION_MS } from "@/components/layout/chromeLayout";
-import { computeGridFlow, naturalGridWidth, type GridFlowOptions } from "@/utils/gridFlowLayout";
+import { computeGridFlow, naturalGridWidth, type GridFlowOptions } from "@/utils/ui/gridFlowLayout";
 import {
   MOTION_SPRING,
   createTween,
@@ -9,9 +9,9 @@ import {
   easeInOutCubic,
   retargetTween,
   sampleTweensFrame,
-} from "@/utils/motion";
-import { advanceSpring, createSpring, isSpringSettled, type SpringValue } from "@/utils/springMotion";
-import { cardExitDurationMs, cardExitVisual } from "@/utils/deleteMotion";
+} from "@/utils/ui/motion";
+import { advanceSpring, createSpring, isSpringSettled, type SpringValue } from "@/utils/ui/spring";
+import { cardExitDurationMs, cardExitVisual } from "@/utils/ui/motion";
 
 export interface GridFlowOptionsInput {
   /** Narrowest column the design allows; it decides how many cards fit per row. */

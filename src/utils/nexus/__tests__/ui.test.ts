@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveGuideActiveIndex, resolveGuideTones } from "@/utils/downloadGuide";
+import { extractModErrorMessage, resolveGuideActiveIndex, resolveGuideTones } from "@/utils/nexus/ui";
 
 describe("download guide state", () => {
   it("walks through login, manual click and auto-save without skipping gates", () => {
@@ -54,5 +54,13 @@ describe("download guide state", () => {
     });
     expect(failed[2]).toBe("error");
     expect(resolveGuideActiveIndex(failed)).toBe(2);
+  });
+});
+
+describe("mods UI helpers", () => {
+  it("reads Tauri serialized AppError messages instead of stringifying the object", () => {
+    expect(extractModErrorMessage({ type: "validation", message: "ue4ss-not-installed" })).toBe("ue4ss-not-installed");
+    expect(extractModErrorMessage("plain")).toBe("plain");
+    expect(extractModErrorMessage(new Error("boom"))).toBe("boom");
   });
 });

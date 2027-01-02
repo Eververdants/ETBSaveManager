@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
-import { MOTION_SPRING } from "@/utils/motion";
+import { MOTION_SPRING } from "@/utils/ui/motion";
 import {
   advanceSpring,
   createSpring,
@@ -8,8 +8,8 @@ import {
   setSpringTarget,
   snapSpring,
   type SpringValue,
-} from "@/utils/springMotion";
-import { cn } from "@/lib/utils";
+} from "@/utils/ui/spring";
+import { cn } from "@/utils/ui/format";
 import Icon from "@/components/ui/Icon";
 
 export interface SpringSegmentedOption<T extends string | number> {

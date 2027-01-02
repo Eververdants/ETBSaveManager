@@ -2,9 +2,9 @@ import { useState } from "react";
 import { Check, Search, X } from "lucide-react";
 import { useI18n } from "@/i18n/loader";
 import { ENDING_LEVELS, ENDINGS_CONFIG } from "@/data/endingsData";
-import { getLevelImage } from "@/utils/levelUtils";
-import { resolveInitialEndingId } from "@/utils/editArchiveState";
-import { cn } from "@/lib/utils";
+import { getLevelImage } from "@/utils/archive/level";
+import { resolveInitialEndingId } from "@/utils/archive/editState";
+import { cn } from "@/utils/ui/format";
 import Icon from "@/components/ui/Icon";
 import SpringSegmentedControl from "@/components/ui/SpringSegmentedControl";
 

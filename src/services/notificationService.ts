@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import type { NotificationOptions } from "@/types";
-import { MAX_ACTIVE_TOASTS } from "@/utils/toastLayout";
+import { MAX_ACTIVE_TOASTS } from "@/utils/ui/toastLayout";
 
 export type ToastTone = "success" | "error" | "warning" | "info";
 

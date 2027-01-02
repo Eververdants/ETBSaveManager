@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, type ReactNode } from "react";
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from "react";
-import { MOTION_SPRING } from "@/utils/motion";
+import { MOTION_SPRING } from "@/utils/ui/motion";
 import {
   advanceSpring,
   createSpring,
@@ -8,8 +8,8 @@ import {
   setSpringTarget,
   snapSpring,
   type SpringValue,
-} from "@/utils/springMotion";
-import { cn } from "@/lib/utils";
+} from "@/utils/ui/spring";
+import { cn } from "@/utils/ui/format";
 
 interface SpringPressButtonProps {
   children: ReactNode;

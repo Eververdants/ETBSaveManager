@@ -9,8 +9,8 @@ import { useAppStore } from "@/stores/appStore";
 import notify from "@/services/notificationService";
 import Icon from "@/components/ui/Icon";
 import { useAppUpdate } from "@/hooks/useAppUpdate";
-import { parseReleaseNotes } from "@/utils/releaseNotes";
-import { cn } from "@/lib/utils";
+import { parseReleaseNotes } from "@/i18n/releaseNotes";
+import { cn } from "@/utils/ui/format";
 
 function GithubMark({ className }: { className?: string }) {
   return (

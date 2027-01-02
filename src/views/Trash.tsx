@@ -12,16 +12,16 @@ import { useToast } from "@/hooks/useToast";
 import { useGridFlow } from "@/hooks/useGridFlow";
 import { useArchiveStore } from "@/stores/archiveStore";
 import { useTrashStore } from "@/stores/trashStore";
-import { cardExitDurationMs } from "@/utils/deleteMotion";
-import { formatFileSize } from "@/utils/formatFileSize";
+import { cardExitDurationMs } from "@/utils/ui/motion";
+import { formatFileSize } from "@/utils/ui/format";
 import {
   deleteTrashItems,
   filterTrashArchives,
   restoreTrashItems,
   type TrashGridDensity,
   type TrashSortMode,
-} from "@/utils/trashArchive";
-import { cn } from "@/lib/utils";
+} from "@/utils/archive/trash";
+import { cn } from "@/utils/ui/format";
 
 const PREF_KEY = "etb-trash-view-preferences";
 const GRID_RATIO = 0.7;

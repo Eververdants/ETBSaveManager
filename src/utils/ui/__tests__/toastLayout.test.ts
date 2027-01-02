@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { layoutToastStack, shouldDismissSwipe, TOAST_GAP } from "@/utils/toastLayout";
+import { layoutToastStack, shouldDismissSwipe, TOAST_GAP } from "@/utils/ui/toastLayout";
 
 describe("layoutToastStack", () => {
   it("stacks active banners on the 4px grid using measured heights", () => {

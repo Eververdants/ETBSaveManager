@@ -17,9 +17,9 @@ import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { Plus } from "lucide-react";
 import Icon from "@/components/ui/Icon";
 import { useGridFlow } from "@/hooks/useGridFlow";
-import { getLevelImage } from "@/utils/levelUtils";
-import { cardExitDurationMs } from "@/utils/deleteMotion";
-import { cn } from "@/lib/utils";
+import { getLevelImage } from "@/utils/archive/level";
+import { cardExitDurationMs } from "@/utils/ui/motion";
+import { cn } from "@/utils/ui/format";
 
 const FILTER_STORAGE_KEY = "archive-list-filters";
 

@@ -9,7 +9,7 @@ import {
   resolveInitialEndingId,
   validateSteamIdInput,
   type EditablePlayer,
-} from "@/utils/editArchiveState";
+} from "@/utils/archive/editState";
 
 function player(overrides: Partial<EditablePlayer> = {}): EditablePlayer {
   return {

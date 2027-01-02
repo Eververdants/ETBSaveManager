@@ -7,8 +7,8 @@ import {
   setSpringTarget,
   snapSpring,
   type SpringValue,
-} from "@/utils/springMotion";
-import { MOTION_SPRING } from "@/utils/motion";
+} from "@/utils/ui/spring";
+import { MOTION_SPRING } from "@/utils/ui/motion";
 
 export interface CardMotionRefs<TMedia extends HTMLElement = HTMLImageElement> {
   rootRef: RefObject<HTMLElement | null>;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { NexusFileEntry } from "@/services/nexusService";
-import { formatNexusFileSize, mainNexusFile, nexusFilesUrl, sortNexusFiles } from "@/utils/nexusDetail";
+import { formatNexusFileSize, mainNexusFile, nexusFilesUrl, sortNexusFiles } from "@/utils/nexus/detail";
 
 function file(overrides: Partial<NexusFileEntry> & Pick<NexusFileEntry, "name">): NexusFileEntry {
   return {

@@ -16,10 +16,10 @@ import { useI18n } from "@/i18n/loader";
 import { useToast } from "@/hooks/useToast";
 import { normalizeInvokeError, tauriArchiveAdapter } from "@/adapters/tauri/archiveAdapter";
 import { detectDuplicateNameError } from "@/domain/archive/nameConflict";
-import { formatDifficulty, loadBasicArchive } from "@/utils/archiveCreationUtils";
-import { getLevelImage } from "@/utils/levelUtils";
+import { formatDifficulty, loadBasicArchive } from "@/utils/archive/creation";
+import { getLevelImage } from "@/utils/archive/level";
 import { useArchiveStore } from "@/stores/archiveStore";
-import { cn } from "@/lib/utils";
+import { cn } from "@/utils/ui/format";
 import Icon from "@/components/ui/Icon";
 import SpringSegmentedControl from "@/components/ui/SpringSegmentedControl";
 import {

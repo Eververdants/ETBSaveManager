@@ -1,6 +1,6 @@
 import { useCardSpringMotion } from "@/hooks/useCardSpringMotion";
-import { getLevelImage } from "@/utils/levelUtils";
-import { cn } from "@/lib/utils";
+import { getLevelImage } from "@/utils/archive/level";
+import { cn } from "@/utils/ui/format";
 import type { DifficultyValue } from "@/domain/archive/creation";
 
 /** Same hue mapping as ArchiveCard so preview and archive list agree at a glance. */

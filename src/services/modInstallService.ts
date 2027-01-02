@@ -5,7 +5,7 @@
  * then stages/backs up files and records a manifest for clean uninstall.
  */
 import { invoke } from "@tauri-apps/api/core";
-import { extractModErrorMessage } from "@/utils/modsUi";
+import { extractModErrorMessage } from "@/utils/nexus/ui";
 
 export interface ModInstallRequest {
   game_root: string;

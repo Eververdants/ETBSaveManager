@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { TrashedArchive } from "@/domain/archive/models";
-import { compactTrashDate, deleteTrashItems, filterTrashArchives, restoreTrashItems } from "@/utils/trashArchive";
+import { compactTrashDate, deleteTrashItems, filterTrashArchives, restoreTrashItems } from "@/utils/archive/trash";
 
 function item(id: number, overrides: Partial<TrashedArchive> = {}): TrashedArchive {
   return {

@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { Check, Info, LoaderCircle, Trash2, TriangleAlert, type LucideIcon } from "lucide-react";
 import { RADIUS } from "@/styles/radius";
 import { useModalPresence } from "@/hooks/useModalPresence";
-import { cn } from "@/lib/utils";
+import { cn } from "@/utils/ui/format";
 import Icon from "./Icon";
 
 export interface ConfirmPreview {

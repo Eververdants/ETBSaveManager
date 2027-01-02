@@ -7,11 +7,11 @@ import { useI18n } from "@/i18n/loader";
 import notify from "@/services/notificationService";
 import { nexusDownloads, nexusService, resolveNexusError } from "@/services/nexusService";
 import { useDownloadStore, type DownloadItem } from "@/stores/downloadStore";
-import { nexusFilesUrl } from "@/utils/nexusDetail";
+import { nexusFilesUrl } from "@/utils/nexus/detail";
 import Icon from "@/components/ui/Icon";
 import SpringPressButton from "@/components/mods/SpringPressButton";
 import DownloadGuideRail from "@/components/mods/DownloadGuideRail";
-import { cn } from "@/lib/utils";
+import { cn } from "@/utils/ui/format";
 
 interface DownloadState {
   modName?: string;

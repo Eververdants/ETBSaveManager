@@ -1,5 +1,5 @@
 import { ENDING_LEVELS } from "@/data/endingsData";
-import { stripSteamIdSuffix } from "@/utils/steamIdUtils";
+import { stripSteamIdSuffix } from "@/utils/archive/steamId";
 
 export const DIFFICULTY_KEYS = ["easy", "normal", "hard", "nightmare"] as const;
 export type DifficultyKey = (typeof DIFFICULTY_KEYS)[number];
@@ -88,13 +88,9 @@ export function buildPlayerSaveMaps(players: readonly EditablePlayer[]): {
   const playerInventory: Record<string, Array<{ item: { name: string } }>> = {};
   const playerSanity: Record<string, number> = {};
   for (const player of players) {
-    const originalBase = player.originalSteamId
-      ? stripSteamIdSuffix(player.originalSteamId).split("-")[0]
-      : "";
+    const originalBase = player.originalSteamId ? stripSteamIdSuffix(player.originalSteamId).split("-")[0] : "";
     const steamId =
-      player.originalSteamId && originalBase === player.steamId.trim()
-        ? player.originalSteamId
-        : player.steamId.trim();
+      player.originalSteamId && originalBase === player.steamId.trim() ? player.originalSteamId : player.steamId.trim();
     playerInventory[steamId] = normalizeInventory(player.inventory).map((item) => ({ item: { name: item || "None" } }));
     playerSanity[steamId] = clampSanity(player.sanity);
   }

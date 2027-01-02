@@ -3,7 +3,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useLocation } from "react-router-dom";
 import { useI18n } from "@/i18n/loader";
 import { useAppStore } from "@/stores/appStore";
-import { cn } from "@/lib/utils";
+import { cn } from "@/utils/ui/format";
 import SidebarGlyph from "./SidebarGlyph";
 import TitleBarSearch from "./TitleBarSearch";
 import TrashTitleBarMeta from "@/components/trash/TrashTitleBarMeta";

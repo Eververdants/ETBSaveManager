@@ -5,8 +5,8 @@ import { useI18n } from "@/i18n/loader";
 import notify from "@/services/notificationService";
 import { resolveNexusError, type NexusFileEntry, type NexusModDetail } from "@/services/nexusService";
 import { startNexusDownload } from "@/stores/downloadStore";
-import { nexusFilesUrl } from "@/utils/nexusDetail";
-import { cn } from "@/lib/utils";
+import { nexusFilesUrl } from "@/utils/nexus/detail";
+import { cn } from "@/utils/ui/format";
 import Icon from "@/components/ui/Icon";
 import BaseModal from "@/components/ui/BaseModal";
 

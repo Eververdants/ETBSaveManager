@@ -4,7 +4,7 @@ import { useI18n } from "@/i18n/loader";
 import { THEME_COLORS, THEME_ORDER, useThemeStore } from "@/styles/themeStore";
 import { useAppStore } from "@/stores/appStore";
 import Icon from "@/components/ui/Icon";
-import { cn } from "@/lib/utils";
+import { cn } from "@/utils/ui/format";
 
 const DARK_THEMES = new Set(["dark", "ocean", "forest", "sunset", "lavender", "rose"]);
 

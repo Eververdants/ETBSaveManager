@@ -14,7 +14,7 @@ import { useNotificationStore, type ToastItem, type ToastTone } from "@/services
 import { useI18n } from "@/i18n/loader";
 import { useAppStore } from "@/stores/appStore";
 import { TITLEBAR_HEIGHT } from "@/components/layout/chromeLayout";
-import { MOTION_SPRING } from "@/utils/motion";
+import { MOTION_SPRING } from "@/utils/ui/motion";
 import {
   advanceSpring,
   createSpring,
@@ -22,9 +22,9 @@ import {
   setSpringTarget,
   snapSpring,
   type SpringValue,
-} from "@/utils/springMotion";
-import { layoutToastStack, shouldDismissSwipe } from "@/utils/toastLayout";
-import { cn } from "@/lib/utils";
+} from "@/utils/ui/spring";
+import { layoutToastStack, shouldDismissSwipe } from "@/utils/ui/toastLayout";
+import { cn } from "@/utils/ui/format";
 import Icon from "./Icon";
 
 const DEFAULT_DURATION = 3500;

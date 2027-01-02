@@ -21,8 +21,8 @@ import { useArchiveStore } from "@/stores/archiveStore";
 import { normalizeInvokeError, tauriArchiveAdapter } from "@/adapters/tauri/archiveAdapter";
 import { detectDuplicateNameError } from "@/domain/archive/nameConflict";
 import { validateArchiveNameInput, type PlayerDraft } from "@/domain/archive/creation";
-import { formatDifficulty } from "@/utils/archiveCreationUtils";
-import { stripSteamIdSuffix } from "@/utils/steamIdUtils";
+import { formatDifficulty } from "@/utils/archive/creation";
+import { stripSteamIdSuffix } from "@/utils/archive/steamId";
 import {
   buildPlayerSaveMaps,
   clampSanity,
@@ -33,9 +33,9 @@ import {
   type DifficultyKey,
   type EditDraftFields,
   type EditablePlayer,
-} from "@/utils/editArchiveState";
+} from "@/utils/archive/editState";
 import type { ArchiveData } from "@/types";
-import { cn } from "@/lib/utils";
+import { cn } from "@/utils/ui/format";
 import Icon from "@/components/ui/Icon";
 import ConfirmModal from "@/components/ui/ConfirmModal";
 import LevelPicker from "@/components/archive/LevelPicker";

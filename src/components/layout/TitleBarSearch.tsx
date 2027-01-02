@@ -1,13 +1,13 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { t as translate, useI18n } from "@/i18n/loader";
-import { cn } from "@/lib/utils";
+import { cn } from "@/utils/ui/format";
 import { useArchiveStore } from "@/stores/archiveStore";
 import type { ArchiveData } from "@/types";
-import { getLevelImage } from "@/utils/levelUtils";
-import { searchArchives, splitHighlightSegments } from "@/utils/archiveSearch";
-import type { ArchiveSearchLabels, HighlightSegment } from "@/utils/archiveSearch";
-import { createTween, easeChrome, easeOut, retargetTween, sampleTweensFrame } from "@/utils/motion";
+import { getLevelImage } from "@/utils/archive/level";
+import { searchArchives, splitHighlightSegments } from "@/utils/archive/search";
+import type { ArchiveSearchLabels, HighlightSegment } from "@/utils/archive/search";
+import { createTween, easeChrome, easeOut, retargetTween, sampleTweensFrame } from "@/utils/ui/motion";
 import { CornerDownLeft, EyeOff, FileArchive, Layers, ListFilter, X, type LucideIcon } from "lucide-react";
 import SidebarGlyph from "@/components/layout/SidebarGlyph";
 import { Icon } from "@/components/ui/Icon";
@@ -16,11 +16,11 @@ import { getDockWidth, subscribeDockWidth } from "@/components/layout/dockGeomet
 import { useAppStore } from "@/stores/appStore";
 import { useNexusStore } from "@/stores/nexusStore";
 import type { NexusMod } from "@/services/nexusService";
-import { filterNexusMods } from "@/utils/nexusCatalog";
+import { filterNexusMods } from "@/utils/nexus/catalog";
 import { useTrashStore } from "@/stores/trashStore";
 import type { TrashedArchive } from "@/domain/archive/models";
-import { compactTrashDate, filterTrashArchives, normalizeTrashDifficulty } from "@/utils/trashArchive";
-import { formatFileSize } from "@/utils/formatFileSize";
+import { compactTrashDate, filterTrashArchives, normalizeTrashDifficulty } from "@/utils/archive/trash";
+import { formatFileSize } from "@/utils/ui/format";
 
 const CLOSED_HEIGHT = SEARCH_LAYOUT.closedHeight;
 const ROW_HEIGHT = SEARCH_LAYOUT.rowHeight;

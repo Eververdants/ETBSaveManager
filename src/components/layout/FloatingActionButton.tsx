@@ -28,8 +28,8 @@ import { Icon } from "@/components/ui/Icon";
 import { useAppStore } from "@/stores/appStore";
 import { CHROME_DURATION_MS, CHROME_TRANSITION, DOCK_LAYOUT, SIDEBAR_LAYOUT } from "@/components/layout/chromeLayout";
 import { publishDockWidth } from "@/components/layout/dockGeometry";
-import { easeChrome } from "@/utils/motion";
-import { cn } from "@/lib/utils";
+import { easeChrome } from "@/utils/ui/motion";
+import { cn } from "@/utils/ui/format";
 
 export type ArchiveSortMode = "recent" | "name" | "level";
 export type ArchiveGridDensity = "comfortable" | "compact";

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { FolderDown, FolderOpen, MousePointerClick, ShieldCheck, type LucideIcon } from "lucide-react";
 import { useI18n } from "@/i18n/loader";
-import { cn } from "@/lib/utils";
-import { MOTION_SPRING } from "@/utils/motion";
+import { cn } from "@/utils/ui/format";
+import { MOTION_SPRING } from "@/utils/ui/motion";
 import {
   advanceSpring,
   createSpring,
@@ -10,8 +10,8 @@ import {
   setSpringTarget,
   snapSpring,
   type SpringValue,
-} from "@/utils/springMotion";
-import { resolveGuideActiveIndex, resolveGuideTones, type GuideTone } from "@/utils/downloadGuide";
+} from "@/utils/ui/spring";
+import { resolveGuideActiveIndex, resolveGuideTones, type GuideTone } from "@/utils/nexus/ui";
 import Icon from "@/components/ui/Icon";
 
 interface DownloadGuideRailProps {

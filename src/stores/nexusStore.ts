@@ -7,7 +7,7 @@
 import { create } from "zustand";
 import nexusService, { type NexusCatalog, type NexusKeyStatus } from "@/services/nexusService";
 import storageService from "@/services/storageService";
-import type { NexusSortMode } from "@/utils/nexusCatalog";
+import type { NexusSortMode } from "@/utils/nexus/catalog";
 
 export const NEXUS_FAVORITES_KEY = "modsNexusFavorites";
 

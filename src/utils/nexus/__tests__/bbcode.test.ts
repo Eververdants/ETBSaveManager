@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { closeOpenListItems, renderNexusBbcode } from "@/utils/nexusBbcode";
+import { closeOpenListItems, renderNexusBbcode } from "@/utils/nexus/bbcode";
 
 describe("renderNexusBbcode", () => {
   it("turns Nexus' line breaks and lists into real blocks", () => {

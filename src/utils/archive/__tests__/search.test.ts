@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ArchiveData } from "@/types";
-import { scoreArchiveMatch, searchArchives, splitHighlightSegments } from "@/utils/archiveSearch";
+import { scoreArchiveMatch, searchArchives, splitHighlightSegments } from "@/utils/archive/search";
 
 function archive(id: number, overrides: Partial<ArchiveData> = {}): ArchiveData {
   return {

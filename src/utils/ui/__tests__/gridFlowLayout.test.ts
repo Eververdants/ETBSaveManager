@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeGridFlow, naturalGridWidth, type GridFlowOptions } from "@/utils/gridFlowLayout";
+import { computeGridFlow, naturalGridWidth, type GridFlowOptions } from "@/utils/ui/gridFlowLayout";
 
 /** Comfortable density at the app's default 1280px window. */
 const OPTIONS: GridFlowOptions = { minColumnWidth: 248, gap: 16, ratio: 0.625 };

@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { cn } from "@/lib/utils";
+import { cn } from "@/utils/ui/format";
 
 export interface SegmentedOption<T extends string> {
   value: T;

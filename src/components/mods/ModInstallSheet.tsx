@@ -32,11 +32,11 @@ import {
   type ModInstallResult,
 } from "@/services/modInstallService";
 import type { NexusModDetail } from "@/services/nexusService";
-import { renderNexusBbcode } from "@/utils/nexusBbcode";
-import { GAME_PATH_REASON_KEYS, extractModErrorMessage } from "@/utils/modsUi";
+import { renderNexusBbcode } from "@/utils/nexus/bbcode";
+import { GAME_PATH_REASON_KEYS, extractModErrorMessage } from "@/utils/nexus/ui";
 import Icon from "@/components/ui/Icon";
 import BaseModal from "@/components/ui/BaseModal";
-import { cn } from "@/lib/utils";
+import { cn } from "@/utils/ui/format";
 
 export interface InstallTarget {
   archivePath: string;

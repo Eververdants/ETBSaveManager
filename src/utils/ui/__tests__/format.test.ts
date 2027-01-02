@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatFileSize } from "../formatFileSize";
+import { formatFileSize } from "../format";
 
 describe("formatFileSize", () => {
   it("returns 0 KB for non-positive and non-finite input", () => {

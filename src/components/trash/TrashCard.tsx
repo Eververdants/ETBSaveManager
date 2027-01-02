@@ -5,10 +5,10 @@ import { Check, FileArchive, RotateCcw, Trash2, Users } from "lucide-react";
 import type { TrashedArchive } from "@/domain/archive/models";
 import { useI18n } from "@/i18n/loader";
 import { useCardSpringMotion } from "@/hooks/useCardSpringMotion";
-import { splitHighlightSegments } from "@/utils/archiveSearch";
-import { formatFileSize } from "@/utils/formatFileSize";
-import { compactTrashDate, normalizeTrashDifficulty } from "@/utils/trashArchive";
-import { cn } from "@/lib/utils";
+import { splitHighlightSegments } from "@/utils/archive/search";
+import { formatFileSize } from "@/utils/ui/format";
+import { compactTrashDate, normalizeTrashDifficulty } from "@/utils/archive/trash";
+import { cn } from "@/utils/ui/format";
 import Icon from "@/components/ui/Icon";
 
 const DIFFICULTY_STYLE: Record<string, { glow: string; dot: string }> = {

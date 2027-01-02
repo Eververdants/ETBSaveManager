@@ -1,5 +1,5 @@
 import { memo } from "react";
-import { cn } from "@/lib/utils";
+import { cn } from "@/utils/ui/format";
 import { useSpringScalePress } from "./useSpringScalePress";
 
 export interface ItemLibraryTileProps {

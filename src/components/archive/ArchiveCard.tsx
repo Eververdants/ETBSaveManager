@@ -5,10 +5,10 @@ import { Check, Eye, EyeOff, Pencil, Trash2, type LucideIcon } from "lucide-reac
 import { Icon } from "@/components/ui/Icon";
 import type { ArchiveData } from "@/types";
 import { useI18n } from "@/i18n/loader";
-import { getLevelImage } from "@/utils/levelUtils";
-import { splitHighlightSegments, tokenizeSearchQuery } from "@/utils/archiveSearch";
+import { getLevelImage } from "@/utils/archive/level";
+import { splitHighlightSegments, tokenizeSearchQuery } from "@/utils/archive/search";
 import { useCardSpringMotion } from "@/hooks/useCardSpringMotion";
-import { cn, formatDate } from "@/lib/utils";
+import { cn, formatDate } from "@/utils/ui/format";
 
 export interface ArchiveCardProps {
   archive: ArchiveData;

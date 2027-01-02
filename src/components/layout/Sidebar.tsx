@@ -6,7 +6,7 @@ import { useArchiveStore } from "@/stores/archiveStore";
 import { useTrashStore } from "@/stores/trashStore";
 import { tauriArchiveAdapter } from "@/adapters/tauri/archiveAdapter";
 import { useI18n } from "@/i18n/loader";
-import { cn } from "@/lib/utils";
+import { cn } from "@/utils/ui/format";
 import SidebarGlyph from "./SidebarGlyph";
 import { CHROME_MATERIAL, CHROME_TRANSITION, SIDEBAR_LAYOUT, TITLEBAR_HEIGHT } from "./chromeLayout";
 import type { MenuConfig } from "@/types";

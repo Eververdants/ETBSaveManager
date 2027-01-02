@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { RADIUS } from "@/styles/radius";
 import { useModalPresence } from "@/hooks/useModalPresence";
-import { cn } from "@/lib/utils";
+import { cn } from "@/utils/ui/format";
 import Icon from "./Icon";
 import { useI18n } from "@/i18n/loader";
 

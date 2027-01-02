@@ -20,9 +20,9 @@ import { useAppStore } from "@/stores/appStore";
 import Icon from "@/components/ui/Icon";
 import { CHROME_DURATION_MS, CHROME_TRANSITION, DOCK_LAYOUT, SIDEBAR_LAYOUT } from "@/components/layout/chromeLayout";
 import { publishDockWidth } from "@/components/layout/dockGeometry";
-import { easeChrome } from "@/utils/motion";
-import type { TrashGridDensity, TrashSortMode } from "@/utils/trashArchive";
-import { cn } from "@/lib/utils";
+import { easeChrome } from "@/utils/ui/motion";
+import type { TrashGridDensity, TrashSortMode } from "@/utils/archive/trash";
+import { cn } from "@/utils/ui/format";
 
 const EASE_CHROME_CSS = "cubic-bezier(0.32,0.72,0,1)";
 const ROW_HEIGHT = DOCK_LAYOUT.rowHeight;

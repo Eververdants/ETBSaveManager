@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef } from "react";
 import type { CSSProperties } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
-import { cn } from "@/lib/utils";
+import { cn } from "@/utils/ui/format";
 import { useAppStore } from "@/stores/appStore";
 import { useThemeStore } from "@/styles/themeStore";
 import scheduler from "@/services/resourceScheduler";

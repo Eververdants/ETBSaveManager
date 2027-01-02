@@ -20,10 +20,10 @@ import {
   filterNexusMods,
   formatNexusRelativeTime,
   type NexusSortMode,
-} from "@/utils/nexusCatalog";
-import { nexusTagLabel } from "@/utils/nexusTags";
+} from "@/utils/nexus/catalog";
+import { nexusTagLabel } from "@/utils/nexus/tags";
 import { useGridFlow } from "@/hooks/useGridFlow";
-import { cn } from "@/lib/utils";
+import { cn } from "@/utils/ui/format";
 import Icon from "@/components/ui/Icon";
 import PopoverPanel from "@/components/ui/PopoverPanel";
 import { ModCard, MOD_CARD_EXTRA_HEIGHT, ModCardSkeleton } from "./ModCard";
@@ -117,10 +117,7 @@ export default function NexusLibrary({ pathControl }: { pathControl?: ReactNode 
   }, [moreOpen, keyBar]);
 
   const labelTag = useCallback((name: string) => nexusTagLabel(name, t), [t]);
-  const tagOptions = useMemo(
-    () => collectNexusTagOptions(catalog?.mods ?? [], labelTag),
-    [catalog, labelTag],
-  );
+  const tagOptions = useMemo(() => collectNexusTagOptions(catalog?.mods ?? [], labelTag), [catalog, labelTag]);
 
   useEffect(() => {
     if (tag && tagOptions.length > 0 && !tagOptions.some((option) => option.name === tag)) {

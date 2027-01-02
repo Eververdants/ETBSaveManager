@@ -118,7 +118,20 @@ describe("creation domain — payloads", () => {
       players: [
         {
           steamId: "76561198012345678",
-          inventory: ["None", "Flashlight", "None", "None", "None", "None", "None", "None", "None", "None", "None", "None"],
+          inventory: [
+            "None",
+            "Flashlight",
+            "None",
+            "None",
+            "None",
+            "None",
+            "None",
+            "None",
+            "None",
+            "None",
+            "None",
+            "None",
+          ],
           sanity: 80,
         },
       ],

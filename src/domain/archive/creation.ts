@@ -3,7 +3,7 @@
  * No React or Tauri imports — safe to unit test and reuse on both modes.
  */
 import { ENDING_LEVELS, ENDINGS_CONFIG } from "@/data/endingsData";
-import { formatDifficulty, isMEGUnlocked, isSideStoryline } from "@/utils/archiveCreationUtils";
+import { formatDifficulty, isMEGUnlocked, isSideStoryline } from "@/utils/archive/creation";
 import type { CreateArchiveOptions } from "./models";
 
 export const DIFFICULTY_VALUES = ["easy", "normal", "hard", "nightmare"] as const;
@@ -202,9 +202,7 @@ export function buildSingleCreateOptions(
     // Backend resolves EOS-suffixed PlayerData keys itself (new_save.rs).
     // Keep all 12 slots (empty slot = "None") so hand/off-hand positions survive.
     players: draft.players.map((p) => {
-      const inventory = p.inventory
-        .slice(0, INVENTORY_SLOT_COUNT)
-        .map((item) => (item ? item : "None"));
+      const inventory = p.inventory.slice(0, INVENTORY_SLOT_COUNT).map((item) => (item ? item : "None"));
       while (inventory.length < INVENTORY_SLOT_COUNT) inventory.push("None");
       return {
         steamId: p.steamId,

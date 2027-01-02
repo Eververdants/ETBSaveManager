@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import releaseNotesZhCN from "@/i18n/locales/release-notes.zh-CN.json";
 import releaseNotesZhTW from "@/i18n/locales/release-notes.zh-TW.json";
 import releaseNotesEnUS from "@/i18n/locales/release-notes.en-US.json";
-import { parseReleaseNotes } from "@/utils/releaseNotes";
+import { parseReleaseNotes } from "@/i18n/releaseNotes";
 
 describe("parseReleaseNotes", () => {
   it("reads the bundled categories payload for all locales", () => {

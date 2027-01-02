@@ -6,7 +6,7 @@
  * search and sort locally without spending API quota.
  */
 import { invoke } from "@tauri-apps/api/core";
-import { extractModErrorMessage } from "@/utils/modsUi";
+import { extractModErrorMessage } from "@/utils/nexus/ui";
 
 export interface NexusMod {
   mod_id: number;

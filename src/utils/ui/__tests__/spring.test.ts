@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { advanceSpring, createSpring, isSpringSettled, setSpringTarget, snapSpring } from "@/utils/springMotion";
+import { advanceSpring, createSpring, isSpringSettled, setSpringTarget, snapSpring } from "@/utils/ui/spring";
 
 const config = { response: 0.34, dampingFraction: 0.86 };
 

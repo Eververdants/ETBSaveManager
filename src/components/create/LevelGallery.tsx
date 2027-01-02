@@ -3,7 +3,7 @@ import { Map as MapIcon, Search, X } from "lucide-react";
 import { useI18n } from "@/i18n/loader";
 import { ENDINGS_CONFIG } from "@/data/endingsData";
 import { filterGalleryLevels, type GalleryRouteFilter } from "@/domain/archive/creation";
-import { cn } from "@/lib/utils";
+import { cn } from "@/utils/ui/format";
 import Icon from "@/components/ui/Icon";
 import SpringSegmentedControl from "@/components/ui/SpringSegmentedControl";
 import { LevelGalleryCard } from "./LevelGalleryCard";

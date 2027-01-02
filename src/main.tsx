@@ -1,7 +1,7 @@
 /**
  * Application entry point (React 19 + React Router 7).
  */
-import "./utils/polyfills";
+import "./utils/runtime/polyfills";
 import "./styles/tailwind.css";
 
 import { StrictMode } from "react";
@@ -11,7 +11,7 @@ import { BrowserRouter } from "react-router-dom";
 import App from "./App";
 import { initStorage } from "./services/storageService";
 import { createI18nInstance, t, useI18nStore } from "./i18n/loader";
-import { initGlobalFloatingButtonProtection } from "./utils/floatingButtonProtection";
+import { initGlobalFloatingButtonProtection } from "./utils/runtime/floatingButtonProtection";
 
 async function bootstrap(): Promise<void> {
   document.documentElement.classList.add("no-transition");
@@ -53,7 +53,9 @@ async function bootstrap(): Promise<void> {
   document.documentElement.classList.remove("no-transition");
 
   if (import.meta.env.PROD) {
-    void import("./utils/disableInteractions").then(({ disableInteractions }) => disableInteractions()).catch(() => {});
+    void import("./utils/runtime/disableInteractions")
+      .then(({ disableInteractions }) => disableInteractions())
+      .catch(() => {});
   }
 
   // Background-initialize widgets and the window title.

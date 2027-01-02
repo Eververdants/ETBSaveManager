@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { CircleCheck, CircleX, Info, TriangleAlert } from "lucide-react";
 import { usePopupStore } from "@/services/popupService";
 import { useI18n } from "@/i18n/loader";
-import { cn } from "@/lib/utils";
+import { cn } from "@/utils/ui/format";
 import Icon from "@/components/ui/Icon";
 
 export default function PromptPopup() {

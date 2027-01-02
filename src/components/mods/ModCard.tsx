@@ -2,9 +2,9 @@ import { memo, useMemo, useState } from "react";
 import { Bookmark, Download, ThumbsUp } from "lucide-react";
 import { useI18n } from "@/i18n/loader";
 import type { NexusMod } from "@/services/nexusService";
-import { formatNexusRelativeTime, primaryNexusTag } from "@/utils/nexusCatalog";
-import { nexusTagLabel } from "@/utils/nexusTags";
-import { cn } from "@/lib/utils";
+import { formatNexusRelativeTime, primaryNexusTag } from "@/utils/nexus/catalog";
+import { nexusTagLabel } from "@/utils/nexus/tags";
+import { cn } from "@/utils/ui/format";
 import Icon from "@/components/ui/Icon";
 
 export function CoverPlaceholder({ name }: { name: string }) {

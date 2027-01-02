@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useNotificationStore } from "@/services/notificationService";
-import { MAX_ACTIVE_TOASTS } from "@/utils/toastLayout";
+import { MAX_ACTIVE_TOASTS } from "@/utils/ui/toastLayout";
 
 beforeEach(() => {
   useNotificationStore.setState({ items: [] });

@@ -2,9 +2,9 @@ import type { KeyboardEvent } from "react";
 import { ArrowUpRight, ChevronRight } from "lucide-react";
 import { useI18n } from "@/i18n/loader";
 import { useCardSpringMotion } from "@/hooks/useCardSpringMotion";
-import { getLevelImage } from "@/utils/levelUtils";
-import type { DifficultyKey } from "@/utils/editArchiveState";
-import { cn } from "@/lib/utils";
+import { getLevelImage } from "@/utils/archive/level";
+import type { DifficultyKey } from "@/utils/archive/editState";
+import { cn } from "@/utils/ui/format";
 import Icon from "@/components/ui/Icon";
 
 export const DIFFICULTY_DOT_CLASS: Record<DifficultyKey, string> = {

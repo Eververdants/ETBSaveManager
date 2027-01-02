@@ -6,7 +6,7 @@ import {
   setSpringTarget,
   snapSpring,
   type SpringValue,
-} from "@/utils/springMotion";
+} from "@/utils/ui/spring";
 
 const PRESS_SPRING = { response: 0.28, dampingFraction: 0.6 };
 

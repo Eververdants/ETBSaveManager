@@ -14,7 +14,7 @@ vi.mock("@/i18n/loader", () => ({
   t: (key: string, fallback?: string): string => messages[key] ?? fallback ?? key,
 }));
 
-import { getLevelName, useLevelUtils } from "@/utils/levelUtils";
+import { getLevelName, useLevelUtils } from "@/utils/archive/level";
 
 describe("getLevelName (standalone)", () => {
   it("returns translated level names when available and falls back to the key", () => {

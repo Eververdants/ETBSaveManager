@@ -2,8 +2,8 @@ import { useMemo } from "react";
 import { Trash2 } from "lucide-react";
 import { useI18n } from "@/i18n/loader";
 import { useTrashStore } from "@/stores/trashStore";
-import { formatFileSize } from "@/utils/formatFileSize";
-import { filterTrashArchives } from "@/utils/trashArchive";
+import { formatFileSize } from "@/utils/ui/format";
+import { filterTrashArchives } from "@/utils/archive/trash";
 import Icon from "@/components/ui/Icon";
 
 /** Route-scoped trash count and size, placed on the titlebar right of the search capsule. */

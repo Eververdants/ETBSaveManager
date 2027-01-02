@@ -12,7 +12,6 @@ import { CornerDownLeft, EyeOff, FileArchive, Layers, ListFilter, X, type Lucide
 import SidebarGlyph from "@/components/layout/SidebarGlyph";
 import { Icon } from "@/components/ui/Icon";
 import { CHROME_DURATION_MS, SEARCH_LAYOUT, SIDEBAR_LAYOUT, TITLEBAR_HEIGHT } from "@/components/layout/chromeLayout";
-import { getDockWidth, subscribeDockWidth } from "@/components/layout/dockGeometry";
 import { useAppStore } from "@/stores/appStore";
 import { useNexusStore } from "@/stores/nexusStore";
 import type { NexusMod } from "@/services/mods/nexusService";
@@ -23,6 +22,7 @@ import { compactTrashDate, filterTrashArchives, normalizeTrashDifficulty } from 
 import { formatFileSize } from "@/utils/ui/format";
 
 const CLOSED_HEIGHT = SEARCH_LAYOUT.closedHeight;
+const CLOSED_WIDTH = SEARCH_LAYOUT.closedWidth;
 const ROW_HEIGHT = SEARCH_LAYOUT.rowHeight;
 const ROW_SCREEN_TOP = (TITLEBAR_HEIGHT - ROW_HEIGHT) / 2;
 const RESULTS_TOP = ROW_SCREEN_TOP + ROW_HEIGHT;
@@ -62,8 +62,6 @@ interface MorphController {
   setTargetHeight: (height: number) => void;
   setFilterMode: (filterMode: boolean) => void;
   snapFilterMode: (filterMode: boolean) => void;
-  /** Closed-state footprint: the dock's measured width. */
-  setDockWidth: (width: number) => void;
   /** Sidebar inset; the closed capsule centres on the same axis the dock does. */
   setSidebarOffset: (offset: number) => void;
   dispose: () => void;
@@ -677,6 +675,9 @@ export default function TitleBarSearch() {
   // WebView, so pages hosting one listen for this event to yield the foreground.
   useEffect(() => {
     window.dispatchEvent(new CustomEvent("global-search-visibility", { detail: { open } }));
+    return () => {
+      if (open) window.dispatchEvent(new CustomEvent("global-search-visibility", { detail: { open: false } }));
+    };
   }, [open]);
   const [filterMode, setFilterMode] = useState(false);
   const [archiveQuery, setArchiveQuery] = useState("");
@@ -789,10 +790,8 @@ export default function TitleBarSearch() {
     let rafId: number | null = null;
     let resizeRafId: number | null = null;
     let vw = window.innerWidth;
-    // Closed footprint is owned by the dock: identical width, identical right edge.
-    // The offset slides on the SAME chrome curve the dock uses, so the two stay welded
-    // instead of the search chasing a measured rect a frame late.
-    let dockWidth = getDockWidth();
+    // Closed, the capsule keeps a fixed width centred on the content axis; the offset
+    // slides on the SAME chrome curve the chrome uses, so the sidebar never shifts it.
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     // Last written frame inputs: redundant applyFrame() calls (layout effects, resize bursts while
@@ -814,16 +813,14 @@ export default function TitleBarSearch() {
       const openNow = openRef.current;
       const openFlag = openNow ? 1 : 0;
       const fullW = Math.min(SEARCH_LAYOUT.maxWidth, vw - 32);
-      // Falls back to the historical 248 before the dock has reported its width.
-      const closedW = Math.max(96, Math.min(dockWidth || SEARCH_LAYOUT.closedWidth, vw - 32));
+      const closedW = Math.max(96, Math.min(CLOSED_WIDTH, vw - 32));
       const w = Math.max(32, closedW + (fullW - closedW) * p);
       const h = Math.max(16, CLOSED_HEIGHT + (targetH - CLOSED_HEIGHT) * p);
       const y = CLOSED_TOP + (OPEN_TOP - CLOSED_TOP) * p;
-      // Closed, the capsule's right edge IS the dock's right edge. Open, it meets the
-      // right edge of a window-centred capsule — so the open capsule always sits on the
-      // window centre line. Interpolating the EDGE (not the centre) keeps the
-      // expanded-sidebar case reading as "grow leftward": there the edge only creeps 14px,
-      // while the collapsed case recentres by walking the edge right as the left unfolds.
+      // Closed, the fixed-width capsule is centred on the content pane (it follows the
+      // sidebar offset). Open, it meets the right edge of a window-centred capsule — so
+      // the open capsule always sits on the window centre line. Interpolating the EDGE
+      // (not the centre) keeps both ends on the same axis through the morph.
       const offset = offsetTween.value;
       const dockRight = vw / 2 + offset / 2 + closedW / 2;
       const openRight = vw / 2 + fullW / 2;
@@ -862,8 +859,8 @@ export default function TitleBarSearch() {
         surface.style.transform = `translate3d(${x}px, ${y}px, 0)`;
         surface.style.width = `${w}px`;
         surface.style.height = `${h}px`;
-        // Swallows clicks only while closed: the capsule is as wide as the dock, so the
-        // empty stretch right of the input must still open search instead of dead-ending.
+        // Swallows clicks only while closed: the capsule shares its box with the input row,
+        // so the stretch right of the input must still open search instead of dead-ending.
         surface.style.pointerEvents = openNow ? "none" : "auto";
 
         // Elevation is only painted once the outline stops moving: a 40px blur re-rastered on
@@ -1000,12 +997,6 @@ export default function TitleBarSearch() {
         mix.duration = 0;
         applyFrame();
       },
-      setDockWidth: (width) => {
-        if (width === dockWidth) return;
-        dockWidth = width;
-        // applyFrame() is idempotent per value, so redundant reports are free.
-        applyFrame();
-      },
       setSidebarOffset: (offset) => {
         // Same duration and easing as the dock container's `transition-[left]`.
         retargetTween(offsetTween, offset, performance.now(), CHROME_DURATION_MS);
@@ -1023,14 +1014,6 @@ export default function TitleBarSearch() {
       controller.dispose();
       controllerRef.current = null;
     };
-  }, []);
-
-  // Imperative subscriptions: dock width and sidebar inset change outside React's
-  // render path, so the capsule reads them directly instead of re-rendering.
-  useLayoutEffect(() => {
-    const applyWidth = () => controllerRef.current?.setDockWidth(getDockWidth());
-    applyWidth();
-    return subscribeDockWidth(applyWidth);
   }, []);
 
   useLayoutEffect(() => {
@@ -1333,11 +1316,21 @@ export default function TitleBarSearch() {
     }
   };
 
+  // Route-scoped filters must not leak when the titlebar search unmounts on a hidden page.
+  useEffect(
+    () => () => {
+      useNexusStore.getState().setQuery("");
+      const trashState = useTrashStore.getState();
+      if (trashState.query || trashState.difficulty || trashState.spotlightPath) trashState.resetSearch();
+    },
+    [],
+  );
+
   // Read once: the value is only the pre-morph placeholder — applyFrame() owns the
   // surface geometry from the first frame on.
   const [closedInitialWidth] = useState(() => {
-    if (typeof window === "undefined") return SEARCH_LAYOUT.closedWidth;
-    return Math.max(96, Math.min(getDockWidth() || SEARCH_LAYOUT.closedWidth, window.innerWidth - 32));
+    if (typeof window === "undefined") return CLOSED_WIDTH;
+    return Math.max(96, Math.min(CLOSED_WIDTH, window.innerWidth - 32));
   });
 
   const searchPlaceholder = isModsPage

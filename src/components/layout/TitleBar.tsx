@@ -27,6 +27,13 @@ function resolveTitle(pathname: string): string {
   return "sidebar.archiveList";
 }
 
+/** The titlebar search only makes sense on list pages that own a searchable collection. */
+export function isTitleBarSearchRoute(pathname: string): boolean {
+  if (pathname === "/" || pathname === "/mods" || pathname === "/trash") return true;
+  // Mod detail (`/mods/:modId`) only — the nested download page hosts its own WebView.
+  return /^\/mods\/[^/]+\/?$/.test(pathname);
+}
+
 function WindowControlIcon({ kind, maximized }: { kind: "minimize" | "maximize" | "close"; maximized?: boolean }) {
   return (
     <svg
@@ -191,7 +198,7 @@ export default function TitleBar() {
       </header>
 
       {/* Fixed to viewport centre so sidebar width animation never moves it. */}
-      <TitleBarSearch />
+      {isTitleBarSearchRoute(location.pathname) && <TitleBarSearch />}
     </>
   );
 }

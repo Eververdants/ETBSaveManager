@@ -103,16 +103,23 @@ export default function About() {
     },
   ];
 
+  const updateBusy = update.checking || update.downloading || update.installing;
+  const showUpdateAction = update.phase === "available" || update.downloading || update.installing;
+  const updateProgressSuffix = update.progress !== null ? ` ${update.progress}%` : "";
   const updateTitle =
     update.phase === "checking"
       ? t("settings.checking")
-      : update.phase === "available"
-        ? t("settings.newVersionAvailable", { version: update.availableVersion ?? "" })
-        : update.phase === "latest"
-          ? t("settings.latestVersion")
-          : update.phase === "error"
-            ? t("settings.updateFailed")
-            : t("settings.checkUpdates");
+      : update.phase === "downloading"
+        ? `${t("settings.downloadingUpdate")}${updateProgressSuffix}`
+        : update.phase === "installing"
+          ? t("settings.installingUpdate")
+          : update.phase === "available"
+            ? t("settings.newVersionAvailable", { version: update.availableVersion ?? "" })
+            : update.phase === "latest"
+              ? t("settings.latestVersion")
+              : update.phase === "error"
+                ? t("settings.updateFailed")
+                : t("settings.checkUpdates");
 
   return (
     <div className="mx-auto w-full max-w-5xl px-6 py-6">
@@ -179,7 +186,7 @@ export default function About() {
             <span
               className={cn(
                 "h-2 w-2 shrink-0 rounded-full",
-                update.phase === "available"
+                update.phase === "available" || update.phase === "downloading" || update.phase === "installing"
                   ? "bg-[#f5c518]"
                   : update.phase === "latest"
                     ? "bg-[#30d158]"
@@ -204,22 +211,26 @@ export default function About() {
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                disabled={update.checking}
+                disabled={updateBusy}
                 onClick={() => void update.check(true)}
                 className="inline-flex h-8 items-center justify-center gap-1 rounded-control bg-white/10 px-3 text-xs font-medium text-white transition-colors duration-150 hover:bg-white/20 disabled:opacity-40"
               >
                 {update.checking && <Icon icon={LoaderCircle} className="h-4 w-4" spin />}
                 {update.phase === "error" ? t("settings.retry") : t("settings.check")}
               </button>
-              {update.phase === "available" && (
+              {showUpdateAction && (
                 <button
                   type="button"
-                  disabled={update.downloading}
+                  disabled={updateBusy}
                   onClick={() => void update.download()}
                   className="inline-flex h-8 items-center justify-center gap-1 rounded-control bg-[#f5c518] px-3 text-xs font-semibold text-[#17130a] transition-colors duration-150 hover:bg-[#ffd426] disabled:opacity-40"
                 >
-                  {update.downloading && <Icon icon={LoaderCircle} className="h-4 w-4" spin />}
-                  {t("settings.download")}
+                  {(update.downloading || update.installing) && <Icon icon={LoaderCircle} className="h-4 w-4" spin />}
+                  {update.downloading
+                    ? `${t("settings.downloading")}${updateProgressSuffix}`
+                    : update.installing
+                      ? t("settings.installing")
+                      : t("settings.downloadAndInstall")}
                 </button>
               )}
             </div>

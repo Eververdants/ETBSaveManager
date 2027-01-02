@@ -20,7 +20,7 @@ src/
 │   ├── create/        # CreateStudio、CreationPreviewCard、LevelGallery(Card)
 │   ├── layout/        # 外壳：Sidebar、TitleBar、TitleBarSearch、FloatingActionButton、
 │   │                  #       chromeLayout、dockGeometry、SidebarGlyph
-│   ├── loadout/       # LoadoutBoard、PlayerLoadoutSheet、ItemLibraryTile、useSpringScalePress
+│   ├── loadout/       # LoadoutBoard、PlayerLoadoutPage、ItemLibraryTile、useSpringScalePress
 │   ├── mods/          # NexusLibrary、ModCard、DownloadSheet、ModInstallSheet、DownloadGuideRail、SpringPressButton
 │   ├── settings/      # ThemeStudio、PerformanceMonitor
 │   ├── trash/         # TrashCard、TrashDock、TrashTitleBarMeta

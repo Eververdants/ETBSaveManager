@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { invoke } from "@tauri-apps/api/core";
 import {
   ArrowLeft,
@@ -39,7 +39,7 @@ import ConfirmModal from "@/components/ui/ConfirmModal";
 import SpringSegmentedControl, { type SpringSegmentedOption } from "@/components/ui/SpringSegmentedControl";
 import { LevelGallery } from "@/components/create/LevelGallery";
 import { CreationPreviewCard, DIFFICULTY_DOT_CLASS } from "@/components/create/CreationPreviewCard";
-import { PlayerLoadoutSheet } from "@/components/loadout/PlayerLoadoutSheet";
+import { PlayerLoadoutPage } from "@/components/loadout/PlayerLoadoutPage";
 
 type EditPlayer = EditablePlayer;
 type NameConflict = { value: string; difficulty: string; suggestion: string | null };
@@ -58,8 +58,33 @@ function cloneDraft(fields: EditDraftFields): EditDraftFields {
 export default function EditArchive() {
   const { t } = useI18n();
   const navigate = useNavigate();
-  const toast = useToast();
+  const location = useLocation();
   const params = useParams<{ archiveData?: string }>();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const playersView = searchParams.get("view") === "players";
+  const toast = useToast();
+
+  const openPlayersPage = useCallback(() => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.set("view", "players");
+      return next;
+    });
+  }, [setSearchParams]);
+  const closePlayersPage = useCallback(() => {
+    if (location.key !== "default") {
+      navigate(-1);
+      return;
+    }
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete("view");
+        return next;
+      },
+      { replace: true },
+    );
+  }, [location.key, navigate, setSearchParams]);
 
   const [archive, setArchive] = useState<ArchiveData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -70,7 +95,6 @@ export default function EditArchive() {
   const [difficulty, setDifficulty] = useState<DifficultyKey>("normal");
   const [players, setPlayers] = useState<EditPlayer[]>([]);
   const [playersLoadFailed, setPlayersLoadFailed] = useState(false);
-  const [sheetOpen, setSheetOpen] = useState(false);
 
   const [isSaving, setIsSaving] = useState(false);
   const [savingHub, setSavingHub] = useState(false);
@@ -364,13 +388,13 @@ export default function EditArchive() {
       if (!mod) return;
       const key = event.key.toLowerCase();
       if (key !== "s" && key !== "enter") return;
-      if (sheetOpen || confirmAction !== null) return;
+      if (playersView || confirmAction !== null) return;
       event.preventDefault();
       void save();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [confirmAction, save, sheetOpen]);
+  }, [confirmAction, playersView, save]);
 
   const requestLeave = useCallback(() => {
     if (isSaving) return;
@@ -452,6 +476,18 @@ export default function EditArchive() {
           {t("common.back")}
         </button>
       </div>
+    );
+  }
+
+  if (playersView) {
+    return (
+      <PlayerLoadoutPage
+        players={boardPlayers}
+        onChange={handleBoardChange}
+        onBack={closePlayersPage}
+        subtitle={trimmedName || archive.name}
+        notice={playersLoadFailed ? t("editArchive.playersLoadFailed") : null}
+      />
     );
   }
 
@@ -587,7 +623,7 @@ export default function EditArchive() {
               {/* Players & loadout entry */}
               <button
                 type="button"
-                onClick={() => setSheetOpen(true)}
+                onClick={openPlayersPage}
                 className="flex h-12 w-full items-center justify-between gap-3 rounded-group bg-fg/[0.04] px-3 text-left transition-colors duration-150 hover:bg-fg/[0.07]"
               >
                 <span className="flex items-center gap-2">
@@ -645,13 +681,6 @@ export default function EditArchive() {
           </div>
         </aside>
       </div>
-
-      <PlayerLoadoutSheet
-        visible={sheetOpen}
-        onClose={() => setSheetOpen(false)}
-        players={boardPlayers}
-        onChange={handleBoardChange}
-      />
 
       <ConfirmModal
         show={confirmAction !== null}

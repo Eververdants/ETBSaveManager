@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
   Check,
   ChevronRight,
@@ -40,7 +40,7 @@ import {
 } from "@/domain/archive/creation";
 import { LevelGallery } from "./LevelGallery";
 import { CreationPreviewCard, DIFFICULTY_DOT_CLASS } from "./CreationPreviewCard";
-import { PlayerLoadoutSheet } from "@/components/loadout/PlayerLoadoutSheet";
+import { PlayerLoadoutPage } from "@/components/loadout/PlayerLoadoutPage";
 
 type CreateMode = "single" | "batch";
 
@@ -68,16 +68,39 @@ const DIFFICULTIES: readonly DifficultyValue[] = ["easy", "normal", "hard", "nig
 export default function CreateStudio() {
   const { t } = useI18n();
   const navigate = useNavigate();
+  const location = useLocation();
   const toast = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const mode: CreateMode = searchParams.get("mode") === "batch" ? "batch" : "single";
+  const playersView = searchParams.get("view") === "players";
   const setMode = useCallback(
     (next: CreateMode) => {
       setSearchParams(next === "batch" ? { mode: "batch" } : { mode: "single" }, { replace: true });
     },
     [setSearchParams],
   );
+  const openPlayersPage = useCallback(() => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.set("view", "players");
+      return next;
+    });
+  }, [setSearchParams]);
+  const closePlayersPage = useCallback(() => {
+    if (location.key !== "default") {
+      navigate(-1);
+      return;
+    }
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete("view");
+        return next;
+      },
+      { replace: true },
+    );
+  }, [location.key, navigate, setSearchParams]);
 
   const [singleDraft, setSingleDraft] = useState<SingleDraft>(createEmptySingleDraft);
   const [batchDraft, setBatchDraft] = useState<BatchDraft>(createEmptyBatchDraft);
@@ -87,7 +110,6 @@ export default function CreateStudio() {
   const [checkingName, setCheckingName] = useState(false);
   const nameCheckSeqRef = useRef(0);
 
-  const [sheetOpen, setSheetOpen] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
   const [singleCreated, setSingleCreated] = useState<SingleCreatedInfo | null>(null);
   const [batchProgress, setBatchProgress] = useState<{ done: number; total: number } | null>(null);
@@ -306,17 +328,17 @@ export default function CreateStudio() {
     setBatchSummary(null);
   };
 
-  // Ctrl/Cmd + Enter triggers the primary action (never while a sheet/modal is open).
+  // Ctrl/Cmd + Enter triggers the primary action (never while the players page is open).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (sheetOpen || !(e.ctrlKey || e.metaKey) || e.key !== "Enter") return;
+      if (playersView || !(e.ctrlKey || e.metaKey) || e.key !== "Enter") return;
       e.preventDefault();
       if (mode === "single" && canCreateSingle) void runCreateSingle();
       else if (mode === "batch" && canCreateBatch) void runCreateBatch();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [canCreateBatch, canCreateSingle, mode, runCreateBatch, runCreateSingle, sheetOpen]);
+  }, [canCreateBatch, canCreateSingle, mode, playersView, runCreateBatch, runCreateSingle]);
 
   const difficultyOptions = DIFFICULTIES.map((value) => ({
     value,
@@ -333,6 +355,17 @@ export default function CreateStudio() {
 
   const fanLevels = batchDraft.selectedLevels.slice(0, 3);
   const filledPlayerSlots = singleDraft.players.reduce((sum, p) => sum + p.inventory.filter(Boolean).length, 0);
+
+  if (playersView) {
+    return (
+      <PlayerLoadoutPage
+        players={singleDraft.players}
+        onChange={(players) => setSingleDraft((prev) => ({ ...prev, players }))}
+        onBack={closePlayersPage}
+        subtitle={singleTitle}
+      />
+    );
+  }
 
   return (
     <div className="mx-auto flex h-full min-h-[560px] w-full max-w-[1600px] flex-col px-6 pt-5 pb-6">
@@ -591,7 +624,7 @@ export default function CreateStudio() {
                   {/* Players & loadout entry */}
                   <button
                     type="button"
-                    onClick={() => setSheetOpen(true)}
+                    onClick={openPlayersPage}
                     className="flex h-12 w-full items-center justify-between gap-3 rounded-group bg-fg/[0.04] px-3 text-left transition-colors duration-150 hover:bg-fg/[0.07]"
                   >
                     <span className="flex items-center gap-2">
@@ -762,13 +795,6 @@ export default function CreateStudio() {
           </div>
         </aside>
       </div>
-
-      <PlayerLoadoutSheet
-        visible={sheetOpen}
-        onClose={() => setSheetOpen(false)}
-        players={singleDraft.players}
-        onChange={(players) => setSingleDraft((prev) => ({ ...prev, players }))}
-      />
     </div>
   );
 }

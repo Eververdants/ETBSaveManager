@@ -1,4 +1,4 @@
-import type { NexusFileEntry } from "@/services/nexusService";
+import type { NexusFileEntry } from "@/services/mods/nexusService";
 
 /** MAIN first, then newest uploads; never mutates the API result. */
 export function sortNexusFiles(files: readonly NexusFileEntry[]): NexusFileEntry[] {

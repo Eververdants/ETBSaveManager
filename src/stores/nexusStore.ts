@@ -5,7 +5,7 @@
  * the search results can never disagree and the catalog is fetched only once.
  */
 import { create } from "zustand";
-import nexusService, { type NexusCatalog, type NexusKeyStatus } from "@/services/nexusService";
+import nexusService, { type NexusCatalog, type NexusKeyStatus } from "@/services/mods/nexusService";
 import storageService from "@/services/storageService";
 import type { NexusSortMode } from "@/utils/nexus/catalog";
 

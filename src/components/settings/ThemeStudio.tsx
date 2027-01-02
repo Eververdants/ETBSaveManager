@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Check, Plus } from "lucide-react";
 import { useI18n } from "@/i18n/loader";
-import { THEME_COLORS, THEME_ORDER, useThemeStore } from "@/styles/themeStore";
+import { THEME_COLORS, THEME_ORDER, useThemeStore } from "@/stores/themeStore";
 import { useAppStore } from "@/stores/appStore";
 import Icon from "@/components/ui/Icon";
 import { cn } from "@/utils/ui/format";

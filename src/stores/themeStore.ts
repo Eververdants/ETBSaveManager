@@ -6,9 +6,38 @@
  * Vite CSS code splitting.
  */
 import { create } from "zustand";
-import { themeStorage } from "@/services/themeStorage";
+import { invoke } from "@tauri-apps/api/core";
 import storage from "@/services/storageService";
-import { loadTheme, isExtraTheme } from "./themes/loadTheme";
+import { loadTheme, isExtraTheme } from "@/styles/themes/loadTheme";
+
+interface ThemeConfig {
+  activeThemeId: string | null;
+}
+
+/** Persist the active theme through the Tauri backend. */
+async function readActiveThemeId(): Promise<string | null> {
+  try {
+    const config = await invoke<ThemeConfig>("get_theme_config");
+    return config?.activeThemeId || null;
+  } catch (error) {
+    console.error("Failed to get active theme ID:", error);
+    return null;
+  }
+}
+
+async function persistActiveThemeId(themeId: string): Promise<boolean> {
+  try {
+    if (!themeId || typeof themeId !== "string") {
+      console.error("Invalid theme ID");
+      return false;
+    }
+    await invoke("set_active_theme", { themeId });
+    return true;
+  } catch (error) {
+    console.error("Failed to set active theme:", error);
+    return false;
+  }
+}
 
 export interface PresetTheme {
   id: string;
@@ -83,7 +112,7 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
       const domTheme = document.documentElement.getAttribute("data-theme");
       let activeThemeId: string | null = null;
       try {
-        activeThemeId = await themeStorage.getActiveThemeId();
+        activeThemeId = await readActiveThemeId();
       } catch {
         activeThemeId = storage.getItem<string>("theme");
       }
@@ -120,7 +149,7 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
       document.documentElement.setAttribute("data-theme", themeId);
       set({ currentThemeId: themeId });
       try {
-        await themeStorage.setActiveThemeId(themeId);
+        await persistActiveThemeId(themeId);
       } catch {
         /* browser-only dev */
       }

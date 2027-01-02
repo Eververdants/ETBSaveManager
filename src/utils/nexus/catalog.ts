@@ -1,4 +1,4 @@
-import type { NexusMod } from "@/services/nexusService";
+import type { NexusMod } from "@/services/mods/nexusService";
 
 export type NexusSortMode = "downloads" | "updated";
 

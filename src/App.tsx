@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { cn } from "@/utils/ui/format";
 import { useAppStore } from "@/stores/appStore";
-import { useThemeStore } from "@/styles/themeStore";
+import { useThemeStore } from "@/stores/themeStore";
 import scheduler from "@/services/resourceScheduler";
 import TitleBar from "@/components/layout/TitleBar";
 import Sidebar from "@/components/layout/Sidebar";

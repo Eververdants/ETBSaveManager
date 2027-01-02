@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { useI18n } from "@/i18n/loader";
 import notify from "@/services/notificationService";
-import { resolveNexusError } from "@/services/nexusService";
+import { resolveNexusError } from "@/services/mods/nexusService";
 import { useNexusStore } from "@/stores/nexusStore";
 import {
   collectNexusTagOptions,

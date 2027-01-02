@@ -3,7 +3,7 @@ import { ChevronRight, Download, FolderDown, Globe2, Link2, Lock, Sparkles, type
 import type { ReactNode } from "react";
 import { useI18n } from "@/i18n/loader";
 import notify from "@/services/notificationService";
-import { resolveNexusError, type NexusFileEntry, type NexusModDetail } from "@/services/nexusService";
+import { resolveNexusError, type NexusFileEntry, type NexusModDetail } from "@/services/mods/nexusService";
 import { startNexusDownload } from "@/stores/downloadStore";
 import { nexusFilesUrl } from "@/utils/nexus/detail";
 import { cn } from "@/utils/ui/format";

@@ -6,7 +6,7 @@ const storageMock = vi.hoisted(() => ({
 }));
 
 vi.mock("@/services/storageService", () => ({ default: storageMock }));
-vi.mock("@/services/nexusService", () => ({
+vi.mock("@/services/mods/nexusService", () => ({
   default: {
     keyStatus: vi.fn(),
     catalog: vi.fn(),
@@ -16,7 +16,7 @@ vi.mock("@/services/nexusService", () => ({
 }));
 
 import { NEXUS_FAVORITES_KEY, useNexusStore } from "@/stores/nexusStore";
-import nexusService, { type NexusCatalog, type NexusKeyStatus } from "@/services/nexusService";
+import nexusService, { type NexusCatalog, type NexusKeyStatus } from "@/services/mods/nexusService";
 
 function makeCatalog(overrides: Partial<NexusCatalog> = {}): NexusCatalog {
   return {

@@ -15,7 +15,7 @@ import { CHROME_DURATION_MS, SEARCH_LAYOUT, SIDEBAR_LAYOUT, TITLEBAR_HEIGHT } fr
 import { getDockWidth, subscribeDockWidth } from "@/components/layout/dockGeometry";
 import { useAppStore } from "@/stores/appStore";
 import { useNexusStore } from "@/stores/nexusStore";
-import type { NexusMod } from "@/services/nexusService";
+import type { NexusMod } from "@/services/mods/nexusService";
 import { filterNexusMods } from "@/utils/nexus/catalog";
 import { useTrashStore } from "@/stores/trashStore";
 import type { TrashedArchive } from "@/domain/archive/models";

@@ -5,7 +5,7 @@ import { Check, ChevronDown, Folder, FolderOpen, LoaderCircle } from "lucide-rea
 import { useI18n } from "@/i18n/loader";
 import notify from "@/services/notificationService";
 import storageService from "@/services/storageService";
-import modService, { GAME_ROOT_KEY } from "@/services/modService";
+import modService, { GAME_ROOT_KEY } from "@/services/mods/modService";
 import { GAME_PATH_REASON_KEYS, extractModErrorMessage } from "@/utils/nexus/ui";
 import { cn } from "@/utils/ui/format";
 import Icon from "@/components/ui/Icon";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { NexusMod } from "@/services/nexusService";
+import type { NexusMod } from "@/services/mods/nexusService";
 import { collectNexusTagOptions, filterNexusMods, primaryNexusTag } from "@/utils/nexus/catalog";
 
 function mod(overrides: Partial<NexusMod> & Pick<NexusMod, "mod_id" | "name">): NexusMod {

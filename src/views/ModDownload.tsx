@@ -5,7 +5,7 @@ import { openPath } from "@tauri-apps/plugin-opener";
 import { ArrowLeft, CircleAlert, CircleCheck, Download, LoaderCircle, Package, RefreshCw } from "lucide-react";
 import { useI18n } from "@/i18n/loader";
 import notify from "@/services/notificationService";
-import { nexusDownloads, nexusService, resolveNexusError } from "@/services/nexusService";
+import { nexusDownloads, nexusService, resolveNexusError } from "@/services/mods/nexusService";
 import { useDownloadStore, type DownloadItem } from "@/stores/downloadStore";
 import { nexusFilesUrl } from "@/utils/nexus/detail";
 import Icon from "@/components/ui/Icon";

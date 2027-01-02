@@ -13,7 +13,7 @@ import {
   resolveNexusError,
   type NexusDownloadRequest,
   type NexusDownloadUpdate,
-} from "@/services/nexusService";
+} from "@/services/mods/nexusService";
 
 export interface DownloadItem extends NexusDownloadUpdate {
   /** True until the backend sends its first progress event. */

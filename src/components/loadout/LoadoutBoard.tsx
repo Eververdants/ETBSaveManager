@@ -289,7 +289,7 @@ export function LoadoutBoard({ players, onChange, className }: LoadoutBoardProps
       <div
         className={cn(
           "grid min-h-0 min-w-0",
-          activePlayer ? "grid-cols-[184px_420px_minmax(0,1fr)]" : "grid-cols-[184px_minmax(0,1fr)]",
+          activePlayer ? "grid-cols-[224px_420px_minmax(0,1fr)]" : "grid-cols-[224px_minmax(0,1fr)]",
           "gap-5",
           className,
         )}

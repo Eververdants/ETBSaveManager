@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AVAILABLE_ITEMS, ITEM_ENGLISH_NAMES } from "@/utils/itemRegistry";
-import { ITEM_ID_BY_NAME } from "@/utils/itemIdMap";
-import { getItemImageFile } from "@/utils/itemImage";
-import { getPinyinTexts } from "@/utils/pinyinMap";
+import { AVAILABLE_ITEMS, getItemImageFile, getPinyinTexts, ITEM_ENGLISH_NAMES, ITEM_ID_BY_NAME } from "@/data/items";
 import zhCNPack from "@/i18n/locales/zh-CN/edit.json";
 import zhTWPack from "@/i18n/locales/zh-TW/edit.json";
 import enUSPack from "@/i18n/locales/en-US/edit.json";

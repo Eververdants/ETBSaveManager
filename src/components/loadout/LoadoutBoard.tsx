@@ -2,8 +2,7 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKe
 import { HeartPulse, Plus, Search, User, Users, X } from "lucide-react";
 import { useI18n } from "@/i18n/loader";
 import Icon from "@/components/ui/Icon";
-import { ITEM_ID_BY_NAME } from "@/utils/itemIdMap";
-import { getItemImageFile } from "@/utils/itemImage";
+import { getItemImageFile, ITEM_ID_BY_NAME } from "@/data/items";
 import {
   addPlayerDraft,
   clearPlayerInventory,

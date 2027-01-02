@@ -27,17 +27,7 @@ export interface ArchiveData {
 
 /** Sidebar glyph names, mapped to Lucide icons by `SidebarGlyph`. */
 export type SidebarGlyphName =
-  | "archives"
-  | "create"
-  | "mods"
-  | "trash"
-  | "about"
-  | "settings"
-  | "search"
-  | "pin"
-  | "sidebar"
-  | "back"
-  | "forward";
+  "archives" | "create" | "mods" | "trash" | "about" | "settings" | "search" | "pin" | "sidebar" | "back" | "forward";
 
 /** Sidebar menu item configuration */
 export interface MenuConfig {

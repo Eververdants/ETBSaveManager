@@ -16,7 +16,12 @@ import {
 } from "lucide-react";
 import { useI18n } from "@/i18n/loader";
 import notify from "@/services/notificationService";
-import { resolveNexusError, nexusService, type NexusFileEntry, type NexusModDetail } from "@/services/mods/nexusService";
+import {
+  resolveNexusError,
+  nexusService,
+  type NexusFileEntry,
+  type NexusModDetail,
+} from "@/services/mods/nexusService";
 import { startNexusDownload, useDownloadStore } from "@/stores/downloadStore";
 import DownloadSheet from "@/components/mods/DownloadSheet";
 import ModInstallSheet, { type InstallTarget } from "@/components/mods/ModInstallSheet";

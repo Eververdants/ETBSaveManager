@@ -6,7 +6,6 @@ import {
   nextActivePlayerIndex,
   normalizeDifficulty,
   normalizeInventory,
-  resolveInitialEndingId,
   validateSteamIdInput,
   type EditablePlayer,
 } from "@/utils/archive/editState";
@@ -86,12 +85,5 @@ describe("editArchiveState", () => {
     expect(maps.playerInventory["76561198000000099"]).toHaveLength(12);
     expect(maps.playerInventory["76561198000000099"][0].item.name).toBe("Flashlight");
     expect(maps.playerInventory["76561198000000099"][1].item.name).toBe("None");
-  });
-
-  it("opens a route tab containing the selected level", () => {
-    expect(resolveInitialEndingId("Bunker")).toBe(1);
-    expect(resolveInitialEndingId("Level974")).toBe(3);
-    expect(resolveInitialEndingId("Level0")).toBe(0);
-    expect(resolveInitialEndingId("MissingLevel")).toBe(0);
   });
 });

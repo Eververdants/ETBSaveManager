@@ -1,4 +1,3 @@
-import { ENDING_LEVELS } from "@/data/endingsData";
 import { stripSteamIdSuffix } from "@/utils/archive/steamId";
 
 export const DIFFICULTY_KEYS = ["easy", "normal", "hard", "nightmare"] as const;
@@ -95,13 +94,4 @@ export function buildPlayerSaveMaps(players: readonly EditablePlayer[]): {
     playerSanity[steamId] = clampSanity(player.sanity);
   }
   return { playerInventory, playerSanity };
-}
-
-/** Opening route tab that contains the archive's current level, defaulting to the main route. */
-export function resolveInitialEndingId(levelKey: string | null | undefined): number {
-  if (!levelKey) return 0;
-  for (const [id, levels] of Object.entries(ENDING_LEVELS)) {
-    if (levels.includes(levelKey)) return Number(id);
-  }
-  return 0;
 }

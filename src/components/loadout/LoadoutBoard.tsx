@@ -28,9 +28,6 @@ const SLOT_LABEL_KEYS = ["mainHand", "offHand1", "offHand2"] as const;
 export const LOADOUT_GRID_ORDER: readonly number[] = [0, 3, 4, 5, 1, 6, 7, 8, 2, 9, 10, 11];
 const GRID_COLS = 4;
 
-/** Modal body height (584 − header 64 − bottom pad 24) and embedded edit height share one value. */
-export const LOADOUT_BOARD_HEIGHT = 496;
-
 interface FlightMeta {
   id: number;
   src: string;

@@ -16,7 +16,7 @@
 src/
 ├── adapters/tauri/archiveAdapter.ts   # 存档相关 Tauri invoke 适配器 + normalizeInvokeError
 ├── components/
-│   ├── archive/       # ArchiveCard、EditPreviewCard、LevelPicker、MainsaveWarningBanner
+│   ├── archive/       # ArchiveCard、MainsaveWarningBanner
 │   ├── create/        # CreateStudio、CreationPreviewCard、LevelGallery(Card)
 │   ├── layout/        # 外壳：Sidebar、TitleBar、TitleBarSearch、FloatingActionButton、
 │   │                  #       chromeLayout、dockGeometry、SidebarGlyph

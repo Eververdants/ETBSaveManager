@@ -54,7 +54,7 @@ export function LevelGallery({
   }, [batchSelected]);
 
   return (
-    <section aria-label={t("createArchive.selectLevelTitle")} className="flex min-h-0 flex-1 flex-col gap-4">
+    <section aria-label={t("createArchive.selectLevelTitle")} className="flex min-h-0 flex-1 flex-col">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SpringSegmentedControl<GalleryRouteFilter>
           label={t("quickCreate.endingSelector.label")}
@@ -101,13 +101,15 @@ export function LevelGallery({
       </div>
 
       {visibleLevels.length === 0 ? (
-        <div className="flex min-h-48 flex-1 flex-col items-center justify-center gap-2 rounded-surface bg-surface text-fg-tertiary">
+        <div className="mt-4 flex min-h-48 flex-1 flex-col items-center justify-center gap-2 rounded-surface bg-surface text-fg-tertiary">
           <Icon icon={MapIcon} className="h-6 w-6" />
           <p className="text-sm">{t("createStudio.emptyLevels")}</p>
         </div>
       ) : (
-        <div className="search-scrollbar min-h-0 flex-1 overflow-y-auto pr-1">
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(192px,1fr))] content-start gap-4 pt-1 pb-2">
+        // Scrollport bleeds past the column into the page gutter/grid gap while keeping
+        // matching padding, so card hover lift, tilt and shadow never clip at its edge.
+        <div className="search-scrollbar -mr-5 -mb-6 -ml-6 min-h-0 flex-1 overflow-x-hidden overflow-y-auto pt-5 pr-6 pb-8 pl-6">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(192px,1fr))] content-start gap-4">
             {visibleLevels.map((levelKey) => {
               const label = t(`LevelName_Display.${levelKey}`, levelKey);
               const selected = multi ? batchSelected.includes(levelKey) : singleSelected === levelKey;

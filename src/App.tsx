@@ -21,7 +21,7 @@ const Mods = lazy(() => import("@/views/Mods"));
 const ModDetail = lazy(() => import("@/views/ModDetail"));
 const ModDownload = lazy(() => import("@/views/ModDownload"));
 const Trash = lazy(() => import("@/views/Trash"));
-const SelectCreateMode = lazy(() => import("@/views/SelectCreateMode"));
+const CreateStudio = lazy(() => import("@/components/create/CreateStudio"));
 const EditArchive = lazy(() => import("@/views/EditArchive"));
 
 const ROUTE_OPERATION_MAP: Record<string, "previewing" | "editing" | "rendering" | "searching"> = {
@@ -172,7 +172,7 @@ export default function App() {
                 <Route path="/mods/:modId/download" element={<ModDownload />} />
                 <Route path="/mods/:modId" element={<ModDetail />} />
                 <Route path="/trash" element={<Trash />} />
-                <Route path="/select-create-mode" element={<SelectCreateMode />} />
+                <Route path="/select-create-mode" element={<CreateStudio />} />
                 <Route path="/create-archive" element={<Navigate to="/select-create-mode?mode=single" replace />} />
                 <Route
                   path="/quick-create-archive"

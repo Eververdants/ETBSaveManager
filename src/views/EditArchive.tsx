@@ -1,19 +1,17 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { invoke } from "@tauri-apps/api/core";
 import {
   ArrowLeft,
+  Check,
+  ChevronRight,
   CircleAlert,
-  Cog,
   DoorOpen,
   LoaderCircle,
   LockOpen,
-  Map as MapIcon,
   RotateCcw,
-  ShieldCheck,
   TriangleAlert,
   Users,
-  type LucideIcon,
 } from "lucide-react";
 import { useI18n } from "@/i18n/loader";
 import { useToast } from "@/hooks/useToast";
@@ -38,22 +36,15 @@ import type { ArchiveData } from "@/types";
 import { cn } from "@/utils/ui/format";
 import Icon from "@/components/ui/Icon";
 import ConfirmModal from "@/components/ui/ConfirmModal";
-import LevelPicker from "@/components/archive/LevelPicker";
-import EditPreviewCard, { DIFFICULTY_DOT_CLASS } from "@/components/archive/EditPreviewCard";
 import SpringSegmentedControl, { type SpringSegmentedOption } from "@/components/ui/SpringSegmentedControl";
-import LoadoutBoard, { LOADOUT_BOARD_HEIGHT } from "@/components/loadout/LoadoutBoard";
+import { LevelGallery } from "@/components/create/LevelGallery";
+import { CreationPreviewCard, DIFFICULTY_DOT_CLASS } from "@/components/create/CreationPreviewCard";
+import { PlayerLoadoutSheet } from "@/components/loadout/PlayerLoadoutSheet";
 
 type EditPlayer = EditablePlayer;
-type TabId = "basic" | "level" | "players";
 type NameConflict = { value: string; difficulty: string; suggestion: string | null };
 
-const TAB_IDS: readonly TabId[] = ["basic", "level", "players"];
-
-const TAB_META: ReadonlyArray<{ id: TabId; labelKey: string; icon: LucideIcon }> = [
-  { id: "basic", labelKey: "editArchive.tabs.basic", icon: Cog },
-  { id: "level", labelKey: "editArchive.tabs.level", icon: MapIcon },
-  { id: "players", labelKey: "editArchive.tabs.players", icon: Users },
-];
+const EMPTY_BATCH_SELECTION: string[] = [];
 
 function cloneDraft(fields: EditDraftFields): EditDraftFields {
   return {
@@ -62,34 +53,6 @@ function cloneDraft(fields: EditDraftFields): EditDraftFields {
     difficulty: fields.difficulty,
     players: fields.players.map((player) => ({ ...player, inventory: player.inventory.slice() })),
   };
-}
-
-/** Cancels any in-flight entrance before starting the next — rapid switches never queue. */
-function useInterruptibleReveal(trigger: string) {
-  const ref = useRef<HTMLDivElement>(null);
-  const animationRef = useRef<Animation | null>(null);
-
-  useLayoutEffect(() => {
-    const element = ref.current;
-    if (!element) return;
-    animationRef.current?.cancel();
-    animationRef.current = null;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const animation = element.animate(
-      [
-        { opacity: 0.3, transform: "translate3d(0, 8px, 0)" },
-        { opacity: 1, transform: "translate3d(0, 0, 0)" },
-      ],
-      { duration: 240, easing: "cubic-bezier(0.32,0.72,0,1)" },
-    );
-    animationRef.current = animation;
-    return () => {
-      animation.cancel();
-      if (animationRef.current === animation) animationRef.current = null;
-    };
-  }, [trigger]);
-
-  return ref;
 }
 
 export default function EditArchive() {
@@ -101,13 +64,13 @@ export default function EditArchive() {
   const [archive, setArchive] = useState<ArchiveData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<TabId>("basic");
 
   const [name, setName] = useState("");
   const [currentLevel, setCurrentLevel] = useState("Level0");
   const [difficulty, setDifficulty] = useState<DifficultyKey>("normal");
   const [players, setPlayers] = useState<EditPlayer[]>([]);
   const [playersLoadFailed, setPlayersLoadFailed] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
 
   const [isSaving, setIsSaving] = useState(false);
   const [savingHub, setSavingHub] = useState(false);
@@ -118,8 +81,6 @@ export default function EditArchive() {
 
   const [nameConflict, setNameConflict] = useState<NameConflict | null>(null);
   const [checkingName, setCheckingName] = useState(false);
-
-  const panelRef = useInterruptibleReveal(tab);
 
   const loadPlayers = useCallback(
     async (path: string): Promise<{ list: EditPlayer[]; failed: boolean }> => {
@@ -315,6 +276,10 @@ export default function EditArchive() {
     );
   }, []);
 
+  const handleLevelToggle = useCallback((levelKey: string) => {
+    setCurrentLevel(levelKey);
+  }, []);
+
   const unlockHubDoors = async () => {
     if (!archive?.path || savingHub) return;
     setSavingHub(true);
@@ -398,20 +363,14 @@ export default function EditArchive() {
       const mod = event.ctrlKey || event.metaKey;
       if (!mod) return;
       const key = event.key.toLowerCase();
-      const target = event.target as HTMLElement | null;
-      const isEditing =
-        target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
-      if (key === "s") {
-        event.preventDefault();
-        void save();
-      } else if (!isEditing && ["1", "2", "3"].includes(key)) {
-        event.preventDefault();
-        setTab(TAB_IDS[Number(key) - 1]);
-      }
+      if (key !== "s" && key !== "enter") return;
+      if (sheetOpen || confirmAction !== null) return;
+      event.preventDefault();
+      void save();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [save]);
+  }, [confirmAction, save, sheetOpen]);
 
   const requestLeave = useCallback(() => {
     if (isSaving) return;
@@ -430,18 +389,6 @@ export default function EditArchive() {
     setNameConflict(null);
   };
 
-  const tabOptions: ReadonlyArray<SpringSegmentedOption<TabId>> = TAB_META.map((item) => ({
-    value: item.id,
-    label: t(item.labelKey),
-    icon: item.icon,
-    badge:
-      item.id === "players" && players.length > 0 ? (
-        <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-pill bg-fg/[0.08] px-1 text-xs tabular-nums text-fg-secondary">
-          {players.length}
-        </span>
-      ) : undefined,
-  }));
-
   const difficultyOptions: ReadonlyArray<SpringSegmentedOption<DifficultyKey>> = DIFFICULTY_KEYS.map((key) => ({
     value: key,
     label: t(`editArchive.difficultyLevels.${key}`),
@@ -449,16 +396,41 @@ export default function EditArchive() {
   }));
 
   const canSave = Boolean(trimmedName) && nameValidation.valid && !activeConflict && isDirty && !playersLoadFailed;
+  const filledPlayerSlots = boardPlayers.reduce((sum, player) => sum + player.inventory.filter(Boolean).length, 0);
+  const levelLabel = t(`LevelName_Display.${currentLevel}`, currentLevel);
+  const filePreview = `MULTIPLAYER_${trimmedName || "Archive"}_${formatDifficulty(difficulty)}.sav`;
 
   if (loading) {
     return (
-      <div className="mx-auto w-full max-w-6xl px-6 pt-6 pb-16" aria-busy="true" aria-label={t("common.loading")}>
-        <div className="h-10 w-64 animate-pulse rounded-group bg-fg/[0.05]" />
-        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <div className="aspect-[16/10] animate-pulse rounded-surface bg-fg/[0.05] lg:col-span-7" />
-          <div className="flex flex-col gap-6 lg:col-span-5">
-            <div className="h-56 animate-pulse rounded-surface bg-fg/[0.05]" />
-            <div className="h-20 animate-pulse rounded-surface bg-fg/[0.05]" />
+      <div
+        className="mx-auto flex h-full min-h-[560px] w-full max-w-[1600px] flex-col px-6 pt-5 pb-6"
+        aria-busy="true"
+        aria-label={t("common.loading")}
+      >
+        <div className="mb-4 flex items-center gap-3">
+          <div className="h-8 w-8 animate-pulse rounded-control bg-fg/[0.05]" />
+          <div className="flex flex-col gap-1">
+            <div className="h-4 w-40 animate-pulse rounded-mark bg-fg/[0.05]" />
+            <div className="h-3 w-24 animate-pulse rounded-mark bg-fg/[0.05]" />
+          </div>
+        </div>
+        <div className="grid min-h-0 flex-1 grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_352px]">
+          <div className="flex min-h-0 flex-1 flex-col gap-4">
+            <div className="flex items-center justify-between gap-3">
+              <div className="h-10 w-full max-w-md animate-pulse rounded-group bg-fg/[0.05]" />
+              <div className="h-10 w-44 animate-pulse rounded-surface bg-fg/[0.05]" />
+            </div>
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(192px,1fr))] content-start gap-4">
+              {Array.from({ length: 8 }).map((_, index) => (
+                <div key={index} className="aspect-[16/10] animate-pulse rounded-surface bg-fg/[0.05]" />
+              ))}
+            </div>
+          </div>
+          <div className="flex min-h-0 flex-col gap-4 rounded-surface bg-surface p-4">
+            <div className="aspect-[16/10] w-full animate-pulse rounded-surface bg-fg/[0.05]" />
+            <div className="h-10 w-full animate-pulse rounded-group bg-fg/[0.05]" />
+            <div className="h-10 w-full animate-pulse rounded-control bg-fg/[0.05]" />
+            <div className="h-12 w-full animate-pulse rounded-group bg-fg/[0.05]" />
           </div>
         </div>
       </div>
@@ -484,208 +456,200 @@ export default function EditArchive() {
   }
 
   return (
-    <div className="min-h-full bg-canvas">
-      <header className="sticky top-0 z-30 border-b border-line bg-canvas/90 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-3">
-          <div className="flex min-w-0 items-center gap-3">
-            <button
-              type="button"
-              disabled={isSaving}
-              onClick={requestLeave}
-              title={t("common.back")}
-              aria-label={t("common.back")}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-fg/[0.05] text-fg-secondary transition-colors duration-150 hover:bg-fg/[0.1] hover:text-fg disabled:opacity-40"
-            >
-              <Icon icon={ArrowLeft} className="h-4 w-4" />
-            </button>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <h1 className="max-w-56 truncate text-sm font-semibold tracking-tight text-fg">
-                  {trimmedName || archive.name}
-                </h1>
-                {isDirty && (
-                  <span className="inline-flex h-5 shrink-0 items-center gap-1 rounded-pill bg-primary/12 px-2 text-[10px] font-medium text-primary">
-                    <span className="h-1 w-1 rounded-full bg-primary" />
-                    {t("editArchive.unsavedBadge")}
+    <div className="mx-auto flex h-full min-h-[560px] w-full max-w-[1600px] flex-col px-6 pt-5 pb-6">
+      <header className="mb-4 flex shrink-0 flex-wrap items-center justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <button
+            type="button"
+            disabled={isSaving}
+            onClick={requestLeave}
+            title={t("common.back")}
+            aria-label={t("common.back")}
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-fg/[0.05] text-fg-secondary transition-colors duration-150 hover:bg-fg/[0.1] hover:text-fg disabled:opacity-40"
+          >
+            <Icon icon={ArrowLeft} className="h-4 w-4" />
+          </button>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h1 className="max-w-56 truncate text-sm font-semibold tracking-tight text-fg">
+                {trimmedName || archive.name}
+              </h1>
+              {isDirty && (
+                <span className="inline-flex h-5 shrink-0 items-center gap-1 rounded-pill bg-primary/12 px-2 text-[10px] font-medium text-primary">
+                  <span className="h-1 w-1 rounded-full bg-primary" />
+                  {t("editArchive.unsavedBadge")}
+                </span>
+              )}
+            </div>
+            <p className="max-w-64 truncate text-xs text-fg-tertiary">{levelLabel}</p>
+          </div>
+        </div>
+
+        {isDirty && (
+          <button
+            type="button"
+            disabled={isSaving}
+            onClick={() => setConfirmAction("revert")}
+            title={t("editArchive.revertChanges")}
+            aria-label={t("editArchive.revertChanges")}
+            className="flex h-8 w-8 items-center justify-center rounded-control text-fg-secondary transition-colors duration-150 hover:bg-fg/[0.06] hover:text-fg disabled:opacity-40"
+          >
+            <Icon icon={RotateCcw} className="h-4 w-4" />
+          </button>
+        )}
+      </header>
+
+      <div className="grid min-h-0 flex-1 grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_352px]">
+        <LevelGallery
+          multi={false}
+          singleSelected={currentLevel}
+          batchSelected={EMPTY_BATCH_SELECTION}
+          onToggle={handleLevelToggle}
+        />
+
+        <aside
+          aria-label={t("editArchive.title")}
+          className="flex min-h-0 flex-col rounded-surface bg-surface p-4 shadow-[0_2px_16px_-4px_rgba(0,0,0,0.07)]"
+        >
+          <div className="search-scrollbar flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
+            <div className="mod-detail-panel">
+              <CreationPreviewCard
+                levelKey={currentLevel}
+                title={trimmedName || t("createStudio.preview.unnamed")}
+                subtitle={levelLabel}
+                difficulty={difficulty}
+                difficultyLabel={t(`editArchive.difficultyLevels.${difficulty}`)}
+                fileNamePreview={filePreview}
+              />
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <span className="text-xs font-medium text-fg-secondary">{t("editArchive.difficulty")}</span>
+              <SpringSegmentedControl<DifficultyKey>
+                label={t("editArchive.difficulty")}
+                options={difficultyOptions}
+                value={difficulty}
+                onChange={setDifficulty}
+                className="w-full"
+              />
+              {difficulty === "nightmare" && (
+                <p className="text-[11px] leading-4 text-warn">{t("createStudio.nightmareHint")}</p>
+              )}
+            </div>
+
+            <div className="mod-detail-panel flex flex-col gap-4">
+              {/* Name */}
+              <div className="flex flex-col gap-2">
+                <label htmlFor="edit-archive-name" className="text-xs font-medium text-fg-secondary">
+                  {t("createStudio.name.label")}
+                </label>
+                <div className="relative flex items-center">
+                  <input
+                    id="edit-archive-name"
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                    placeholder={t("createStudio.name.placeholder")}
+                    aria-invalid={Boolean(nameFormatError || activeConflict)}
+                    className={cn(
+                      "h-10 w-full rounded-control bg-fg/[0.05] pr-10 pl-3 text-sm text-fg outline-none transition-[background-color,box-shadow] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] focus:bg-elevated focus:ring-2 placeholder:text-fg-tertiary",
+                      nameFormatError ? "focus:ring-danger/30" : "focus:ring-primary/25",
+                    )}
+                  />
+                  <span className="pointer-events-none absolute right-3 flex items-center">
+                    {checkingName && trimmedName && (
+                      <Icon icon={LoaderCircle} spin className="h-4 w-4 text-fg-tertiary" />
+                    )}
+                    {!checkingName && activeConflict && <Icon icon={CircleAlert} className="h-4 w-4 text-warn" />}
+                    {!checkingName && !activeConflict && nameValidation.valid && (
+                      <Icon icon={Check} className="h-4 w-4 text-ok" />
+                    )}
                   </span>
+                </div>
+                {nameFormatError && <p className="text-xs text-danger">{nameFormatError}</p>}
+                {activeConflict && !nameFormatError && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-surface bg-warn-soft p-2">
+                    <span className="text-xs text-fg">{t("createStudio.name.unavailable")}</span>
+                    {activeConflict.suggestion && (
+                      <button
+                        type="button"
+                        onClick={() => setName(activeConflict.suggestion ?? name)}
+                        className="rounded-control bg-elevated px-2 py-1 text-xs font-medium text-fg shadow-sm transition hover:bg-surface-hover"
+                      >
+                        {t("createStudio.name.useSuggestion", { suggestion: activeConflict.suggestion })}
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
-              <p className="max-w-64 truncate text-xs text-fg-tertiary">
-                {t(`LevelName_Display.${currentLevel}`, currentLevel)}
-              </p>
+
+              {/* Players & loadout entry */}
+              <button
+                type="button"
+                onClick={() => setSheetOpen(true)}
+                className="flex h-12 w-full items-center justify-between gap-3 rounded-group bg-fg/[0.04] px-3 text-left transition-colors duration-150 hover:bg-fg/[0.07]"
+              >
+                <span className="flex items-center gap-2">
+                  <Icon icon={Users} className="h-4 w-4 text-fg-secondary" />
+                  <span className="text-xs font-medium text-fg">{t("createStudio.players.label")}</span>
+                </span>
+                <span className="flex items-center gap-2 text-xs text-fg-tertiary">
+                  <span className="tabular-nums">
+                    {boardPlayers.length > 0
+                      ? `${t("createStudio.players.count", { count: boardPlayers.length })}${
+                          filledPlayerSlots > 0 ? ` · ${filledPlayerSlots}` : ""
+                        }`
+                      : t("createStudio.players.empty")}
+                  </span>
+                  <Icon icon={ChevronRight} className="h-4 w-4" />
+                </span>
+              </button>
+              {playersLoadFailed && (
+                <p className="rounded-control bg-danger-soft px-3 py-2 text-xs leading-4 text-danger">
+                  {t("editArchive.playersLoadFailed")}
+                </p>
+              )}
+
+              {/* Hub doors */}
+              <button
+                type="button"
+                disabled={savingHub || isSaving}
+                onClick={() => void unlockHubDoors()}
+                className="flex h-12 w-full items-center justify-between gap-3 rounded-group bg-fg/[0.04] px-3 text-left transition-colors duration-150 hover:bg-fg/[0.07] disabled:opacity-40"
+              >
+                <span className="flex items-center gap-2">
+                  <Icon icon={DoorOpen} className="h-4 w-4 text-fg-secondary" />
+                  <span className="text-xs font-medium text-fg">{t("editArchive.hubDoors")}</span>
+                </span>
+                <span className="flex items-center gap-2 text-xs text-fg-tertiary">
+                  {t("editArchive.unlockAllHubDoors")}
+                  <Icon icon={savingHub ? LoaderCircle : LockOpen} spin={savingHub} className="h-4 w-4" />
+                </span>
+              </button>
             </div>
           </div>
 
-          <SpringSegmentedControl
-            label={t("editArchive.title")}
-            options={tabOptions}
-            value={tab}
-            onChange={setTab}
-            className="order-3 w-full lg:order-none lg:w-auto lg:min-w-96"
-          />
-
-          <div className="flex items-center gap-2">
-            {isDirty && (
-              <button
-                type="button"
-                onClick={() => setConfirmAction("revert")}
-                title={t("editArchive.revertChanges")}
-                aria-label={t("editArchive.revertChanges")}
-                className="flex h-8 w-8 items-center justify-center rounded-control text-fg-secondary transition-colors duration-150 hover:bg-fg/[0.06] hover:text-fg"
-              >
-                <Icon icon={RotateCcw} className="h-4 w-4" />
-              </button>
-            )}
+          {/* Action footer — outside the scroll area so CTA is never clipped */}
+          <div className="mt-4 flex shrink-0 flex-col gap-2">
             <button
               type="button"
               disabled={!canSave || isSaving}
               onClick={() => void save()}
               title={`Ctrl+S · ${t("editArchive.saveArchive")}`}
-              className="inline-flex h-8 items-center gap-2 rounded-control bg-primary px-3 text-xs font-semibold text-white shadow-[0_2px_8px_color-mix(in_srgb,var(--primary)_22%,transparent)] transition-[background-color,opacity,transform] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-primary-hover active:scale-[0.98] disabled:opacity-40"
+              className="flex h-10 w-full items-center justify-center gap-2 rounded-control bg-primary px-4 text-sm font-semibold text-white transition-[background-color,opacity,transform] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-primary-hover active:scale-[0.99] disabled:opacity-40 disabled:active:scale-100"
             >
-              {isSaving && <Icon icon={LoaderCircle} className="h-4 w-4" spin />}
+              {isSaving && <Icon icon={LoaderCircle} spin className="h-4 w-4" />}
               {isSaving ? t("editArchive.saving") : t("editArchive.saveArchive")}
             </button>
           </div>
-        </div>
-      </header>
-
-      <div className="mx-auto w-full max-w-6xl px-6 pt-6 pb-16">
-        <div ref={panelRef}>
-          {tab === "basic" && (
-            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-              <div className="lg:col-span-7">
-                <EditPreviewCard
-                  name={name}
-                  levelKey={currentLevel}
-                  difficulty={difficulty}
-                  onOpenLevel={() => setTab("level")}
-                />
-              </div>
-
-              <div className="flex flex-col gap-6 lg:col-span-5">
-                <section className="rounded-surface bg-surface p-4 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
-                  <div className="flex flex-col gap-2">
-                    <label htmlFor="edit-archive-name" className="text-xs font-medium text-fg-secondary">
-                      {t("editArchive.archiveName")}
-                    </label>
-                    <div className="relative">
-                      <input
-                        id="edit-archive-name"
-                        value={name}
-                        onChange={(event) => setName(event.target.value)}
-                        placeholder={t("editArchive.archiveNamePlaceholder")}
-                        aria-invalid={Boolean(nameFormatError || activeConflict)}
-                        className={cn(
-                          "h-10 w-full rounded-control pr-10 pl-3 text-base font-medium text-fg outline-none transition-[background-color,box-shadow] duration-200 placeholder:text-fg-tertiary",
-                          nameFormatError || activeConflict
-                            ? "bg-danger-soft/50 focus:ring-2 focus:ring-danger/30"
-                            : "bg-surface-2/70 focus:bg-elevated focus:ring-2 focus:ring-primary/30",
-                        )}
-                      />
-                      <span className="pointer-events-none absolute top-1 right-1 flex h-8 w-8 items-center justify-center">
-                        {checkingName ? (
-                          <Icon icon={LoaderCircle} className="h-4 w-4 text-fg-tertiary" spin />
-                        ) : nameFormatError || activeConflict ? (
-                          <Icon icon={CircleAlert} className="h-4 w-4 text-danger" />
-                        ) : trimmedName ? (
-                          <Icon icon={ShieldCheck} className="h-4 w-4 text-ok" />
-                        ) : null}
-                      </span>
-                    </div>
-
-                    {nameFormatError && <p className="text-xs leading-4 text-danger">{nameFormatError}</p>}
-                    {activeConflict && (
-                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-control bg-warn-soft px-3 py-2">
-                        <span className="text-xs text-fg">
-                          {t("editArchive.nameTakenConflict", { name: trimmedName })}
-                        </span>
-                        {activeConflict.suggestion && (
-                          <button
-                            type="button"
-                            onClick={() => setName(activeConflict.suggestion ?? name)}
-                            className="h-6 rounded-control bg-warn px-2 text-xs font-medium text-white transition-opacity hover:opacity-90"
-                          >
-                            {t("editArchive.applySuggestion", { suggestion: activeConflict.suggestion })}
-                          </button>
-                        )}
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="mt-4 flex flex-col gap-2">
-                    <span className="text-xs font-medium text-fg-secondary">{t("editArchive.difficulty")}</span>
-                    <SpringSegmentedControl
-                      label={t("editArchive.difficulty")}
-                      options={difficultyOptions}
-                      value={difficulty}
-                      onChange={setDifficulty}
-                    />
-                    {difficulty === "nightmare" && (
-                      <div className="flex items-start gap-2 rounded-control bg-warn-soft p-3 text-xs leading-5 text-fg-secondary">
-                        <Icon icon={CircleAlert} className="mt-1 h-4 w-4 shrink-0 text-warn" />
-                        <span>{t("editArchive.difficultyMergeHint")}</span>
-                      </div>
-                    )}
-                  </div>
-                </section>
-
-                <section className="flex items-center justify-between gap-3 rounded-surface bg-surface p-4 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
-                  <div className="flex items-center gap-3">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-primary/10 text-primary">
-                      <Icon icon={DoorOpen} className="h-5 w-5" />
-                    </span>
-                    <h2 className="text-sm font-semibold text-fg">{t("editArchive.hubDoors")}</h2>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={savingHub || isSaving}
-                    onClick={() => void unlockHubDoors()}
-                    className="inline-flex h-8 shrink-0 items-center gap-2 rounded-control bg-fg/[0.06] px-3 text-xs font-medium text-fg transition-colors hover:bg-fg/[0.1] disabled:opacity-50"
-                  >
-                    <Icon icon={savingHub ? LoaderCircle : LockOpen} className="h-4 w-4" spin={savingHub} />
-                    {t("editArchive.unlockAllHubDoors")}
-                  </button>
-                </section>
-              </div>
-            </div>
-          )}
-
-          {tab === "level" && (
-            <div>
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex min-w-0 items-center gap-3">
-                  <h2 className="text-sm font-semibold text-fg">{t("editArchive.selectLevelTitle")}</h2>
-                  <span className="truncate rounded-pill bg-primary/10 px-2 py-1 text-xs font-medium text-primary">
-                    {t(`LevelName_Display.${currentLevel}`, currentLevel)}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setTab("basic")}
-                  className="h-8 rounded-control bg-primary px-3 text-xs font-medium text-white transition-colors hover:bg-primary-hover"
-                >
-                  {t("common.confirm")}
-                </button>
-              </div>
-              <LevelPicker selected={currentLevel} onSelect={setCurrentLevel} />
-            </div>
-          )}
-
-          {tab === "players" && (
-            <section className="rounded-surface bg-surface p-4 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
-              {playersLoadFailed && (
-                <p className="mb-3 rounded-control bg-danger-soft px-3 py-2 text-xs leading-4 text-danger">
-                  {t("editArchive.playersLoadFailed")}
-                </p>
-              )}
-              <div style={{ height: LOADOUT_BOARD_HEIGHT }}>
-                <LoadoutBoard players={boardPlayers} onChange={handleBoardChange} className="h-full" />
-              </div>
-            </section>
-          )}
-        </div>
+        </aside>
       </div>
+
+      <PlayerLoadoutSheet
+        visible={sheetOpen}
+        onClose={() => setSheetOpen(false)}
+        players={boardPlayers}
+        onChange={handleBoardChange}
+      />
 
       <ConfirmModal
         show={confirmAction !== null}

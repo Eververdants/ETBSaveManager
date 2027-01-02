@@ -57,8 +57,8 @@ function itemIconSrc(name: string | null): string | null {
 }
 
 /**
- * Shared three-column loadout workbench used by both the archive-creation modal
- * and the edit-archive players tab:
+ * Shared three-column loadout workbench rendered by the dedicated
+ * Players & Loadout page for both archive creation and editing:
  *   1. Players column (add / switch / remove)
  *   2. Original 4×3 game inventory (col 1 = main hand → off-hand 1 → off-hand 2)
  *   3. Item library with damped-spring press + fly-to-slot landing animation
@@ -640,7 +640,7 @@ export function LoadoutBoard({ players, onChange, className }: LoadoutBoardProps
                     {t("inventory.searchEmpty")}
                   </div>
                 ) : (
-                  <div className="grid grid-cols-4 gap-2 pt-1 pb-1">
+                  <div className="grid grid-cols-[repeat(auto-fill,minmax(104px,1fr))] gap-2 pt-1 pb-1">
                     {filteredItems.map((name) => (
                       <ItemLibraryTile
                         key={name}
@@ -668,7 +668,7 @@ export function LoadoutBoard({ players, onChange, className }: LoadoutBoardProps
         )}
       </div>
 
-      {/* Flying item ghosts — pointer-events-none layer above modal */}
+      {/* Flying item ghosts — pointer-events-none layer above the page */}
       <div className="pointer-events-none fixed inset-0 z-[500]">
         {flights.map((f) => (
           <div
